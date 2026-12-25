@@ -1,0 +1,19 @@
+# DFT reference data
+
+VASP inputs, extracted results and the scripts that compare them with Fu et al.
+
+| Folder | Content |
+|---|---|
+| [graphene](graphene) | Cubic derivatives, [area strain on the 3×3 mesh](graphene/AREA_3X3.md), [cubic terms at Γ](graphene/CUBIC.md) and [at K](graphene/CUBIC_K.md), and a [quartic pilot at Γ](graphene/QUARTIC_GAMMA.md) |
+| [zirconia](zirconia/README.md) | Harmonic derivatives and dispersion of the cubic phase, and [cubic designs](zirconia/CUBIC.md) |
+| [silicon](silicon) | Comparison of a small harmonic calculation with phonopy |
+
+Run scripts from the repository root, for example `python -m dft.zirconia.table_iii`. Plots need matplotlib.
+
+Raw `OUTCAR`, `OSZICAR` and `vasprun.xml` files are too large for the repository. They are packed in `dft-raw-output.tar.xz`, attached to the release. Extract it in the repository root to rerun the fits:
+
+```bash
+tar -xJf dft-raw-output.tar.xz
+```
+
+Pseudopotentials are licensed by VASP and are not included.

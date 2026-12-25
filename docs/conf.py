@@ -1,0 +1,50 @@
+"""Sphinx configuration. Build with: python -m sphinx -W -b html docs docs/_build"""
+
+import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import irrephon  # noqa: E402
+
+project = "irrephon"
+author = "Wei Xie"
+copyright = "2026, Wei Xie"
+version = release = irrephon.__version__
+repository = "https://github.com/ai4mater/irrephon"
+
+extensions = [
+    "myst_parser",
+    "sphinx.ext.autodoc",
+    "sphinx.ext.autosummary",
+    "sphinx.ext.napoleon",
+    "sphinx.ext.mathjax",
+    "sphinx.ext.viewcode",
+]
+exclude_patterns = ["_build"]
+html_theme = "sphinx_rtd_theme"
+
+myst_enable_extensions = ["dollarmath"]
+myst_heading_anchors = 3
+
+# Docstrings mark code with single backticks.
+default_role = "code"
+napoleon_google_docstring = False
+napoleon_use_ivar = True
+autodoc_member_order = "bysource"
+autodoc_typehints = "none"
+autodoc_default_options = {"members": True, "undoc-members": False}
+autosummary_generate = True
+autosummary_ignore_module_all = False
+# Exported classes appear under the package and under their module.
+suppress_warnings = ["ref.python"]
+
+
+def link_repository(app, name, source):
+    """Point links that leave docs/ to the repository, where those files are shown."""
+    source[0] = re.sub(r"\]\(\.\./", f"]({repository}/blob/main/", source[0])
+
+
+def setup(app):
+    app.connect("source-read", link_repository)

@@ -1,0 +1,39 @@
+Table I polynomial recovery 1.5579473711113678e-08
+K pattern condition 4.4221858098315465
+P6/mmm (191), 12 cubic coefficients on mesh, 12 in design, 2 patterns
+Rounded synthetic OUTCAR maximum derivative error 0.007908333404770929
+K step residual 0.2421%
+K training error 0.2921%, held-out error 0.9719%
+p000 cubic contraction, energies -48.2930, forces -49.7859 eV/Å³
+p001 cubic contraction, energies 463.0534, forces 461.4181 eV/Å³
+Archived x at 0.01 Å, even-force error 0.5249%
+Archived z at 0.01 Å, even-force error 0.7489%
+eV/Å³                 0.02       0.04       0.06       limit        Fu       Δ
+GGG E2g³             382.361    383.171    384.633    382.059    425.751    -43.692
+KKK A1'³             387.365    391.474    395.813    386.712    440.064    -53.352
+KKK A1'A2'²           13.712     13.117     12.591     13.778     11.138      2.640
+KKK A1'E'²           267.403    267.432    267.870    267.282    289.379    -22.097
+KKK A1'E″²           -49.997    -49.806    -50.204    -49.856    -53.543      3.687
+KKK E'³             -225.409   -225.638   -225.672   -225.432   -239.640     14.208
+KKK E″²E'             23.956     24.134     23.861     24.060     24.732     -0.672
+G-K B2g E'E″         -39.460    -39.634    -39.982    -39.385    -41.699      2.314
+G-K E2g A1'E'       -418.836   -420.487   -423.428   -418.232   -455.829     37.597
+G-K E2g A2'E'         45.613     46.781     47.770     45.497    -50.356     95.853
+G-K E2g E'²          189.728    189.996    191.179    189.428    204.211    -14.783
+G-K E2g E″²          -30.411    -31.657    -33.885    -29.952    -32.416      2.464
+fit archived even-force errors x: 0.525%, z: 0.749%
+opposite sign archived even-force errors x: 11.897%, z: 0.749%
+Table I archived even-force errors x: 13.719%, z: 5.490%
+Table I opposite sign archived even-force errors x: 8.999%, z: 5.490%
+p000 independent Eq. (24) A2' coefficient 45.272 eV/Å³
+Isolated A2' by amplitude [45.446 46.62  47.816] intercept 45.272
+sign +1, refit other 11: 0.2069%
+sign -1, refit other 11: 12.0332%
+as fitted 0.2921%
+A2' sign reversed 18.8198%
+p001 independent Eq. (24) A2' coefficient 44.812 eV/Å³
+Isolated A2' by amplitude [44.979 46.121 47.276] intercept 44.812
+sign +1, refit other 11: 0.1517%
+sign -1, refit other 11: 4.4086%
+as fitted 0.9719%
+A2' sign reversed 12.2010%

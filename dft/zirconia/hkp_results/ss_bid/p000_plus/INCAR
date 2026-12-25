@@ -1,0 +1,12 @@
+PREC = Accurate
+ENCUT = 700
+EDIFF = 1E-8
+ISMEAR = -5
+LREAL = .FALSE.
+IBRION = -1
+NSW = 0
+LWAVE = .FALSE.
+LCHARG = .FALSE.
+
+KPAR = 4
+NPAR = 1

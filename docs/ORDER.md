@@ -1,0 +1,150 @@
+# General-order energy derivatives
+
+Run the independent count and nonlinear force examples from the project root.
+
+```sh
+python -m unittest tests.test_order tests.test_order_design
+python -m benchmarks.reproduce_order
+```
+
+See the [paper and thesis coverage audit](FU_COVERAGE.md) for the experimental and numerical evidence behind individual figures and tables.
+
+## Symmetry and coordinates
+
+`OrderMesh(crystal, S, N)` accepts integer orders $N\ge2$ and a nonsingular integer supercell matrix. The primitive lattice has column vectors and the supercell lattice is $LS$. The complete mesh must be closed under the space group. Every incoming reduced wavevector obeys $S^T q\in\mathbb Z^3$, and the sum over the legs is reciprocal.
+
+The engine groups identical legs into normalized symmetric powers. It combines permutations, the cell-phase mechanical action (including the atom-dependent cell shifts for nonsymmorphic operations), and complex conjugation at reversed momenta. Each Γ leg excludes uniform translations. The real trace of the stabilizer projector gives the rank. An independent real-space character sum in `invariant_counts` acts on the supercell sites, including primitive translations. It removes the three rigid displacements before taking symmetric powers.
+
+`model.count` needs no tensor bases. `model.orbits` stores sorted representatives and their arms. `orbit.multiplicity` counts ordered tuples. `model.slices` maps representative index tuples to coefficient slices. Projected random vectors with a fixed seed and real QR give independent basis coordinates. Compare Cartesian tensors across conventions, since signs and rotations of these coordinates are arbitrary.
+
+`model.tensors(x)` yields ordered index tuples into `model.points` and Cartesian energy derivatives of shape $(3n_a)^N$, in eV/Åⁿ. The energy per primitive cell uses a factor $1/N!$ in the ordered sum. `model.project(mapping)` reads the representative blocks of an already invariant tensor. It assumes permutation symmetry and does not average contradictory arms.
+
+## Force measurements
+
+This runnable example fits a fourth-order bond model on the graphene K mesh.
+
+```python
+import numpy as np
+from irrephon import OrderMesh, design_order
+from benchmarks.reproduce_order import bond_model
+from benchmarks.reproduce_prb import graphene
+
+c = graphene()
+S = np.array([[2,-1,0],[1,1,0],[0,0,1]])
+model = OrderMesh(c, S, 4)
+plan = design_order(model, "SS-BID")
+forces, _ = bond_model(c, np.array([[0,0,0],[0,-1,0],[-1,-1,0]]), 4)
+fit = plan.measure(forces, [.015, .020, .025, .030, .035])
+print(plan.rank, plan.condition, fit.relative_residual, fit.evaluations)
+print(fit.coefficients, fit.noise_gain)
+```
+
+The callback receives the probe cell matrix and Cartesian displacements in Å. Return real forces in eV/Å with the same shape (cell, primitive atom, Cartesian component), ordered by `cells_in_supercell`. The force sign is included in the design. `plan.fit(response)` accepts an already differentiated flat vector ordered by measurement cell, pattern, cell, site and component. The default per-pattern residual limits warn above 1% and raise above 10%.
+
+* SS-BID uses repeated real directions on the full cell. HS-BID groups orbits by symmetry-equivalent minimum cells. Both grow each cell to full target rank. For $N\ge4$ they then add 25% more patterns per cell (rounded up) and choose the lowest joint condition number across three consecutive seeds. These are practical defaults. The selected seed is `plan.seed`. Use `extra_patterns=0, trials=1` for the first full-rank design, also the default at orders two and three. Explicit `extra_patterns` is an integer per cell.
+* LID (alias HS-LID) selects mixed single-partner standing waves on the hierarchy. The selector first takes strongly independent singular directions, then revisits weaker ones down to a cutoff of $10^{-9}$. All resulting force components are retained, including contributions from opposite wavevectors. The partner choices and measurement counts can differ from Fu's printed designs.
+* All cells enter a joint least-squares solve. Rank uses a relative singular-value cutoff of $10^{-10}$. A joint condition above `condition_warn=1e4` raises a warning. Pattern counts depend on the design and give upper bounds.
+
+* MIN-BID uses the same cells as HS-BID plus the full cell, and searches all pattern counts for the lowest cost at full rank. Larger cells can then absorb what smaller ones would measure. The cost is the number of displaced structures times atoms to the power `cost_exponent`, 2 by default as in PRB Fig. 5(b). It adds no extra patterns, so its condition number is often higher. Set `extra_patterns` to overmeasure.
+
+`basis="SBB"` replaces the random patterns by Fu's simple bundled basis, $\cos(2\pi j_n n)$ with $j=0,\frac12,\frac13,\frac23,\dots$. The text does not say where $n$ starts or how the atoms are ordered. We count from one, with components fastest, then atoms, then cells, and restart the sequence in each cell. A random design with many `trials` is his condition-number-optimized basis.
+
+`measurement.pattern_bound` is the counting bound of PRB Sec. III E for the coefficients assigned to that cell, and `plan.cost()` gives the relative cost per amplitude. A design that meets the bound has the fewest patterns possible for that assignment. The MIN-BID search is exact for repeated random patterns on the listed cells. It does not consider other cells or mixed directions.
+
+### Energies and force constants
+
+`design_order(..., derivative=eta)` states which derivative the electronic code supplies. All methods accept every $\eta<N$.
+
+| `derivative` | Callback returns | Displaced legs |
+|---|---|---:|
+| 0 | supercell energy, a scalar in eV | $N$ |
+| 1 (default) | forces in eV/Å, `cell.shape` | $N-1$ |
+| 2 | second energy derivatives in eV/Å², `cell.shape + cell.shape` | $N-2$ |
+
+An energy fixes one number per pattern, so an energy design needs at least as many patterns as coefficients. These counts are for first full-rank designs (`extra_patterns=0`) on NaCl, as atoms × patterns. Costs compare structures of the same kind only, since a linear-response run costs more than a static one.
+
+| Mesh and order | Supplied | SS-BID | HS-BID | MIN-BID | Cost SS / HS / MIN |
+|---|---|---|---|---|---:|
+| 2×2×2, $N=3$, 33 coefficients | forces | 16×1 | 4×1, 8×2 | 8×2 | 512 / 288 / 256 |
+| 3×3×3, $N=3$, 546 coefficients | forces | 54×4 | 6×6, 18×12 | 18×12 | 23,328 / 8,208 / 7,776 |
+| 2×2×2, $N=4$, 693 coefficients | forces | 16×16 | 2×1, 4×10, 8×20, 16×6 | 4×8, 8×17, 16×6 | 16,384 / 11,920 / 11,008 |
+| 2×2×2, $N=3$, 33 coefficients | force constants | 16×1 | 4×1, 8×1 | 8×1 | 512 / 160 / 128 |
+
+The single pattern at 2×2×2 agrees with PRB Appendix A.
+
+Separately, `central_difference(callback, directions, step)` implements PRB Eq. (40) for scalar or array observables, including energy and higher perturbative derivatives. For $r=N-\eta$ directions the offsets are $h\sum_i s_i u_i$ and weights are $\prod_i s_i/(2h)^r$, with $s_i=\pm1$. A repeated unit pattern reaches **$rh$** maximum displacement. Repeated directions give only $r+1$ offsets. The force workflow matches opposite-wavevector standing waves up to sign, combines stencil offsets that cancel to roundoff and reuses displacements across steps within each cell. The comparison uses a relative tolerance of $10^{-12}$ on the largest absolute component. This numerical tolerance does not check file precision.
+
+Following PRB §III C, `quadratic_tail` fits $a+b h^2$ per real response component over every subset with at least four steps. We interpret the score as residual standard error divided by subset size, $\sqrt{\mathrm{SSE}/(n-2)}/n$. Larger subsets win numerical ties. `fit.tail` records masks, intercept weights, slopes, RMS errors and scores. With `select=False` all supplied steps are used. A single step gives a finite-step estimate. For a fixed grid use `plan.measure(forces, steps, select=False, weight_by_step=True)` to weight squared residuals by $h^{2(N-1)}$. This approximates inverse variance under constant raw force noise. It does not model correlations in the regression weights.
+
+Pass `force_atol` to `measure` as an absolute uncertainty per raw force component in eV/Å (default zero). Each differentiated component gets an allowance equal to this tolerance times the sum of the absolute stencil and extrapolation coefficients, combining signed contributions from each shared geometry first. Per-pattern relative thresholds apply only when the residual norm also exceeds the norm of these allowances. `fit.pattern_residuals` retains the ratios, including noisy zero channels. For already differentiated data, pass `response_atol` directly to `fit` in eV/Åⁿ. The allowance gates diagnostics and leaves the least-squares solution unchanged.
+
+## Validation and limits
+
+Independent real-space and reciprocal counts on graphene agree.
+
+| Mesh | 2 | 3 | 4 | 5 |
+|---|---:|---:|---:|---:|
+| Primitive | 2 | 1 | 3 | 2 |
+| K | 6 | 12 | 61 | 175 |
+| 2×2 | 8 | 21 | 152 | 570 |
+| 3×3 | 15 | 121 | 1,617 | 16,355 |
+| Twice the in-plane K cell vectors | 20 | 215 | 3,845 | 52,727 |
+
+The 2×2 synthetic benchmark mixes bond energies of orders $N-2,N,N+2$ and uses the five steps above. Calls include shared equilibrium evaluations. All six fits recover the target within $10^{-12}$ in coefficient units on the development machine.
+
+| Order | Method | Patterns | Calls | Condition | RMS noise gain |
+|---|---|---:|---:|---:|---:|
+| 4 | SS-BID | 10 | 200 | 65.0 | 9.75e5 |
+| 4 | HS-BID | 18 | 360 | 50.7 | 6.14e5 |
+| 4 | LID | 123 | 3,860 | 6.93 | 3.80e4 |
+| 5 | SS-BID | 35 | 631 | 76.6 | 3.53e7 |
+| 5 | HS-BID | 45 | 813 | 75.2 | 3.79e7 |
+| 5 | LID | 462 | 28,543 | 15.47 | 1.72e6 |
+
+Multiply `fit.noise_gain` by the standard deviation of independent raw force errors to estimate each coefficient's standard deviation. This accounts for shared geometries, conditional on the selected subsets. It excludes selection uncertainty, correlated electronic errors and truncation bias. These steps illustrate numerical recovery. Choose production amplitudes using force precision, conditioning and independent holdouts.
+
+The number of subsets grows exponentially with the number of steps. Mixed stencils may need $2^r$ corners. Symmetric-power matrices, bases and the joint least-squares matrix are dense. Large-mesh counts alone do not establish practical fit cost. The callback and VASP paths share stencil evaluation and uncertainty propagation.
+
+### Diagnosing an accepted fit
+
+When `force_atol` is positive, `fit.coefficient_noise_ratio` reports
+
+$$
+\rho=\frac{\|\text{noise_gain}\|_2\,\text{force_atol}}{\|\text{coefficients}\|_2}.
+$$
+
+A value above 0.1 emits a warning independently of the residual check. A zero coefficient norm gives infinity for a nonempty design. With no noise scale the ratio is undefined (`None`). The ratio estimates relative RMS noise if the supplied scale is a raw component standard deviation. A larger tolerance used to bound individual errors gives a more conservative diagnostic. The ratio is conditional on the selected steps and does not capture systematic force errors. Check independent held-out forces as well.
+
+For higher strain derivatives, see [Higher strain response](HIGHER_STRAIN.md).
+
+## Static VASP workflow
+
+Use the same plan, amplitude grid and holdout seed when exporting and fitting. Each design contains a separate repeated-direction probe on the full mesh cell, including for hierarchical and mixed LID training. The full cell can dominate the DFT cost. Inspect the manifest before running any jobs.
+
+```python
+from irrephon import OrderMesh, design_order, write_order_inputs, fit_order_manifest
+
+plan = design_order(OrderMesh(crystal, mesh, 4), method="HS-BID")
+steps = [0.006, 0.008, 0.018, 0.024]
+data = write_order_inputs(plan, "quartic", steps, holdout_seed=718, max_displacement=0.072)
+print(plan.rank, plan.condition, len(data["records"]))
+# Supply static VASP settings for each cell and collect its OUTCAR.
+result = fit_order_manifest(plan, "quartic", steps, holdout_seed=718, force_atol=5e-7)
+print(result.fit.coefficients, result.fit.coefficient_noise_ratio)
+print(result.holdout_relative, result.step_residuals, result.max_displacement)
+```
+
+The example steps are illustrative. A repeated order-N stencil can move an atom by up to N−1 times the step. The optional `max_displacement` in Å checks the actual maximum Cartesian displacement over all training and holdout corners before writing. Choose a material-specific limit and check it again when changing derivative order. The writer creates a new directory with grouped POSCARs and a JSON manifest of the primitive structure, directions, signed weights and unique Cartesian shifts. It rejects unresolved periodic geometries and any shared nonzero training and validation displacement. A common zero corner is evaluated once per cell. The reader validates the expected manifest and file inventory, checks one converged static force block per OUTCAR and verifies its positions and POSCAR against the generated displacement. The caller controls electronic settings and POTCAR provenance.
+
+The same two functions handle plans with `derivative=0` and `derivative=2`. `force_atol` then has the units of that quantity.
+
+* Energies come from the free energy `TOTEN`, whose derivatives are the VASP forces. The holdout uses four patterns because each gives one number. `TOTEN` has eight decimals, so check `fit.coefficient_noise_ratio` with `force_atol=5e-9` or larger.
+* Force constants come from the Hessian in `vasprun.xml`, read by phonopy, next to the `OUTCAR` that supplies the positions. The input structure in that file must match the displaced cell, and every electronic loop in the `OUTCAR` must converge. The reader also checks symmetry under exchange and the acoustic sum rule. It has been tested on synthetic files only, since no linear-response output is archived here.
+
+Fu subset selection is the default and requires at least four steps. Use `select=False, weight_by_step=True` for all-step weighting. Training and validation use separate extrapolations. Use `fit_steps=steps[:-1], select=False` to repeat the fit without the largest step on an ascending grid. Keep the complete original `steps` argument. The reader validates every file, including force balance, even for explicitly omitted amplitudes. `evaluations` counts archived geometries and `fit.evaluations` counts training geometries used by this fit.
+
+At three or more fitted steps, `step_residuals` checks each pattern over the selected components. Fu selection is component-specific. Automatically excluded entries have separate warning-only `excluded_residuals`. A finite-step higher-order contribution need not lie in the target-order design space. The force balance test catches a net force at any step but cannot detect every balanced error. Weighted fits also report `weighted_step_residuals` with the same weights used for extrapolation. Relative residuals warn above 1% and raise above 10% by default when they exceed the raw-force allowance. The holdout allowance covers the measured response only. Inspect fitted coefficient uncertainty separately. A large step residual can reflect truncation as well as an incorrect force file.
+
+See the [graphene pilot](../dft/graphene/QUARTIC_GAMMA.md) for a complete example with settings and an independent analytic force model.
+
+See [order-N interpolation](ORDER_INTERPOLATION.md) for off-mesh tensor evaluation and compact real-space packing.

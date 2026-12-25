@@ -1,0 +1,96 @@
+# irrephon
+
+Phonons and phonon interactions from first principles, computed with space-group irreducible derivatives. The package implements the method of L. Fu, M. Kornbluth, Z. Cheng and C. A. Marianetti, [Phys. Rev. B **100**, 014303 (2019)](https://doi.org/10.1103/PhysRevB.100.014303). Symmorphic and nonsymmorphic space groups are supported.
+
+This is an independent implementation and is not affiliated with the authors of the paper. It is also unrelated to [PhononIrep](https://github.com/zhangzeyingvv/PhononIrep), which labels phonon bands by irreducible representation. irrephon computes the irreducible derivatives themselves, and from them phonons, their interactions, strain response and transport. The interface may change before version 1.0.
+
+## Features
+
+- Symmetry analysis at any wavevector, irreducible derivatives of any order, and named derivatives in symmetry coordinates
+- Lone and bundled displacement designs (LID, SS-BID, HS-BID, MIN-BID) with VASP input and output
+- Fourier interpolation of harmonic, cubic and higher-order force constants
+- LO–TO splitting, phonon density of states
+- First to third strain derivatives for a general strain, with internal relaxation, also in polar crystals
+- Linewidths, frequency shifts and thermal conductivity
+
+## Installation
+
+Python 3.11 or newer is required.
+
+```bash
+git clone https://github.com/ai4mater/irrephon.git
+cd irrephon
+python -m pip install .
+```
+
+## Example
+
+Diamond with nearest-neighbor springs. Force constants are in eV/Å², frequencies in THz.
+
+```python
+import numpy as np
+from irrephon import density_of_states, phonon_spectrum, symmetry_report
+from irrephon.dynamical import central_force_model
+from irrephon.structure import diamond
+
+crystal = diamond()
+pairs = central_force_model(crystal, bond=1.546, stiffness=20.0)
+
+# Number of independent second derivatives at X, a nonsymmorphic point
+print(symmetry_report(crystal, [0.5, 0.5, 0.0])["n_irreducible_derivatives"])
+
+for q in phonon_spectrum(crystal, pairs, np.array([[0, 0, 0], [0.5, 0.5, 0]])):
+    print(q.q, q.frequencies.round(2))
+
+dos = density_of_states(crystal, pairs, [8, 8, 8])
+```
+
+For a calculation with VASP forces, start from [measurement design and fitting](docs/ORDER.md).
+
+## Documentation
+
+| Topic | Guide |
+|---|---|
+| Displacement designs, VASP files, fits | [ORDER](docs/ORDER.md) |
+| Interpolation of higher orders | [ORDER_INTERPOLATION](docs/ORDER_INTERPOLATION.md) |
+| Harmonic model, polar crystals, density of states | [HARMONIC](docs/HARMONIC.md) |
+| Named derivatives | [IRREDUCIBLE](docs/IRREDUCIBLE.md) |
+| Strain derivatives and Grüneisen parameters | [GRUNEISEN](docs/GRUNEISEN.md) |
+| Second and third strain derivatives | [HIGHER_STRAIN](docs/HIGHER_STRAIN.md) |
+| Linewidths and frequency shifts | [SELF_ENERGY](docs/SELF_ENERGY.md) |
+| Thermal conductivity | [TRANSPORT](docs/TRANSPORT.md) |
+
+## Validation status
+
+The [coverage table](docs/FU_COVERAGE.md) lists every figure and table of the paper, its supplement and Fu's dissertation with the evidence available here. In short:
+
+- Harmonic zirconia and the first area derivative of graphene are compared with DFT.
+- Linewidths, shifts and conductivity are compared with phono3py on model crystals.
+- Second and third strain derivatives and polar strain responses are tested on synthetic crystals only. No real material has been checked yet.
+- One published sign convention and an overall factor of 0.92 in the graphene cubic comparison remain unexplained.
+
+## Tests and data
+
+```bash
+python -m pip install -e ".[test]"
+python -m pytest
+```
+
+`benchmarks/` reproduces published counts and tables, for example `python -m benchmarks.reproduce_prb`. The `check_*` scripts there need phono3py. [`dft/`](dft/README.md) holds VASP inputs, results and analysis scripts.
+
+## Building the manual
+
+```bash
+python -m pip install -e ".[docs]"
+python -m sphinx -W -b html docs docs/_build
+```
+
+This builds the guides and an API reference from the docstrings. Open `docs/_build/index.html`.
+
+## Citation
+
+If you use this code, please cite the paper above.
+
+## License
+
+[MIT](LICENSE)

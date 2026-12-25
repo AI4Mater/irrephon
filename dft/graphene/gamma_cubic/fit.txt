@@ -1,0 +1,11 @@
+Archived h=0.01 Å, symmetry-zero F(0): 382.120505 eV/Å³, residual 0.01414 eV/Å³
+Fu Table I: 425.751 eV/Å³, single-step difference -10.25%
+Equilibrium TOTEN -20.18602767 eV, offset from −20.18603 eV: +2.3 µeV
+Odd x stiffness at 0.02 Å: 111.1957 eV/Å² (archive 111.19)
+h=0.02 Å: 382.360921 eV/Å³
+h=0.04 Å: 383.170558 eV/Å³
+h=0.06 Å: 384.633091 eV/Å³
+h→0: 382.058717 eV/Å³, difference -10.26%
+Step fit residual 0.0171763, symmetry residual 0.00340926 eV/Å³
+Equal-step y minus x: +0.698268 eV/Å³
+Held-out y at 0.04 Å: 383.868826 eV/Å³, prediction residual 0.905055 eV/Å³

@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "irrephon"
+description = "Phonons and anharmonicity from space-group irreducible derivatives"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+dynamic = ["version"]
+dependencies = ["numpy>=2.4", "phonopy>=4.14", "spglib>=2.7"]
+
+[project.optional-dependencies]
+test = ["pytest", "scipy"]
+benchmarks = ["matplotlib", "phono3py"]
+docs = ["sphinx>=8", "myst-parser>=4", "sphinx-rtd-theme>=3"]
+
+[tool.setuptools]
+packages = ["irrephon"]
+
+[tool.setuptools.dynamic]
+version = {attr = "irrephon.__version__"}
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120

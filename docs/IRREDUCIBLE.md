@@ -1,0 +1,43 @@
+# Named irreducible derivatives
+
+`SymmetryCoordinates` expresses a tensor of any order in symmetry coordinates that you name, as in Fu's Tables I and III. The mesh classes store the same tensor in arbitrary orthonormal coordinates.
+
+```python
+from irrephon import SymmetryCoordinates, little_group_partners
+
+partners = little_group_partners(model)          # or a published table
+table = SymmetryCoordinates(model, partners)     # CubicMesh or OrderMesh
+d = table.values(x)                              # eV/Å^N, ordered as table.derivatives
+x = table.coefficients(d)                        # exact inverse
+```
+
+`partners[q]` maps an irrep label to the rows of $u_{\rm sym}=Wu$ in atom-major Cartesian order and the cell phase, for each index `q` into `model.points`. Copies of one irrep need separate labels. The code rejects rows that are not orthonormal, complete and closed under the little group. The uniform translations at Γ may be left out. `little_group_partners` builds rows for any crystal from the package's own irreps, including nonsymmorphic groups. Their phases and copy mixing are arbitrary, so compare such values only between runs that share the same rows.
+
+Each derivative satisfies $D=\sum_j\theta_j d_j$ with $D=\partial^N V/\prod\partial u_{q}^{(\alpha,a)}$ per primitive cell. `table.couplings` stores $\theta_j$ for every irrep tuple that $d_j$ enters. An imaginary derivative has the value $i\,d$ and is marked in `table.derivatives`. The optional `listing` fixes the wavevector tuple and irrep order of a published table and raises when two listed entries are dependent. `write_table` saves a CSV.
+
+**Normalization.** Over all orderings of the irreps on symmetry-equivalent legs, the smallest nonzero $|\theta|$ is one. This reproduces the magnitudes in Fu's Table III, including the factor of two on entries with two independent E derivatives. The first independent component of the reported ordering has $\theta>0$. Fu does not print his coupling signs. For partners in an arbitrary gauge whose coefficients spread by more than ten, the reported component has $\theta=1$ instead.
+
+## Graphene Tables II and III
+
+[`fu_modes.py`](../dft/graphene/fu_modes.py) holds all partners of supplement Table II and all 324 values of Table III. The listed entries form a complete independent set on each of Fu's five meshes, with 1, 12, 21, 121 and 215 derivatives on 1×1, K, 2×2, 3×3 and 2K. Every printed factor $i$ is reproduced.
+
+```sh
+python -B -m dft.graphene.compare_table_iii
+```
+
+This compares the archived 3×3 forces with Fu entry by entry and writes [the rows](../dft/graphene/area_3x3/table_iii.csv).
+
+- The relative difference over 121 signed values is 8.35%. Our values are smaller by a common factor of 0.919, and 2.41% remains after that scaling. We have not identified the origin of the factor.
+- Fu's table, converted to Cartesian force constants, predicts our third-order training forces to 8.61% and the holdout to 7.88%. Our own fit gives 0.54% and 1.63%.
+- 21 entries need the opposite coupling sign. They are the nine $(\sqrt3,-1)$ couplings of E₂g at ΓΔ₁Δ₄ and the twelve couplings that are antisymmetric under exchange of two legs from one star. Both rules were inferred from this comparison.
+- With these two rules, 119 of 121 signs agree. The exceptions are small, Δ₅Δ₀K A₁ ¹A₁ A₂′ (1.822 against −3.898 eV/Å³) and Δ₂Δ₀Δ₄ A₁B₁B₁ (−0.807 against 0.789).
+
+The 2×2 and 2K values are transcribed and complete, but no archived forces test their magnitudes or signs.
+
+## Verification
+
+```sh
+python -m tests.test_irreducible
+```
+
+The tests compare every projected component of a random tensor with its expansion in the derivatives. They cover Fu's five graphene meshes, wurtzite and diamond at third order, and diamond and graphene at fourth order.

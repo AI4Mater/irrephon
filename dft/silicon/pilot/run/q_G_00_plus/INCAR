@@ -1,0 +1,17 @@
+SYSTEM = silicon LDA force q_G_00_plus
+PREC = Accurate
+ENCUT = 625
+EDIFF = 1E-8
+ISMEAR = 0
+SIGMA = 0.05
+IBRION = -1
+NSW = 0
+LREAL = .FALSE.
+ADDGRID = .TRUE.
+LASPH = .TRUE.
+LWAVE = .FALSE.
+LCHARG = .FALSE.
+KPAR = 1
+NCORE = 8
+ISYM = -1
+NELM = 120

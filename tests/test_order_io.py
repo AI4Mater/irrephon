@@ -1,0 +1,150 @@
+"""Order-N VASP replay against independent analytic bond forces."""
+
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+import numpy as np
+
+from irrephon.order import OrderMesh
+from irrephon.order_design import design_order
+from irrephon.order_io import fit_order_manifest, write_order_inputs
+from irrephon.realspace import outcar_lattice
+from benchmarks.reproduce_order import bond_model
+from .test_order import K, graphene
+
+STEPS = (0.01, 0.015, 0.03, 0.045)
+
+
+def synthetic(root, plan, precision=13, scale_holdout=1.0, strength=1.0, curvature=0.0):
+    from irrephon.fitting import supercell_crystal, vasp_site_permutation
+
+    data = json.loads((root / "manifest.json").read_text())
+    m = plan.model
+    bonds = np.array([[0, 0, 0], [0, -1, 0], [-1, -1, 0]])
+    forces, tensor = bond_model(m.crystal, bonds, m.order)
+    lower, _ = bond_model(m.crystal, bonds, m.order - 2)
+    higher, _ = bond_model(m.crystal, bonds, m.order + 2)
+    eighth, _ = bond_model(m.crystal, bonds, 8)
+    for rec in data["records"]:
+        s = np.array(rec["cell"])
+        host = supercell_crystal(m.crystal, s)
+        perm = vasp_site_permutation(host.species)
+        u = np.array(rec["shift"])
+        f = strength * (forces(s, u) + 0.01 * lower(s, u) + 4 * higher(s, u))
+        if curvature:
+            f += curvature * eighth(s, u)
+        if rec["role"] == "holdout":
+            f *= scale_holdout
+        table = np.column_stack((host.cartesian + u.reshape(-1, 3), f.reshape(-1, 3)))[perm]
+        with (root / rec["id"] / "OUTCAR").open("w") as out:
+            out.write("aborting loop because EDIFF is reached\n" + outcar_lattice(host.lattice))
+            out.write("POSITION TOTAL-FORCE (eV/Angst)\n----\n")
+            np.savetxt(out, table, fmt=["%.5f"] * 3 + [f"%.{precision}f"] * 3)
+            out.write("Elapsed time (sec): 1\n")
+    return strength * m.project({o.indices: tensor(o.points) for o in m.orbits})
+
+
+class OrderIOTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name) / "inputs"
+
+    def test_round_trip(self):
+        for degree, method, mesh in [
+            (4, "HS-BID", K),
+            (4, "LID", np.eye(3)),
+            (5, "SS-BID", np.eye(3)),
+            (6, "SS-BID", np.eye(3)),
+        ]:
+            plan = design_order(OrderMesh(graphene(), mesh, degree), method)
+            root = self.root / f"{method}_{degree}"
+            write_order_inputs(plan, root, STEPS)
+            target = synthetic(root, plan, precision=16)
+            result = fit_order_manifest(plan, root, STEPS, force_atol=1e-12)
+            np.testing.assert_allclose(result.fit.coefficients, target, atol=1e-6)
+            self.assertLess(result.holdout_relative, 1e-6)
+            self.assertEqual(result.evaluations, len(list(root.glob("*/OUTCAR"))))
+            self.assertEqual(len(list(root.glob("*/POSCAR"))), result.evaluations)
+            self.assertLess(result.fit.evaluations, result.evaluations)
+            if degree == 5:
+                self.assertEqual(
+                    sum(
+                        not np.any(r["shift"])
+                        for r in json.loads((root / "manifest.json").read_text())["records"]
+                    ),
+                    1,
+                )
+
+    def test_corruption(self):
+        p = design_order(OrderMesh(graphene(), np.eye(3), 4))
+        write_order_inputs(p, self.root, STEPS)
+        synthetic(self.root, p, scale_holdout=1.3)
+        with self.assertRaisesRegex(ValueError, "holdout"):
+            fit_order_manifest(p, self.root, STEPS)
+        with self.assertRaisesRegex(ValueError, "manifest"):
+            fit_order_manifest(p, self.root, [0.011, *STEPS[1:]])
+        a, b, *_ = self.root.glob("*/OUTCAR")
+        a.write_bytes(b.read_bytes())
+        with self.assertRaisesRegex(ValueError, "positions"):
+            fit_order_manifest(p, self.root, STEPS)
+        a.write_text("TOTAL-FORCE")
+        with self.assertRaisesRegex(ValueError, "incomplete"):
+            fit_order_manifest(p, self.root, STEPS)
+        a.unlink()
+        with self.assertRaisesRegex(ValueError, "missing"):
+            fit_order_manifest(p, self.root, STEPS)
+
+    def test_omitted_bad_step(self):
+        plan = design_order(OrderMesh(graphene(), np.eye(3), 4))
+        steps = [0.01, 0.014, 0.018, 0.022, 0.026]
+        data = write_order_inputs(plan, self.root, steps)
+        synthetic(self.root, plan)
+        # Fu selection can discard this amplitude. The all-step check must still catch it.
+        path = self.root / data["records"][0]["id"] / "OUTCAR"
+        rows = path.read_text().splitlines()
+        first = next(i for i, row in enumerate(rows) if "TOTAL-FORCE" in row) + 2
+        rows[first] = " ".join(rows[first].split()[:3] + ["1", "0", "0"])
+        path.write_text("\n".join(rows))
+        with self.assertRaisesRegex(ValueError, "step fit"):
+            fit_order_manifest(plan, self.root, steps, force_atol=1e-12)
+
+    def test_selected_curved_tail(self):
+        plan = design_order(OrderMesh(graphene(), np.eye(3), 4))
+        steps = [0.01, 0.015, 0.02, 0.025, 0.03, 0.09]
+        write_order_inputs(plan, self.root, steps)
+        target = synthetic(self.root, plan, curvature=5e4)
+        with self.assertWarnsRegex(RuntimeWarning, "excluded"):
+            result = fit_order_manifest(plan, self.root, steps, force_atol=1e-10)
+        self.assertGreater(max(result.excluded_residuals.values()), 0.1)
+        np.testing.assert_allclose(result.fit.coefficients, target, atol=0.03)
+        with self.assertRaises(ValueError):
+            fit_order_manifest(plan, self.root, steps, select=False, residual_raise=0.01)
+
+    def test_subset_reuses_manifest(self):
+        plan = design_order(OrderMesh(graphene(), np.eye(3), 4))
+        write_order_inputs(plan, self.root, STEPS)
+        target = synthetic(self.root, plan)
+        short = fit_order_manifest(
+            plan, self.root, STEPS, fit_steps=STEPS[:-1], select=False, force_atol=1e-10
+        )
+        self.assertEqual(len(short.fit.step_responses), 3)
+        np.testing.assert_allclose(short.fit.coefficients, target, atol=1e-6)
+        self.assertLess(short.fit.evaluations, short.evaluations)
+        for subset in ([], [0.011], [0.01, 0.01]):
+            with self.assertRaisesRegex(ValueError, "fit_steps"):
+                fit_order_manifest(plan, self.root, STEPS, fit_steps=subset, select=False)
+
+    def test_displacement_limit(self):
+        plan = design_order(OrderMesh(graphene(), np.eye(3), 4))
+        with self.assertRaisesRegex(ValueError, "atomic displacement"):
+            write_order_inputs(plan, self.root, STEPS, max_displacement=0.072)
+        self.assertFalse(self.root.exists())
+
+    def test_unresolved(self):
+        p = design_order(OrderMesh(graphene(), np.eye(3), 4))
+        with self.assertRaisesRegex(ValueError, "indistinguishable"):
+            write_order_inputs(p, self.root, [0.01, 0.01000001, 0.03, 0.04])
+        self.assertFalse(self.root.exists())

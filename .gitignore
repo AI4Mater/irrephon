@@ -1,0 +1,43 @@
+# Only the paths listed here are published. Everything else in the folder stays local.
+/*
+!/.gitignore
+!/README.md
+!/LICENSE
+!/pyproject.toml
+!/.readthedocs.yaml
+!/irrephon/
+!/tests/
+!/benchmarks/
+!/docs/
+!/dft/
+
+__pycache__/
+*.py[cod]
+.DS_Store
+/docs/_build/
+/docs/generated/
+
+# VASP: licensed potentials, bulky raw output, scheduler files
+POTCAR*
+WAVECAR*
+CHG*
+OUTCAR
+OSZICAR
+vasprun.xml
+*.log
+*.err
+*.out
+/dft/**/jobs*.tsv
+/dft/**/first_attempt.tsv
+/dft/**/run_*.sh
+/dft/graphene/collect_area.py
+/dft/graphene/check_k4_pilot.py
+
+# Calculations in progress and superseded material
+/dft/nacl/
+/dft/graphene/gamma_quartic_superseded_0108/
+*.zip
+*.html
+
+# The zirconia dielectric output is read by the tests
+!/dft/zirconia/hkp_results/dielectric/OUTCAR

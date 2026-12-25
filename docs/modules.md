@@ -1,0 +1,38 @@
+# Modules
+
+```{eval-rst}
+.. autosummary::
+   :toctree: generated
+
+   irrephon.cubic
+   irrephon.cubic_design
+   irrephon.cubic_interpolate
+   irrephon.cubic_io
+   irrephon.differences
+   irrephon.dos
+   irrephon.dynamical
+   irrephon.fitting
+   irrephon.gruneisen
+   irrephon.harmonic
+   irrephon.higher_strain
+   irrephon.interpolate
+   irrephon.irreducible
+   irrephon.joint
+   irrephon.joint_io
+   irrephon.measurements
+   irrephon.mechanical
+   irrephon.nac
+   irrephon.order
+   irrephon.order_design
+   irrephon.order_interpolate
+   irrephon.order_io
+   irrephon.realspace
+   irrephon.reduce
+   irrephon.self_energy
+   irrephon.spectra
+   irrephon.strain_io
+   irrephon.structure
+   irrephon.supercell
+   irrephon.symmetry
+   irrephon.transport
+```

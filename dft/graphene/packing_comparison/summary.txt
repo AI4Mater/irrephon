@@ -1,0 +1,30 @@
+SK 12 mesh max component error 6.181610076122321e-13
+3x3 121 mesh max component error 7.650480192604623e-13
+SK acoustic RMS normalization 878.8326607640691
+SK acoustic
+gap relative RMS 0.1390876055218169 max abs 221.09828884856222
+perm_first relative RMS 0.05016395670459961 max abs 65.99310334088992
+perm_symmetric relative RMS 1.9995545605686048e-16 max abs 2.88289583107831e-13
+acoustic_first relative RMS 0.03859211525788419 max abs 57.53096635703318
+acoustic_symmetric relative RMS 1.6632351651527284e-18 max abs 1.424983253882466e-14
+SK scattering RMS normalization 858.5144271406114
+SK scattering
+gap relative RMS 0.253875492839922 max abs 249.08386364446025
+perm_first relative RMS 0.07226710356450461 max abs 80.44911876649692
+perm_symmetric relative RMS 1.7605710512083927e-16 max abs 2.4300420523985513e-13
+3x3 acoustic RMS normalization 915.6261774705814
+mesh change delta_first 0.08875276851952904
+mesh change delta_sym 0.12981051950634398
+3x3 acoustic
+gap relative RMS 0.07430624048046876 max abs 149.33811375065352
+perm_first relative RMS 0.04835122472883489 max abs 66.28796713221166
+perm_symmetric relative RMS 2.7629868499937844e-16 max abs 4.0686314216517667e-13
+acoustic_first relative RMS 0.016952397707286283 max abs 28.249146165940957
+acoustic_symmetric relative RMS 2.3224043155373844e-19 max abs 1.121270291988505e-15
+3x3 scattering RMS normalization 916.659523068195
+mesh change delta_first 0.1179946727717269
+mesh change delta_sym 0.2038533159884949
+3x3 scattering
+gap relative RMS 0.12228491913223476 max abs 163.33699672612954
+perm_first relative RMS 0.06605558511678176 max abs 86.04293418216588
+perm_symmetric relative RMS 3.456302240807836e-16 max abs 4.4582436965737317e-13

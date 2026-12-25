@@ -1,0 +1,22 @@
+train_c00_g00012 0.024 force change (µeV/Å) [ 0.6  -1.62 -0.33]
+train_c00_g00013 0.008 force change (µeV/Å) [-0.88  2.31 -2.36]
+train_c00_g00014 -0.008 force change (µeV/Å) [-8.8   1.11  0.1 ]
+train_c00_g00015 -0.024 force change (µeV/Å) [1.27 5.45 0.59]
+iterations 23 24
+last_dE 1.680291e-09 7.108497e-09
+max_scf_correction 1.71e-08 3.28e-06
+drift 0.0 0.0
+nkpts 5002 5002
+xml_difference 1.3999999992631018e-07 4.899999999918858e-07
+Original and shifted (eV/Å⁴) [[-125.51513672 -157.31445312 1241.93359375]
+ [-119.55078125 -154.70947266 1240.35644531]]
+Change [ 5.96435547  2.60498047 -1.57714844]
+Third difference shifts by step (eV/Å⁴) [[ 0.          0.          0.        ]
+ [ 5.96435547  2.60498047 -1.57714844]
+ [ 0.          0.          0.        ]
+ [-0.01817491 -0.19178602 -0.0249566 ]]
+4 steps, original [ 161.23503567 -909.19610084   62.13452955] two pairs replaced [ 161.4582711  -909.20945133   62.14899783]
+3 steps, original [  46.09303509 -895.01656842   44.60205543] two pairs replaced [  49.36097036 -894.9670863    44.57926146]
+Full minus short, original [115.14200058 -14.17953242  17.53247412] two pairs replaced [112.09730074 -14.24236504  17.56973637]
+Change in extrapolation gap (eV/Å⁴) [-3.04469984 -0.06283262  0.03726225]
+Relative change of xxxx gap -0.026442999275919737

@@ -1,0 +1,20 @@
+SYSTEM = silicon LDA relax primitive a_start=5.431
+PREC = Accurate
+ENCUT = 625
+EDIFF = 1E-8
+EDIFFG = -1E-5
+ISMEAR = 0
+SIGMA = 0.05
+IBRION = 2
+NSW = 40
+ISIF = 3
+LREAL = .FALSE.
+ADDGRID = .TRUE.
+LASPH = .TRUE.
+LWAVE = .FALSE.
+LCHARG = .FALSE.
+KPAR = 1
+NCORE = 8
+ISYM = 2
+SYMPREC = 1E-5
+NELM = 120

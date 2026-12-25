@@ -1,0 +1,287 @@
+"""Analytic checks independent of the order-N force-design implementation."""
+
+import unittest
+from math import factorial
+
+import numpy as np
+
+from irrephon.differences import central_difference, quadratic_tail
+from irrephon.order import OrderMesh
+from irrephon.order_design import design_order
+from benchmarks.reproduce_order import bond_model
+from .test_order import I2, K, graphene
+
+
+class DifferenceTests(unittest.TestCase):
+    def test_mixed_directions_and_coalescing(self):
+        seen = []
+
+        def observe(u):
+            seen.append(tuple(u))
+            x, y = u
+            return 3 * x * x * y + 5 * x**4
+
+        x, y = np.eye(2)
+        self.assertAlmostEqual(central_difference(observe, [x, x, y], 0.07), 6.0)
+        self.assertEqual(len(seen), 6)
+        seen.clear()
+        self.assertAlmostEqual(central_difference(observe, [x] * 4, 0.07), 120.0)
+        self.assertEqual(len(seen), 5)
+
+    def test_component_selection(self):
+        h = np.arange(1.0, 8.0) * 0.01
+        data = np.array([1 + h**2, 3 - 4 * h**2]).T
+        data[0, 0] += 0.1
+        data[-1, 1] -= 0.2
+        fit = quadratic_tail(h, data)
+        np.testing.assert_allclose(fit.intercept, [1.0, 3.0], atol=1e-12)
+        np.testing.assert_allclose(fit.slope, [1.0, -4.0], atol=1e-10)
+        self.assertFalse(fit.selected[0, 0])
+        self.assertFalse(fit.selected[-1, 1])
+        with self.assertRaises(ValueError):
+            quadratic_tail(h[:3], data[:3])
+
+
+class ForceTests(unittest.TestCase):
+    def test_quartic_tail_with_lower_and_higher_forces(self):
+        from benchmarks.reproduce_order import recover
+
+        fit = recover(4, K, "SS-BID")
+        self.assertGreater(np.linalg.norm(fit.tail.slope), 0.01)
+        self.assertTrue(np.all(fit.tail.selected.sum(axis=0) >= 4))
+
+    def test_nonsymmorphic_quartic(self):
+        from irrephon.order_design import OrderCell
+        from irrephon.structure import diamond
+
+        c = diamond()
+        s = 2 * np.eye(3, dtype=int)
+        model = OrderMesh(c, s, 4)
+        force, tensor = bond_model(c, np.vstack([np.zeros(3, int), -np.eye(3, dtype=int)]), 4)
+        x = model.project({o.indices: tensor(o.points) for o in model.orbits})
+        cell = OrderCell(model, s)
+        u = np.random.default_rng(24).normal(size=(2, 3, *cell.shape))
+        expected = [central_difference(lambda v: force(s, v), directions, 0.12) for directions in u]
+        np.testing.assert_allclose(cell.design(u) @ x, np.ravel(expected), atol=1e-9)
+        for key, block in model.tensors(x):
+            np.testing.assert_allclose(block, tensor(model.points[list(key)]), atol=1e-9)
+
+    def test_all_methods_on_graphene(self):
+        c = graphene()
+        for degree in range(2, 6):
+            model = OrderMesh(c, K, degree)
+            force, tensor = bond_model(c, np.array([[0, 0, 0], [0, -1, 0], [-1, -1, 0]]), degree)
+            x = model.project({o.indices: tensor(o.points) for o in model.orbits})
+            for method in ("SS-BID", "HS-BID", "LID"):
+                with self.subTest(degree=degree, method=method):
+                    plan = design_order(model, method)
+                    fit = plan.measure(force, [0.02, 0.03, 0.04, 0.05])
+                    self.assertEqual(plan.rank, len(x))
+                    np.testing.assert_allclose(fit.coefficients, x, atol=1e-8)
+                    self.assertLess(fit.relative_residual, 1e-9)
+                    self.assertTrue(np.all(fit.noise_gain > 0))
+                    self.assertTrue(fit.evaluations > 0)
+
+    def test_noise_and_shared_corners(self):
+        model = OrderMesh(graphene(), np.eye(3), 5)
+        plan = design_order(model, extra_patterns=1)
+
+        def zero(s, u):
+            return np.zeros_like(u)
+
+        steps = [0.02, 0.04]
+        fit = plan.measure(zero, steps, select=False)
+        # Fourth force difference, 0, ±2h and ±4h, shared across amplitudes.
+        self.assertEqual(fit.evaluations, 1 + 6 * plan.pattern_count)
+        offsets = {tuple(u.ravel()) for h in steps for _, u, _ in plan.measurements[0].stencil(h)}
+        jac = []
+        for key in offsets:
+            for j in range(6):
+
+                def impulse(s, u, j=j, key=key):
+                    return (np.eye(6)[j] * (tuple(u.ravel()) == key)).reshape(u.shape)
+
+                trial = plan.measure(
+                    impulse, steps, select=False, residual_warn=None, residual_raise=None
+                )
+                jac.append(trial.coefficients)
+        np.testing.assert_allclose(fit.noise_gain, np.linalg.norm(jac, axis=0), rtol=1e-10)
+
+    def test_empty_and_invalid(self):
+        from irrephon.structure import Crystal
+
+        c = Crystal(np.eye(3), ["Si"], [[0, 0, 0]], [28.0])
+        for method in ("SS-BID", "HS-BID", "LID"):
+            plan = design_order(OrderMesh(c, np.eye(3), 4), method)
+            self.assertEqual(plan.measure(None, [0.1], select=False).evaluations, 0)
+        plan = design_order(OrderMesh(graphene(), K, 4))
+        with self.assertRaises(ValueError):
+            plan.measure(lambda s, v: v.ravel(), [0.1], select=False)
+        with self.assertRaises(ValueError):
+            plan.fit(np.ones(len(plan.matrix)))
+
+
+def ordered_forces(model, x):
+    """Independent dense ordered contraction for small test cells, without design rows."""
+    from irrephon.supercell import cells_in_supercell
+
+    r = model.order - 1
+    n = len(model.points)
+    d = model.dim
+    table = np.empty((n**r, d**r, d), complex)
+    output = np.empty(n**r, int)
+    for key, block in model.tensors(x):
+        row = np.ravel_multi_index(key[:-1], (n,) * r)
+        table[row] = block.reshape(d**r, d)
+        output[row] = key[-1]
+    transforms = {}
+
+    def forces(s, u):
+        k = tuple(s.ravel())
+        if k not in transforms:
+            cells = cells_in_supercell(s)
+            inside = np.all(model.keys @ s % n == 0, axis=1)
+            transforms[k] = np.exp(-2j * np.pi * model.points @ cells.T) * inside[:, None]
+        phase = transforms[k]
+        a = phase @ u.reshape(len(u), d) / len(u)
+        weights = a
+        for _ in range(r - 1):
+            weights = np.einsum("ij,kl->ikjl", weights, a).reshape(len(weights) * n, -1)
+        partial = np.einsum("ij,ijk->ik", weights, table)
+        f = -phase[output].T @ partial / factorial(r)
+        np.testing.assert_allclose(f.imag, 0.0, atol=1e-10)
+        return f.real.reshape(u.shape)
+
+    return forces
+
+
+class RandomTests(unittest.TestCase):
+    def test_random_recovery(self):
+        from irrephon.order_design import OrderCell
+
+        for degree, mesh, method in [
+            (4, K, "HS-BID"),
+            (4, K, "LID"),
+            (5, I2, "SS-BID"),
+            (6, np.eye(3), "SS-BID"),
+        ]:
+            model = OrderMesh(graphene(), mesh, degree)
+            rng = np.random.default_rng(702)
+            x = rng.normal(size=model.count)
+            plan = design_order(model, method)
+            force = ordered_forces(model, x)
+            fit = plan.measure(force, [0.04], select=False)
+            np.testing.assert_allclose(fit.coefficients, x, atol=1e-9, rtol=0)
+            cell = OrderCell(model, mesh)
+            hold = rng.normal(size=(1, degree - 1, *cell.shape))
+            exact = central_difference(lambda u, force=force, mesh=mesh: force(mesh, u), hold[0], 0.1)
+            np.testing.assert_allclose(
+                cell.design(hold) @ fit.coefficients, exact.ravel(), atol=1e-8, rtol=0
+            )
+
+
+class ReviewTests(unittest.TestCase):
+    def test_decimal_corners(self):
+        from irrephon.differences import central_stencil
+
+        self.assertEqual(len(list(central_stencil([[0.1], [0.2], [0.3]]))), 6)
+        self.assertEqual(len(list(central_stencil([[0.1], [0.2], [0.3 + 1e-10]]))), 8)
+        plan = design_order(OrderMesh(graphene(), np.eye(3), 4))
+
+        def run(h):
+            fit = plan.measure(lambda s, u: np.zeros_like(u), [h, round(3 * h, 8)], select=False)
+            self.assertEqual(fit.evaluations, 6 * plan.pattern_count)
+            return fit.noise_gain * h**3
+
+        np.testing.assert_allclose(run(0.0625), run(0.07), rtol=1e-12)
+
+    def test_lid_equivalent_geometries_and_noise(self):
+        c = graphene()
+        plan = design_order(OrderMesh(c, K, 4), "LID")
+        force, _ = bond_model(c, np.array([[0, 0, 0], [0, -1, 0], [-1, -1, 0]]), 4)
+        seen = {}
+        rng = np.random.default_rng(49)
+
+        def noisy(s, u):
+            other = seen.setdefault(tuple(s.flat), [])
+            self.assertFalse(any(np.max(abs(u - v)) < 1e-14 for v in other))
+            other.append(u)
+            return force(s, u) + rng.normal(scale=1e-7, size=u.shape)
+
+        fit = plan.measure(noisy, [0.02, 0.04], select=False, residual_warn=None, residual_raise=None)
+        self.assertEqual(fit.evaluations, sum(map(len, seen.values())))
+        seen.clear()
+        fit = plan.measure(noisy, [0.03], select=False, force_atol=5e-7)
+        self.assertGreater(max(fit.pattern_residuals), 0.1)
+        corrupted = fit.response.copy()
+        corrupted[0] += 1
+        with self.assertRaisesRegex(ValueError, "residual"):
+            plan.fit(corrupted, response_atol=fit.response_atol)
+
+    def test_screw_lid(self):
+        from irrephon.cubic import CubicMesh
+        from irrephon.cubic_design import lone_design
+        from irrephon.structure import Crystal
+        from .test_phonons import _p21
+
+        c = _p21()
+        # Single screw pair also has inversion (P2_1/m).
+        c = Crystal(c.lattice, c.species[:2], c.frac[:2], c.masses[:2])
+        for n, count in [(3, 116), (4, 738)]:
+            with self.assertWarnsRegex(RuntimeWarning, "condition number"):
+                plan = design_order(OrderMesh(c, I2, n), "LID", condition_warn=100)
+            self.assertEqual(plan.rank, count)
+            self.assertLess(plan.condition, 1e5)
+            x = np.random.default_rng(3).normal(size=count)
+            np.testing.assert_allclose(plan.fit(plan.matrix @ x).coefficients, x, atol=1e-9)
+        cubic = CubicMesh(c, I2)
+        for orbit in cubic.orbits:
+            if orbit.count:
+                self.assertLess(lone_design(cubic, orbit.indices).condition, 1e5)
+
+    def test_force_weighted_intercept(self):
+        plan = design_order(OrderMesh(graphene(), np.eye(3), 4))
+        h = np.array([0.011, 0.024, 0.037, 0.051, 0.067])
+
+        def zero(s, u):
+            return np.zeros_like(u)
+
+        weighted = plan.measure(zero, h, select=False, weight_by_step=True)
+        base = plan.measure(zero, h, select=False)
+        # Independent weighted least squares, with h^3 multiplying each row.
+        design = np.column_stack([np.ones_like(h), h * h])
+        expected = np.linalg.pinv(h[:, None] ** 3 * design)[0] * h**3
+        np.testing.assert_allclose(weighted.tail.weights[:, 0], expected, atol=1e-12)
+        self.assertLess(np.linalg.norm(weighted.noise_gain), np.linalg.norm(base.noise_gain))
+        with self.assertRaises(ValueError):
+            plan.measure(zero, h, weight_by_step=True)
+
+    def test_quintic_noise_warning(self):
+        c = graphene()
+        plan = design_order(OrderMesh(c, I2, 5))
+        force, _ = bond_model(c, np.array([[0, 0, 0], [0, -1, 0], [-1, -1, 0]]), 5)
+        rng = np.random.default_rng(80)
+
+        def noisy(s, u):
+            return force(s, u) + rng.normal(scale=1e-4, size=u.shape)
+
+        with self.assertWarnsRegex(RuntimeWarning, "poorly determined"):
+            fit = plan.measure(noisy, [0.015, 0.02, 0.025, 0.03, 0.035], force_atol=2e-4)
+        self.assertGreater(fit.coefficient_noise_ratio, 0.1)
+        self.assertAlmostEqual(
+            fit.coefficient_noise_ratio,
+            np.linalg.norm(fit.noise_gain) * 2e-4 / np.linalg.norm(fit.coefficients),
+        )
+
+    def test_conditioned_trials(self):
+        model = OrderMesh(graphene(), K, 4)
+        candidates = [design_order(model, seed=i, trials=1) for i in range(3)]
+        best = design_order(model, seed=0, trials=3)
+        self.assertAlmostEqual(best.condition, min(p.condition for p in candidates))
+        self.assertGreater(
+            best.pattern_count, design_order(model, seed=0, trials=1, extra_patterns=0).pattern_count
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,74 @@
+# Phonon linewidths and fixed-cell frequency shifts
+
+`SelfEnergy` implements the on-shell calculations in Fu's thesis §§5.2–5.3. The package uses cyclic THz throughout this interface. The Planck constant $h$ is in eV/THz. Temperature is in K.
+
+## Example
+
+This uses a synthetic nearest-neighbour model on the silicon lattice.
+
+```python
+from benchmarks.check_self_energy import engine
+
+calc = engine([5, 5, 5])
+q = [0.4, 0.2, 0]
+widths = calc.linewidth(q, 300)
+print(widths.frequencies, widths.fwhm, widths.lifetime_ps)
+print(calc.linewidth(q, 300, sigma=0.35).hwhm)
+shifts = calc.shifts(q, 300, epsilon=0.2)
+print(shifts.bubble, shifts.tadpole)
+```
+
+Use `SelfEnergy(cubic, pairs, mesh)` with an existing `CubicInterpolator`, harmonic pairs, and three positive integer mesh divisions. Pass `quartic=(model4, x4)` to `shifts` for the loop. The tuple interface requires the external and integration points to lie on the quartic mesh. Pass `quartic=OrderInterpolator(model4, x4)` for [off-mesh quartic interpolation](ORDER_INTERPOLATION.md). The interpolated quartic loop uses `packing="weighted"` by default. Setting `SelfEnergy(..., average=False)` selects first-anchor interpolation for both cubic and quartic vertices. This overrides the finite-support packing default of `OrderInterpolator.tensor`. The projected acoustic filter can suppress the leading long-wavelength term on aliased meshes. The tuple path expands only requested quartet blocks. The interpolation path builds a full inverse transform once. Without that input, `loop` is `None` and `total` raises. The three contributions exclude thermal expansion and changes in the macroscopic electric field.
+
+A sequence of temperatures returns a list, `calc.linewidth(q, [100, 200, 300])`, and computes the vertices once.
+
+## Polar crystals
+
+Pass a [`HarmonicModel`](HARMONIC.md) with a nonanalytic correction in place of `pairs`. All external and internal modes then include the dipole term. For an external Γ point, `linewidth(q, T, q_direction=[1, 1, 0])` and `shifts(..., q_direction=...)` select the reduced approach direction and hence the LO branch. The direction is ignored at other points. A direction must be nonzero and requires a nonanalytic correction. In the linewidth and the bubble shift, internal legs that land on Γ share the direction of an external Γ point. The thermal pairs in the loop and tadpole do not depend on the external momentum, so they use zero-field modes at Γ, as does the tadpole's static Γ propagator. The cubic vertex has no separate nonanalytic term.
+
+## Normalization
+
+With $N$ integration points and $r$ incoming legs, the energy vertex is
+
+$$
+\Psi_r=\frac{N^{1-r/2}}{r!}\,\Phi_r[L_1,\ldots,L_r].
+$$
+
+Each mode column $L$ includes the eigenvector, inverse square root mass and zero-point displacement in Å. The Fourier convention is that of `CubicInterpolator`, with momenta $(-q,p,q-p)$ for the bubble. At $-q$ the eigenvector is the conjugate of the one at $q$. The normalization in thesis Eq. (5.3) gives $1/\sqrt N$ at cubic order. The quartic factor is $1/N$, since the cell sum gives one factor of $N$ while each normal coordinate gives $N^{-1/2}$.
+
+## Widths
+
+The two terms in Eq. (5.4) are returned as `decay` and `collision`. Their sum is the half width $\Gamma$. The thesis plots the full width $2\Gamma$. Multiply THz by 4.135667696 to get meV. The lifetime is $1/(4\pi\Gamma)$ ps. A zero width yields infinity, including for excluded modes. A negative numerical width has undefined lifetime.
+
+By default `linewidth` uses phonopy's linear tetrahedron weights on the full Γ-centred mesh. A positive `sigma` switches to Gaussian delta functions with that standard deviation in THz. The result averages over degenerate external modes. Tetrahedron weights can differ within a degenerate internal multiplet, so the implementation averages the corresponding squared vertices over that space too. The default degeneracy tolerance is $10^{-7}$ THz.
+
+## Real part and differences from printed Eq. (5.5)
+
+Set $P(x)=x/(x^2+\epsilon^2)$ with positive `epsilon` in THz. Let $w$ be the external frequency and $a,b$ the two internal frequencies, with Bose occupations $n_a,n_b$. The bubble sums $18|\Psi_3|^2/h^2$ times
+
+$$
+(1+n_a+n_b)[P(w-a-b)-P(w+a+b)]
+ +(n_a-n_b)[P(w+a-b)-P(w-a+b)].
+$$
+
+This restores the difference-frequency denominator and the opposite signs of the two sum-frequency poles. The test integrates the odd Lorentzian spectral function independently using a Cauchy principal value. The chosen regularization matches phono3py's real bubble. It differs from the thesis's principal-value tetrahedron integration. Converge both $\epsilon$ and mesh density. A Gaussian-broadened width and this Lorentzian-regularized shift have different broadening kernels.
+
+The loop sums $12\Psi_4(2n+1)/h$ for paired opposite momenta. The positive vacuum term comes from the harmonic displacement variance. The tadpole sums the product of the two cubic vertices joined by a Γ optical mode, conjugating one vertex, with factor $-36(2n+1)/(h^2 f_{\Gamma})$. Uniform translations are removed explicitly. For a single oscillator at zero temperature, direct number-state perturbation theory gives $+12\Psi_4/h$ and $-60\Psi_3^2/(h^2 f)$, split into bubble $-24$ and tadpole $-36$.
+
+## Validation and limits
+
+Run `python -m tests.test_self_energy`. For the optional external benchmark use `python -m benchmarks.check_self_energy` in an environment with phono3py 4.15.0, phonopy 4.15.0 and phonors 0.9.1. The normal tetrahedron tests also ran with phonopy 4.14.0.
+
+The comparison independently builds real-space supercell FC2 and FC3 for phono3py from the same Si bond potential. At 0 and 300 K on a 5×5×5 mesh, six branches each at Γ, (0.2,0,0) and (0.4,0.2,0) gave the following maximum absolute differences.
+
+| Observable | THz |
+|---|---:|
+| Gaussian half width, σ = 0.35 THz | 3.37e−9 |
+| Tetrahedron half width | 2.83e−9 |
+| Bubble shift, ε = 0.2 THz | 4.21e−8 |
+
+The external comparison uses degenerate weight averaging on both sides. The loop and tadpole have separate oscillator checks. This validates a model calculation. It does not establish convergence for DFT silicon or reproduce the thesis's material plots.
+
+`python -m benchmarks.check_polar` compares a synthetic polar rocksalt crystal with phono3py at 300 K on a 4³ mesh. Widths at three points, and at Γ approached along [110], agree to 5e−8 THz. Bubble shifts at the three points agree to 1.2e−7 THz.
+
+The default low-frequency cutoff is 0.0001 THz. Check convergence near soft branches. Harmonic pairs must obey the acoustic sum rule at Γ. The calculation uses stable harmonic modes, fixed force constants, and momentum-weighted cubic anchors by default (`average=True`) for exchange symmetry and the acoustic sum rule. Use `average=False` for the earlier first-anchor convention. See [off-mesh limitations](GRUNEISEN.md). Compare interaction meshes before trusting linewidths. A finite tetrahedralization can change under a shear of the primitive basis. The full-grid implementation stores arrays scaling as $N(3n_a)^3$ per external point. Large production meshes will require batching.

@@ -1,0 +1,382 @@
+"""Phonon spectrum at a list of wave vectors.
+
+This is the N = 2 case of Fu et al.: each q in the irreducible zone is
+reduced under its little group, the dynamical matrix becomes one Hermitian
+block per irrep (the space-group irreducible derivatives), and the phonon
+frequencies are the square roots of those blocks. The reported degeneracy
+is the co-representation dimension whenever a space-group element sends q
+to −q. That dimension is larger than the unitary irrep dimension when the
+Herring indicator is 0 or −1.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+
+from .dynamical import (
+    DerivativeBlock,
+    Pair,
+    QPointResult,
+    assert_dynamical_symmetry,
+    block_diagonalize,
+    eigenvalues_to_thz,
+    force_constant_matrix,
+    little_group_matrices,
+)
+from .mechanical import mechanical_matrix
+from .reduce import assign_time_reversal, independent_quadratic_basis, reduce_representation
+from .symmetry import clean_wavevector, is_gamma, space_group_operations, unit_direction, wavevector_operations
+from .structure import Crystal
+from .supercell import minimum_supercell
+
+
+def phonon_spectrum(
+    crystal: Crystal,
+    pairs: list[Pair],
+    q_points: np.ndarray,
+    symprec: float = 1e-5,
+    asr: str = "keep",
+    symmetrize: bool = False,
+    idealize: bool = False,
+    born: np.ndarray | None = None,
+    dielectric: np.ndarray | None = None,
+    nac_factor: float | None = None,
+    q_direction: np.ndarray | None = None,
+    supercell: np.ndarray | None = None,
+    short_range: bool = False,
+    symmetrize_tensors: bool = False,
+) -> list[QPointResult]:
+    """Phonons from pair force constants.
+
+    `asr` is `keep`, `project`, or `strict`. Projection corrects the real-space
+    on-site blocks so every wave vector, not only Γ, obeys the acoustic sum rule.
+    `strict` rejects a nonzero real-space residual even when Γ is not requested.
+    `symmetrize` averages the pairs over the space group and enforces
+    Φ(κ, κ'; R) = Φ(κ', κ; −R)^T. `idealize` replaces a slightly distorted cell
+    by the nearest symmetric lattice and Wyckoff positions, and moves pair
+    cells by the integer wrap of each atom.
+
+    `born` and `dielectric` add Gonze's reciprocal nonanalytic correction.
+    Pass `supercell` when `pairs` are the full force constants of that cell.
+    Pass `short_range=True` when the dipole was already removed. `q_direction`
+    is the reduced-coordinate approach to Γ and is used only there. A nonzero
+    q keeps its own direction. Labels at Γ use the operations that preserve
+    that axis, with mechanical matrices evaluated at Γ, and the acoustic
+    translations stay out of the derivative blocks. `symmetrize_tensors`
+    projects the Born charges and the dielectric tensor onto the space group
+    and removes the net charge. A Born component that moves by more than
+    0.05 e warns; a move of more than 0.3 e raises, because that is no longer
+    DFT noise. Dielectric edits above 2% of the input mean diagonal warn
+    and edits above 10% raise. `tensor_adjustment` reports the maximum absolute component
+    changes from the input tensors and the original Born sum. `nac_factor`
+    defaults to the VASP value, Hartree times the Bohr radius.
+
+    Parameters
+    ----------
+    crystal
+        Primitive cell as a `Crystal`.
+    pairs
+        List of `Pair` in eV/Å².
+    q_points
+        Reduced wavevectors, one per row.
+    symprec
+        Symmetry tolerance in Å.
+    asr
+        'keep', 'project' or 'strict'.
+    symmetrize
+        Average the force constants over the space group.
+    idealize
+        Remove small distortions of the cell.
+    born, dielectric
+        Tensors of a polar crystal.
+    nac_factor
+        Unit factor of the dipole term.
+    q_direction
+        Reduced approach direction to Γ. Polar crystals only, ignored at other points.
+    supercell
+        Supercell of full force constants.
+    short_range
+        True if the dipole was already removed.
+    symmetrize_tensors
+        Project the polar tensors onto the space group.
+
+    Returns
+    -------
+    list of QPointResult
+        One entry per wavevector.
+    """
+    from .nac import NAC_FACTOR_VASP, NonanalyticCorrection
+    from .realspace import enforce_acoustic_sum_rule, pair_acoustic_residual, reindex_pairs, symmetrize_force_constants
+    from .symmetry import idealize_crystal
+
+    if asr not in ("keep", "project", "strict"):
+        raise ValueError("asr must be keep, project, or strict")
+    if q_direction is not None and born is None:
+        raise ValueError("q_direction requires born charges")
+    if born is None and dielectric is not None:
+        raise ValueError("dielectric was set without born charges")
+    if idealize:
+        crystal, shifts = idealize_crystal(crystal, symprec)
+        pairs = reindex_pairs(pairs, shifts)
+    if symmetrize:
+        pairs = symmetrize_force_constants(crystal, pairs, symprec)
+    residual = pair_acoustic_residual(pairs, crystal.n_atoms)
+    if asr == "project":
+        pairs = enforce_acoustic_sum_rule(pairs, crystal.n_atoms)
+        residual = pair_acoustic_residual(pairs, crystal.n_atoms)
+    correction = None
+    if born is not None:
+        if dielectric is None:
+            raise ValueError("dielectric is required when born charges are set")
+        if supercell is None and not short_range:
+            raise ValueError("pass supercell, or short_range=True when the dipole was already removed")
+        factor = NAC_FACTOR_VASP if nac_factor is None else nac_factor
+        correction = NonanalyticCorrection(
+            crystal, born, dielectric, factor, symprec=symprec, symmetrize_tensors=symmetrize_tensors
+        )
+        if supercell is not None:
+            pairs = correction.remove_from_pairs(pairs, supercell)
+        nac_residual = correction.translation_residual(q_direction)
+        residual = max(residual, nac_residual)
+    if asr == "strict" and residual > 1e-6:
+        raise ValueError(f"acoustic sum rule residual is {residual}")
+    q_points = np.atleast_2d(np.asarray(q_points, dtype=float))
+    results = []
+    for q in q_points:
+        gamma = is_gamma(q)
+        q_label = np.zeros(3) if gamma else clean_wavevector(q)
+        phi = force_constant_matrix(crystal, pairs, q_label)
+        direction = q_direction if gamma else None
+        if correction is not None:
+            phi = phi + correction.matrix(q_label, direction)
+            phi = 0.5 * (phi + phi.conj().T)
+        # Only a directional Γ limit restricts the parent group. At finite
+        # q, time reversal must also see operations outside the little group.
+        herring_group = None
+        if direction is not None:
+            herring_group, matrices = _axis_representation(crystal, direction, symprec)
+        else:
+            _, matrices = little_group_matrices(crystal, q_label, symprec=symprec)
+        dynamical = _mass_weight(crystal, phi)
+        assert_dynamical_symmetry(dynamical, matrices)
+        blocks = assign_time_reversal(
+            reduce_representation(matrices),
+            matrices,
+            q_label,
+            crystal=crystal,
+            operations=herring_group,
+            symprec=symprec,
+        )
+        derivatives = _derivative_blocks(crystal, q_label, phi, matrices, blocks)
+        reduced = block_diagonalize(dynamical, blocks)
+        eigenvalues, labels, vectors = _modes(reduced, blocks)
+        results.append(
+            QPointResult(
+                q=q,
+                frequencies=eigenvalues_to_thz(eigenvalues),
+                eigenvectors=vectors,
+                irreps=labels,
+                blocks=blocks,
+                derivatives=derivatives,
+                dynamical=dynamical,
+                asr_residual=residual,
+                tensor_adjustment=None if correction is None else correction.adjustment,
+            )
+        )
+    return results
+
+
+def symmetry_report(crystal: Crystal, q: np.ndarray, symprec: float = 1e-5) -> dict:
+    """Little-group content of the mechanical representation at q.
+
+    `n_irreducible_derivatives` counts the real parameters in the Hermitian
+    blocks. That is Fu's count of second-order irreducible derivatives at
+    this one wave vector (the star partners are generated by the space group
+    and are not independent).
+
+    Parameters
+    ----------
+    crystal
+        Primitive cell as a `Crystal`.
+    q
+        Reduced wavevector, three numbers in units of the reciprocal primitive vectors.
+    symprec
+        Symmetry tolerance in Å.
+
+    Returns
+    -------
+    dict
+        Irreps, derivative count and derivative basis.
+    """
+    q = clean_wavevector(q)
+    _ops, matrices = little_group_matrices(crystal, q, symprec=symprec)
+    blocks = assign_time_reversal(
+        reduce_representation(matrices), matrices, q, crystal=crystal, symprec=symprec
+    )
+    kernel = _acoustic_vectors(crystal) if is_gamma(q) else None
+    hermitian_basis = independent_quadratic_basis(
+        matrices,
+        _q_to_minus_q(crystal, q, symprec),
+        kernel_vectors=kernel,
+    )
+    try:
+        cell = minimum_supercell(q)
+        multiplicity = abs(int(round(np.linalg.det(cell))))
+    except ValueError:
+        cell = None
+        multiplicity = None
+    return {
+        "q": np.asarray(q, dtype=float),
+        "irreps": [(b.label, b.dimension, b.multiplicity) for b in blocks],
+        "n_irreducible_derivatives": len(hermitian_basis),
+        "derivative_basis": hermitian_basis,
+        "minimum_supercell": cell,
+        "supercell_multiplicity": multiplicity,
+    }
+
+
+def _mass_weight(crystal: Crystal, phi: np.ndarray) -> np.ndarray:
+    weights = 1.0 / np.sqrt(np.repeat(crystal.masses, 3))
+    return weights[:, None] * phi * weights[None, :]
+
+
+def _axis_representation(
+    crystal: Crystal,
+    direction: np.ndarray,
+    symprec: float,
+    both_signs: bool = True,
+    wavevector: np.ndarray | None = None,
+) -> tuple[list, list[np.ndarray]]:
+    """Operations whose Cartesian action preserves the axis of `direction`.
+
+    The test is R q = ±q on Cartesian vectors, with no reciprocal-lattice
+    translate. Folding an infinitesimal direction by a lattice vector accepts
+    rotations that do not preserve the axis once the cell is sheared.
+    At Γ both signs are symmetries of the directional dipole. A finite q
+    keeps only the sign that leaves q itself fixed. Matrices are evaluated
+    at `wavevector`, which is Γ unless the caller is labelling a tiny q.
+    """
+    if wavevector is not None and not both_signs:
+        return little_group_matrices(crystal, wavevector, symprec)
+    direction = unit_direction(direction)
+    reciprocal = np.linalg.inv(crystal.lattice.T)
+    reference = unit_direction(reciprocal @ direction)
+    signs = (1.0, -1.0) if both_signs else (1.0,)
+    evaluate = np.zeros(3) if wavevector is None else np.asarray(wavevector, dtype=float)
+    kept = []
+    matrices = []
+    for operation in space_group_operations(crystal, symprec):
+        image = unit_direction(reciprocal @ (operation.rotation.T @ direction))
+        if not any(np.allclose(image, sign * reference, atol=1e-8) for sign in signs):
+            continue
+        kept.append(operation)
+        matrices.append(mechanical_matrix(crystal, operation, evaluate, symprec=symprec))
+    return kept, matrices
+
+
+def _derivative_blocks(crystal, q, phi, matrices, blocks) -> list[DerivativeBlock]:
+    """Unweighted Φ blocks, ordered and labelled as the full little-group irreps.
+
+    At Γ the basis is the optical complement of the uniform translations.
+    An irrep that lies entirely in that acoustic subspace is omitted.
+    """
+    q = np.asarray(q, dtype=float)
+    at_gamma = is_gamma(q)
+    if crystal.n_atoms == 1 and at_gamma:
+        return []
+    if not at_gamma:
+        reduced = block_diagonalize(phi, blocks)
+        # block_diagonalize returns only the first partner of each copy.
+        # Reconstruction needs every partner column, which is block.basis.
+        return [
+            DerivativeBlock(block.label, block.character, block.multiplicity, matrix, block.basis)
+            for block, (_label, matrix, _first_partner) in zip(blocks, reduced)
+        ]
+    optical = _optical_basis(crystal)
+    restricted = [optical.T @ matrix @ optical for matrix in matrices]
+    optical_blocks = reduce_representation(restricted)
+    reduced = {
+        id(block): item
+        for block, item in zip(optical_blocks, block_diagonalize(optical.T @ phi @ optical, optical_blocks))
+    }
+    matched: list[DerivativeBlock] = []
+    used: set[int] = set()
+    for full in blocks:
+        hit = None
+        for index, optical_block in enumerate(optical_blocks):
+            if index in used:
+                continue
+            if np.allclose(full.character, optical_block.character, atol=1e-5):
+                hit = index
+                break
+        if hit is None:
+            continue
+        used.add(hit)
+        optical_block = optical_blocks[hit]
+        _label, matrix, _partners = reduced[id(optical_block)]
+        matched.append(
+            DerivativeBlock(
+                label=full.label,
+                character=full.character.copy(),
+                multiplicity=optical_block.multiplicity,
+                matrix=matrix,
+                basis=optical @ optical_block.basis,
+            )
+        )
+    if len(used) != len(optical_blocks):
+        raise RuntimeError("an optical irrep did not match the full mechanical representation")
+    return matched
+
+
+def _optical_basis(crystal: Crystal) -> np.ndarray:
+    """Orthonormal displacements orthogonal to the three uniform translations."""
+    acoustic = np.column_stack(_acoustic_vectors(crystal))
+    _u, singular, vh = np.linalg.svd(acoustic.T, full_matrices=True)
+    rank = int(np.sum(singular > 1e-8))
+    return vh[rank:].T
+
+
+def _acoustic_vectors(crystal: Crystal) -> list[np.ndarray]:
+    """Uniform Cartesian translations. Fu removes these from the Γ derivatives."""
+    dim = 3 * crystal.n_atoms
+    vectors = []
+    for axis in range(3):
+        vector = np.zeros(dim)
+        vector[axis::3] = 1.0
+        vectors.append(vector / np.linalg.norm(vector))
+    return vectors
+
+
+def _q_to_minus_q(crystal: Crystal, q: np.ndarray, symprec: float) -> np.ndarray | None:
+    """Mechanical matrix of a space-group element with R q = −q + G, if one exists."""
+    q = np.asarray(q, dtype=float)
+    reversing = wavevector_operations(space_group_operations(crystal, symprec), q, reverse=True)
+    if reversing:
+        # The Bloch phase is evaluated at the destination wave vector.
+        return mechanical_matrix(crystal, reversing[0], -q, symprec=symprec)
+    return None
+
+
+def _modes(reduced, blocks) -> tuple[np.ndarray, list[str], np.ndarray]:
+    """Frequencies, labels, and symmetry-adapted eigenvectors in the same order."""
+    values: list[float] = []
+    labels: list[str] = []
+    vectors: list[np.ndarray] = []
+    for block, (label, matrix, _partners) in zip(blocks, reduced):
+        evals, evecs = np.linalg.eigh(matrix)
+        dimension = block.dimension
+        multiplicity = block.multiplicity
+        for column, value in enumerate(evals):
+            for partner in range(dimension):
+                vector = np.zeros(block.basis.shape[0], dtype=complex)
+                for copy in range(multiplicity):
+                    vector += evecs[copy, column] * block.basis[:, copy * dimension + partner]
+                norm = np.linalg.norm(vector)
+                if norm > 0:
+                    vector /= norm
+                values.append(float(np.real(value)))
+                labels.append(label)
+                vectors.append(vector)
+    order = np.argsort(values)
+    stacked = np.column_stack([vectors[i] for i in order])
+    return np.array(values)[order], [labels[i] for i in order], stacked
