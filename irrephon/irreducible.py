@@ -23,7 +23,9 @@ def _copy_label(label, copy):
 
 
 def little_group_partners(model):
-    """Partners from the package's own irreps, for crystals without a published table.
+    """Irrep partners at every mesh point, for use in `SymmetryCoordinates`.
+
+    Use this for crystals without a published table of partners.
 
     One point of each star is decomposed under its little group. Space-group
     operations carry the rows to the other points, and rows at -q are the
@@ -100,7 +102,10 @@ class Derivative:
 
 
 class SymmetryCoordinates:
-    """Linear map between mesh coefficients and named irreducible derivatives.
+    """Named irreducible derivatives, for comparison with published tables.
+
+    Coefficients of an `OrderMesh` refer to an arbitrary basis. This class
+    converts them to derivatives along named irrep partners, and back.
 
     `listing` is an optional sequence of (mesh indices, irrep labels). It fixes
     the wavevector tuple used for its orbit and which ordering of equivalent

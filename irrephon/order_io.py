@@ -159,7 +159,11 @@ def _layout(plan, steps, holdout_seed):
 
 
 def write_order_inputs(plan, directory, steps, *, holdout_seed=718, max_displacement=None):
-    """Write a new directory with signed training and independent full-cell probes.
+    """Write one POSCAR folder for every displaced structure of a design.
+
+    The new directory also receives a manifest and an independent holdout
+    measurement that later tests the fit. Add INCAR, KPOINTS and POTCAR, run
+    VASP in every folder and pass the directory to `fit_order_manifest`.
 
     Parameters
     ----------
@@ -361,7 +365,9 @@ def fit_order_manifest(
     residual_warn=0.01,
     residual_raise=0.1,
 ):
-    """Fit only training stencils. Predict a separate full-cell response.
+    """Read finished calculations, fit the derivatives and predict the holdout.
+
+    Only the training structures enter the fit.
 
     force_atol is the tolerance on the fitted quantity: eV for energies,
     eV/Å for forces and eV/Å² for force constants.

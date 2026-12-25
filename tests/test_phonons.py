@@ -2143,6 +2143,24 @@ def test_lo_to_on_a_low_symmetry_cell():
         assert np.max(np.abs(theirs - ours)) < 1e-6, (q, np.max(np.abs(theirs - ours)))
 
 
+def test_dipole_sum_is_complete_in_elongated_cells():
+    """Phonopy before 4.15 lost reciprocal vectors in such face-centred cells."""
+    from irrephon.nac import _wavevectors
+
+    for a, b, c in ((3.0, 18.0, 18.0), (3.0, 6.0, 33.0), (4.0, 4.0, 4.0)):
+        lattice = 0.5 * np.array([[0.0, a, a], [b, 0.0, b], [c, c, 0.0]])
+        reciprocal = np.linalg.inv(lattice.T)
+        for q in (np.zeros(3), np.array([0.4, 0.1, -0.3])):
+            cutoff = 1.2
+            # The conventional reciprocal lattice is orthogonal, so its box is exhaustive.
+            box = [np.arange(-np.ceil(2 * x), np.ceil(2 * x) + 1) for x in (a, b, c)]
+            hkl = np.stack(np.meshgrid(*box, indexing="ij"), axis=-1).reshape(-1, 3)
+            hkl = hkl[np.all(hkl % 2 == hkl[:, :1] % 2, axis=1)]
+            wave = hkl / np.array([a, b, c]) + reciprocal @ q
+            expected = np.sum(np.sum(wave**2, axis=1) < cutoff**2)
+            assert len(_wavevectors(q, reciprocal, lattice, cutoff)) == expected, (a, b, c, q)
+
+
 def _rutile():
     u = 0.305
     lattice = np.diag([4.594, 4.594, 2.959])

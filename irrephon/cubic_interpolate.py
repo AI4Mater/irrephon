@@ -35,7 +35,11 @@ def anchor_weights(q, directions):
 
 
 class CubicInterpolator:
-    """Store compact real-space FC3 and the atom-centered image map.
+    r"""Cubic force constants at any momentum-conserving triplet of wavevectors.
+
+    Fitted coefficients on a mesh are transformed to real space. Each atom is
+    then assigned to its shortest periodic images, which gives a smooth
+    interpolation between mesh points.
 
     blocks[a,t,b,u,c] is the 3×3×3 derivative at (0a,tb,uc), in eV/Å³,
     before sharing the block across the two sets of shortest images.
@@ -46,6 +50,15 @@ class CubicInterpolator:
         `CubicMesh` or third-order `OrderMesh` that defines the coefficients.
     coefficients
         Fitted irreducible derivatives in eV/Å³.
+
+    Notes
+    -----
+    .. math:: D_{q_1q_2q_3} = \sum_{R_2R_3} \Phi_{0,R_2,R_3}\,
+        e^{2\pi i(q_2\cdot R_2 + q_3\cdot R_3)}, \qquad
+        q_1+q_2+q_3 \in \mathbb{Z}^3 .
+
+    Mesh points reproduce the fit. Between them, interactions beyond the
+    supercell boundary cause errors that only a larger mesh reveals.
     """
 
     def __init__(self, model, coefficients):

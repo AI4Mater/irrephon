@@ -184,7 +184,10 @@ class Conductivity:
 
 
 class Transport:
-    """Transport on a SelfEnergy grid. Volume in Å³ defaults to the primitive cell.
+    r"""Lattice thermal conductivity from the phonon Boltzmann equation.
+
+    `solve` returns the relaxation-time approximation and, with `lbte=True`,
+    the full solution of the linearized equation on the mesh of a `SelfEnergy`.
 
     `symmetry=True` evaluates vertices only at symmetry-distinct external
     points and solves the LBTE for the vector response allowed by the crystal.
@@ -203,6 +206,17 @@ class Transport:
         Reduce the external points by symmetry.
     symmetry_rtol
         Largest accepted symmetry error.
+
+    Notes
+    -----
+    In the relaxation-time approximation
+
+    .. math:: \kappa = \frac{1}{N_q\Omega} \sum_{qj}
+        C_{qj}\, v_{qj} \otimes v_{qj}\, \tau_{qj}, \qquad
+        \tau = \frac{1}{4\pi\Gamma} .
+
+    The full solution replaces the lifetimes by the inverse of the collision
+    matrix, which returns scattered phonons to the modes they enter.
     """
 
     def __init__(self, engine, *, volume=None, symmetry=False, symmetry_rtol=1e-4):

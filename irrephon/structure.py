@@ -9,9 +9,10 @@ import numpy as np
 
 @dataclass
 class Crystal:
-    """Atoms in fractional coordinates of a primitive cell.
+    r"""Primitive cell of a crystal: lattice, atoms and masses.
 
-    lattice columns are the Cartesian primitive vectors (Å).
+    Every calculation starts from this object. Read a VASP file with
+    `Crystal.from_poscar` or give the arrays directly.
 
     Parameters
     ----------
@@ -23,6 +24,25 @@ class Crystal:
         Fractional coordinates, one row per atom, wrapped into [0, 1).
     masses
         Atomic masses in amu.
+
+    Notes
+    -----
+    Atom κ of cell R sits at the Cartesian position
+
+    .. math:: r_{R\kappa} = A\,(R + x_\kappa),
+
+    where the columns of A are the lattice vectors and x is a row of `frac`.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> from irrephon import Crystal
+    >>> nacl = Crystal(2.83 * np.array([[0, 1, 1], [1, 0, 1], [1, 1, 0]]),
+    ...                ["Na", "Cl"], [[0, 0, 0], [0.5, 0.5, 0.5]], [22.99, 35.45])
+    >>> nacl.n_atoms
+    2
+    >>> nacl.cartesian[1]
+    array([2.83, 2.83, 2.83])
     """
 
     lattice: np.ndarray

@@ -29,7 +29,10 @@ def _symmetric_chars(traces):
 
 
 def invariant_counts(crystal, mesh, max_order, symprec=1e-5):
-    """Independent real-space counts for orders 2 through max_order inclusive.
+    """Number of irreducible derivatives of every order from 2 to `max_order`.
+
+    The counts come from characters of the space group in real space. They are
+    an independent check of `OrderMesh.count`.
 
     Parameters
     ----------
@@ -41,6 +44,20 @@ def invariant_counts(crystal, mesh, max_order, symprec=1e-5):
         Highest derivative order.
     symprec
         Symmetry tolerance in Å.
+
+    Returns
+    -------
+    list of int
+        Counts of orders 2, 3, and so on.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> from irrephon import Crystal, invariant_counts
+    >>> nacl = Crystal(2.83 * np.array([[0, 1, 1], [1, 0, 1], [1, 1, 0]]),
+    ...                ["Na", "Cl"], [[0, 0, 0], [0.5, 0.5, 0.5]], [22.99, 35.45])
+    >>> invariant_counts(nacl, 2 * np.eye(3, dtype=int), 3)
+    [11, 33]
     """
     degree = _degree(max_order)
     lattice = WaveMesh(crystal, mesh, symprec)
@@ -247,7 +264,13 @@ class OrderOrbit:
 
 
 class OrderMesh(WaveMesh):
-    """Sorted incoming q multisets on a space-group-closed primitive mesh.
+    r"""All irreducible derivatives of order N on a wavevector mesh.
+
+    The mesh holds the wavevectors that fit in the supercell `mesh`. The class
+    groups all momentum-conserving N-tuples into symmetry orbits and finds the
+    independent parameters of each. `count` is their total number, `orbits` the
+    list of orbits and `points` the reduced wavevectors. The mesh must be
+    invariant under the point group.
 
     Parameters
     ----------
@@ -259,6 +282,30 @@ class OrderMesh(WaveMesh):
         Derivative order N.
     symprec
         Symmetry tolerance in Å.
+
+    Notes
+    -----
+    The energy per primitive cell at order N is
+
+    .. math:: \frac{1}{N!} \sum_{q_1+\cdots+q_N \in \mathbb{Z}^3}
+        D_{q_1\cdots q_N}[u_{q_1}, \ldots, u_{q_N}], \qquad
+        D_{q_1\cdots q_N} = \sum_i d_i\, \Theta_i.
+
+    The Θ are invariant tensors, and the real numbers d are the coefficients
+    that a design fits. No leg is conjugated. Space-group operations, exchange
+    of legs, time reversal and uniform translations are all taken into account.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> from irrephon import Crystal, OrderMesh
+    >>> nacl = Crystal(2.83 * np.array([[0, 1, 1], [1, 0, 1], [1, 1, 0]]),
+    ...                ["Na", "Cl"], [[0, 0, 0], [0.5, 0.5, 0.5]], [22.99, 35.45])
+    >>> mesh = 2 * np.eye(3, dtype=int)
+    >>> OrderMesh(nacl, mesh, 2).count  # 1 at Γ, 4 at L, 6 at X
+    11
+    >>> OrderMesh(nacl, mesh, 3).count
+    33
     """
 
     def __init__(self, crystal, mesh, order, symprec=1e-5):

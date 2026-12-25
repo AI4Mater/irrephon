@@ -1,6 +1,5 @@
 """Sphinx configuration. Build with: python -m sphinx -W -b html docs docs/_build"""
 
-import re
 import sys
 from pathlib import Path
 
@@ -24,6 +23,8 @@ extensions = [
 ]
 exclude_patterns = ["_build"]
 html_theme = "sphinx_rtd_theme"
+html_static_path = ["_static"]
+html_css_files = ["custom.css"]
 
 myst_enable_extensions = ["dollarmath"]
 myst_heading_anchors = 3
@@ -43,7 +44,8 @@ suppress_warnings = ["ref.python"]
 
 def link_repository(app, name, source):
     """Point links that leave docs/ to the repository, where those files are shown."""
-    source[0] = re.sub(r"\]\(\.\./", f"]({repository}/blob/main/", source[0])
+    root = "../" * (name.count("/") + 1)
+    source[0] = source[0].replace(f"]({root}", f"]({repository}/blob/main/")
 
 
 def setup(app):

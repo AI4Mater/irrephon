@@ -20,7 +20,10 @@ def _inverse(grid, transform, legs):
 
 
 class OrderInterpolator:
-    """Compact order-N derivative with one stored anchor and shared tie lists.
+    r"""Force constants of any order at arbitrary wavevectors.
+
+    This generalizes `CubicInterpolator` to order N. One atom, the anchor,
+    stays in cell 0, and the other legs use their shortest periodic images.
 
     Parameters
     ----------
@@ -32,6 +35,14 @@ class OrderInterpolator:
         'dense', 'blocked' for less memory, or 'auto'.
     max_elements
         Largest array 'auto' stores densely.
+
+    Notes
+    -----
+    For a mesh of n points,
+
+    .. math:: \Phi_{0,R_2\cdots R_N} = \frac{1}{n^{N-1}}
+        \sum_{q_2\cdots q_N} D_{q_1\cdots q_N}\,
+        e^{-2\pi i(q_2\cdot R_2+\cdots+q_N\cdot R_N)} .
     """
 
     def __init__(self, model, coefficients, *, backend="auto", max_elements=50_000_000):

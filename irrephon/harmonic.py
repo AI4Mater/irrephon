@@ -23,7 +23,7 @@ def same_crystal(a, b, *, masses=True):
 
 
 class HarmonicModel:
-    """Pairs in eV/Å² plus an optional `NonanalyticCorrection`.
+    r"""Harmonic phonons at any wavevector, with or without dipole forces.
 
     With `nac`, `pairs` must already be short ranged. Use `from_full` to
     remove the dipole from ordinary supercell force constants.
@@ -36,6 +36,30 @@ class HarmonicModel:
         List of `Pair` in eV/Å².
     nac
         `NonanalyticCorrection` of a polar crystal.
+
+    Notes
+    -----
+    The phase belongs to the cell R, not to the atomic position,
+
+    .. math:: \Phi(q) = \sum_R \Phi_{0,R}\, e^{2\pi i q\cdot R}, \qquad
+        \mathcal{D}_{\kappa\kappa'}(q)
+        = \frac{\Phi_{\kappa\kappa'}(q)}{\sqrt{m_\kappa m_{\kappa'}}}, \qquad
+        \mathcal{D} e = \omega^2 e .
+
+    `frequencies` returns ω/2π in THz. A negative value marks an unstable mode.
+
+    Examples
+    --------
+    Rocksalt with springs between nearest neighbours only:
+
+    >>> import numpy as np
+    >>> from irrephon import Crystal, HarmonicModel
+    >>> nacl = Crystal(2.83 * np.array([[0, 1, 1], [1, 0, 1], [1, 1, 0]]),
+    ...                ["Na", "Cl"], [[0, 0, 0], [0.5, 0.5, 0.5]], [22.99, 35.45])
+    >>> from irrephon.dynamical import central_force_model
+    >>> model = HarmonicModel(nacl, central_force_model(nacl, bond=2.83, stiffness=1.0))
+    >>> model.frequencies([0, 0, 0])[3:].round(2)
+    array([5.92, 5.92, 5.92])
     """
 
     def __init__(self, crystal, pairs, nac=None):
@@ -141,7 +165,9 @@ class HarmonicModel:
                 )
 
     def gradient(self, q):
-        """dD/dk for Cartesian angular k in 1/Å, shape (3, 3n, 3n).
+        """Derivative of the dynamical matrix with respect to the Cartesian wavevector.
+
+        The angular wavevector is in 1/Å. The result has the shape (3, 3n, 3n).
 
         At Γ the singular dipole shell is omitted, as in `dynamical` without a
         direction.

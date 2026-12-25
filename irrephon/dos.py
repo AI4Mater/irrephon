@@ -29,7 +29,9 @@ class DensityOfStates:
 def density_of_states(
     crystal, pairs, mesh, *, frequencies=None, sigma=None, points=401, symmetry=True, symmetry_rtol=1e-4
 ):
-    """Total and site-projected DOS. The total integrates to 3 n_atoms.
+    r"""Phonon density of states per THz, total and for each atom.
+
+    The total integrates to 3 n_atoms.
 
     `pairs` is a list of force constants or a `HarmonicModel`, whose
     nonanalytic term is included. At Γ the singular shell is omitted. Unstable
@@ -70,6 +72,11 @@ def density_of_states(
     -------
     DensityOfStates
         Total and site-projected states per THz.
+
+    Notes
+    -----
+    .. math:: g(f) = \frac{1}{N_q} \sum_{qj} \delta(f - f_{qj}), \qquad
+        g_\kappa(f) = \frac{1}{N_q} \sum_{qj} |e_{\kappa,qj}|^2\, \delta(f - f_{qj}).
     """
     model = as_harmonic(crystal, pairs)
     mesh = np.asarray(mesh)

@@ -304,7 +304,10 @@ class _Path:
 
 
 class HigherStrainResponse:
-    """Use (OrderMesh, coefficients) for each higher tensor on the cubic mesh.
+    r"""Second and third strain derivatives of phonons from quartic and quintic forces.
+
+    Give each higher tensor as a pair (`OrderMesh`, coefficients) on the mesh
+    of the cubic one.
 
     Default deformation F=I+epsilon_A*P/d. P projects onto the first d
     lattice columns. variable='log' uses log length, area or volume.
@@ -340,6 +343,16 @@ class HigherStrainResponse:
         `NacStrainPath`, required for polar crystals.
     full_tensors
         False if the dipole was removed from the forces before the anharmonic fits.
+
+    Notes
+    -----
+    For clamped atoms and a deformation linear in s,
+
+    .. math:: \Phi' = \Phi_3[v], \qquad \Phi'' = \Phi_4[v,v], \qquad
+        \Phi^{\prime\prime\prime} = \Phi_5[v,v,v],
+
+    with the displacement field v of `StrainResponse`. Internal relaxation and
+    other paths add terms with lower-order tensors.
     """
 
     def __init__(self, cubic, pairs, quartic, quintic=None, *, dimensions=3, strain=None, relax=False,
@@ -543,7 +556,10 @@ def mode_strain(
     atol=1e-12,
     degeneracy_rtol=1e-9,
 ):
-    """Perturbative eigenbranches through second or third order.
+    r"""Strain derivatives of eigenvalues and frequencies from matrix derivatives.
+
+    The perturbation theory includes degenerate levels and the coupling between
+    branches, to second or third order.
 
     Inputs are actual derivatives in one common variable. Results are
     ordered by eigenvalue, then by successive derivatives within ties.
@@ -567,6 +583,14 @@ def mode_strain(
     -------
     ModeStrain
         Derivatives of eigenvalues and frequencies.
+
+    Notes
+    -----
+    For a nondegenerate eigenvalue λ of the matrix D,
+
+    .. math:: \lambda_j' = D'_{jj}, \qquad
+        \lambda_j'' = D''_{jj} + 2\sum_{k\ne j}
+        \frac{|D'_{jk}|^2}{\lambda_j - \lambda_k} .
     """
     if variable not in ("trace", "log") or not (0 <= atol < np.inf and 0 <= degeneracy_rtol < 1):
         raise ValueError("invalid strain convention or tolerances")

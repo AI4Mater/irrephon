@@ -78,7 +78,10 @@ def central_stencil(directions):
 
 
 def central_difference(callback, directions, step):
-    """Differentiate an energy, force or higher response along all directions.
+    r"""Central-difference derivative along one or several directions.
+
+    The callback receives displacements around zero. It may return an energy,
+    forces or a higher response.
 
     Parameters
     ----------
@@ -93,6 +96,22 @@ def central_difference(callback, directions, step):
     -------
     ndarray
         Mixed derivative with an error of order h².
+
+    Notes
+    -----
+    For r directions the formula is
+
+    .. math:: \Delta_h f = \frac{1}{(2h)^r} \sum_{s_1\ldots s_r=\pm 1}
+        s_1\cdots s_r\, f\Big(h\sum_i s_i u_i\Big)
+        = f^{(r)} + b\,h^2 + O(h^4).
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> from irrephon import central_difference
+    >>> x = np.array([1.0])
+    >>> float(central_difference(np.exp, [x, x], 0.01)[0].round(5))  # exact: 1
+    1.00003
     """
     if not np.isfinite(step) or step <= 0:
         raise ValueError("expected a finite positive step")
@@ -140,7 +159,9 @@ class TailFit:
 
 
 def quadratic_tail(steps, values, *, select=True, derivative_order=0):
-    """Fit a + b h² independently per real component.
+    """Extrapolate finite differences to zero amplitude with a + b h².
+
+    Each real component is fitted independently.
 
     Fu's subset score uses the residual standard error divided by the
     subset size. If select=False all steps are used, including a single
@@ -163,6 +184,15 @@ def quadratic_tail(steps, values, *, select=True, derivative_order=0):
     -------
     TailFit
         Intercepts, slopes and selected steps.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> from irrephon import quadratic_tail
+    >>> h = np.array([0.1, 0.2, 0.3, 0.4])
+    >>> tail = quadratic_tail(h, 5 + 2 * h[:, None]**2)
+    >>> float(tail.intercept[0].round(6))
+    5.0
     """
     if not isinstance(derivative_order, (int, np.integer)) or derivative_order < 0:
         raise ValueError("expected a nonnegative difference order")

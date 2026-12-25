@@ -51,6 +51,9 @@ For a calculation with VASP forces, start from [measurement design and fitting](
 
 | Topic | Guide |
 |---|---|
+| First steps, from forces to conductivity | [Tutorial](docs/tutorial.md) |
+| Definitions and theory | [Theory](docs/theory/index.md) |
+| Symbols, units and terms | [Glossary](docs/glossary.md) |
 | Displacement designs, VASP files, fits | [ORDER](docs/ORDER.md) |
 | Interpolation of higher orders | [ORDER_INTERPOLATION](docs/ORDER_INTERPOLATION.md) |
 | Harmonic model, polar crystals, density of states | [HARMONIC](docs/HARMONIC.md) |

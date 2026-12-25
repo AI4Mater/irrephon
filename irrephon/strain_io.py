@@ -48,7 +48,10 @@ def write_strain_inputs(
     polar=False,
     internal=None,
 ):
-    """Create a fresh directory with two harmonic measurements per amplitude.
+    """Write harmonic calculations at several strains, for direct differences.
+
+    A new directory receives two harmonic measurements per amplitude, one for
+    each sign.
 
     `strain` is 1, 2 or 3 for log length, area or volume in the first lattice
     directions, or a symmetric Cartesian tensor. `steps` are the amplitudes s
@@ -258,7 +261,7 @@ class DirectStrain:
 
 
 def read_strain(directory, *, reference=None, residual_warn=0.01, residual_raise=0.10):
-    """Fit every strained cell and return a `DirectStrain`.
+    """Read the calculations of `write_strain_inputs` and fit every strained cell.
 
     Residual limits are those of `fit_joint_manifest`. Polar tensors are
     projected onto the symmetry of their strained cell.

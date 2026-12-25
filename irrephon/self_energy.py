@@ -197,7 +197,11 @@ class Channels:
 
 
 class SelfEnergy:
-    """Full Γ-centred mesh, ordered momentum pairs (-q,p,q-p).
+    r"""Phonon linewidths and frequency shifts from anharmonic forces.
+
+    `linewidth` gives three-phonon widths, `shifts` the real part of the self
+    energy. Both are summed over a full Γ-centred mesh with momentum triplets
+    (-q, p, q-p).
 
     `pairs` is a list of force constants or a `HarmonicModel`. A model with a
     nonanalytic correction supplies polar frequencies, eigenvectors and
@@ -215,6 +219,20 @@ class SelfEnergy:
         Modes below this frequency in THz are ignored.
     average
         Average the cubic tensor over its three anchors.
+
+    Notes
+    -----
+    The half width in THz of a phonon with frequency f is
+
+    .. math::
+
+        \Gamma = \frac{18\pi}{h^2} \sum_{p,ab} |\Psi_{ab}|^2
+        \big\{ & (1+n_a+n_b)\,\delta(f-f_a-f_b) \\
+        & + (n_a-n_b)\,[\delta(f+f_a-f_b) - \delta(f-f_a+f_b)] \big\},
+
+    where a has wavevector p and b has q - p, n is the Bose occupation and Ψ
+    the cubic interaction energy, including the factor 1/3!. The full width is
+    2Γ and the lifetime 1/(4πΓ) in ps.
     """
 
     def __init__(self, cubic, pairs, mesh, *, cutoff=1e-4, average=True):
@@ -301,7 +319,10 @@ class SelfEnergy:
         return weights.reshape(self.nq, len(f), len(f), len(f))
 
     def linewidth(self, q, temperature, *, sigma=None, q_direction=None):
-        """Eq. 5.4. None selects linear tetrahedra. Gaussian sigma is in THz.
+        """Three-phonon linewidths of all branches at q, thesis Eq. (5.4).
+
+        By default the delta functions use linear tetrahedra. A positive `sigma`
+        selects Gaussians with that standard deviation in THz.
 
         `temperature` is one value, or a sequence returning a list that shares
         the vertices. `q_direction` is the reduced approach to an external Γ
@@ -388,7 +409,9 @@ class SelfEnergy:
             yield keys[key], tensor
 
     def shifts(self, q, temperature, *, epsilon, quartic=None, q_direction=None):
-        """On-shell fixed-cell shifts in THz. epsilon regularizes bubble poles.
+        """Frequency shifts of all branches at q for a fixed cell, in THz.
+
+        `epsilon` is the width in THz that regularizes the poles of the bubble.
 
         q_direction acts on the external Γ modes and the bubble. The thermal
         pairs of the tadpole and loop do not depend on q, so they use

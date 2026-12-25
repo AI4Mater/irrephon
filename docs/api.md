@@ -1,13 +1,44 @@
 # Public API
 
-These names can be imported directly from `irrephon`. Helpers and result classes are listed under [modules](modules.md).
+Everything on this page can be imported directly from `irrephon`. Units are Å, eV, amu, THz and K, see the [glossary](glossary.md). Helper functions and all result classes are described under [modules](modules.md).
+
+## Which function do I need?
+
+| I want to | Use | Theory |
+|---|---|---|
+| Load a crystal | {py:meth}`Crystal.from_poscar <irrephon.Crystal.from_poscar>` | [Lattice dynamics](theory/1-lattice-dynamics.md) |
+| See the irreps at a wavevector | {py:func}`~irrephon.symmetry_report` | [Symmetry](theory/2-symmetry.md) |
+| Count irreducible derivatives | {py:class}`~irrephon.OrderMesh`, {py:func}`~irrephon.invariant_counts` | [Any order](theory/2-symmetry.md#any-order) |
+| Compare derivatives with a published table | {py:class}`~irrephon.SymmetryCoordinates` | [Coordinates](theory/2-symmetry.md#choice-of-coordinates) |
+| Plan displaced supercells | {py:func}`~irrephon.design_order` | [Designs](theory/3-measurement.md#designs) |
+| Exchange files with VASP | {py:func}`~irrephon.write_order_inputs`, {py:func}`~irrephon.fit_order_manifest` | [Fitting](theory/3-measurement.md#fitting-and-its-quality) |
+| Compute phonon frequencies | {py:class}`~irrephon.HarmonicModel` | [Phonons](theory/1-lattice-dynamics.md#harmonic-phonons) |
+| Include LO–TO splitting | {py:meth}`HarmonicModel.from_full <irrephon.HarmonicModel.from_full>` | [Polar crystals](theory/4-interpolation-strain.md#polar-crystals) |
+| Compute a density of states | {py:func}`~irrephon.density_of_states` | [Phonons](theory/1-lattice-dynamics.md#harmonic-phonons) |
+| Get Grüneisen parameters | {py:class}`~irrephon.StrainResponse` | [Strain](theory/4-interpolation-strain.md#strain) |
+| Get linewidths and lifetimes | {py:meth}`SelfEnergy.linewidth <irrephon.SelfEnergy.linewidth>` | [Linewidth](theory/5-interactions-transport.md#linewidth) |
+| Get thermal conductivity | {py:meth}`Transport.solve <irrephon.Transport.solve>` | [Conductivity](theory/5-interactions-transport.md#thermal-conductivity) |
+
+A calculation passes objects along in this order:
+
+```text
+Crystal → OrderMesh → design_order → forces → fit
+fit → HarmonicModel → frequencies, density of states
+fit → CubicInterpolator + HarmonicModel → StrainResponse
+                                        → SelfEnergy → Transport
+```
+
+The [tutorial](tutorial.md) runs the whole chain.
 
 ## Crystals and symmetry
+
+Describe the crystal, then ask what symmetry allows. `symmetry_report` answers for one wavevector at second order, and `OrderMesh` for a whole mesh at any order.
 
 ```{eval-rst}
 .. currentmodule:: irrephon
 
 .. autoclass:: Crystal
+   :exclude-members: lattice, species, frac, masses
 
 .. autofunction:: symmetry_report
 
@@ -21,6 +52,8 @@ These names can be imported directly from `irrephon`. Helpers and result classes
 ```
 
 ## Displacement designs and fits
+
+`design_order` returns an {py:class}`~irrephon.order_design.OrderPlan`. Its method `measure` calls a Python force function and returns an {py:class}`~irrephon.order_design.OrderFit`. For VASP use the writer and reader below. The reader returns an {py:class}`~irrephon.order_io.OrderValidation`, which contains the fit and the prediction of the holdout. The harmonic workflow of the tutorial uses {py:func}`~irrephon.joint.design_measurements`.
 
 ```{eval-rst}
 .. currentmodule:: irrephon
@@ -38,6 +71,8 @@ These names can be imported directly from `irrephon`. Helpers and result classes
 
 ## Force constants and phonons
 
+These objects take fitted force constants to any wavevector. `density_of_states` returns a {py:class}`~irrephon.dos.DensityOfStates`. For a polar crystal pass a {py:class}`~irrephon.nac.NonanalyticCorrection` to `HarmonicModel`.
+
 ```{eval-rst}
 .. currentmodule:: irrephon
 
@@ -53,6 +88,8 @@ These names can be imported directly from `irrephon`. Helpers and result classes
 ```
 
 ## Strain
+
+Two routes lead to strain derivatives. `StrainResponse` and `HigherStrainResponse` contract anharmonic force constants. `write_strain_inputs` and `read_strain` repeat the harmonic calculation at several strains. The method `StrainResponse.modes` returns {py:class}`~irrephon.gruneisen.ModeDerivatives`, and `HigherStrainResponse.modes` returns {py:class}`~irrephon.higher_strain.ModeStrain`.
 
 ```{eval-rst}
 .. currentmodule:: irrephon
@@ -75,6 +112,8 @@ These names can be imported directly from `irrephon`. Helpers and result classes
 ```
 
 ## Linewidths and transport
+
+`SelfEnergy` holds the force constants and the integration mesh. Its methods return {py:class}`~irrephon.self_energy.Widths` and {py:class}`~irrephon.self_energy.Shifts`. `Transport` uses it for the conductivity and returns a {py:class}`~irrephon.transport.Conductivity`.
 
 ```{eval-rst}
 .. currentmodule:: irrephon

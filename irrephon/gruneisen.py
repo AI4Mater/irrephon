@@ -95,7 +95,10 @@ def strained_crystal(crystal, s, strain=3):
 
 
 def relaxed_crystal(crystal, s, strain=3, internal=None):
-    """`strained_crystal` with every atom moved by s times `internal`, in Å per unit s.
+    """Strained cell with shifted atoms.
+
+    This is `strained_crystal` with every atom moved by s times `internal`, in
+    Å per unit s.
 
     An array of shape (orders, atoms, 3) holds successive derivatives of the
     Cartesian shift with respect to s and is summed as a Taylor series.
@@ -142,7 +145,9 @@ def displaced_crystal(cell, shift):
 
 
 def internal_response(crystal, pairs, strain=3):
-    """First-order Cartesian shift of each atom per unit strain, in Å with zero mean.
+    """Atomic shifts per unit strain that keep the forces zero, to first order.
+
+    Shifts are Cartesian, in Å per unit strain, with zero mean.
 
     The unstrained forces must vanish. For a polar `HarmonicModel` this is the
     response at zero macroscopic field, the condition of a periodic DFT cell.
@@ -155,6 +160,11 @@ def internal_response(crystal, pairs, strain=3):
         Harmonic force constants, a list of `Pair` in eV/Å² or a `HarmonicModel`.
     strain
         1, 2 or 3 for length, area or volume, or a symmetric 3×3 tensor.
+
+    Returns
+    -------
+    ndarray
+        Shifts, one row per atom.
     """
     return _internal_response(crystal, as_harmonic(crystal, pairs), strain_tensor(crystal, strain))[0]
 
@@ -249,10 +259,11 @@ def _contained_dipole(cubic, nac_strain, strain, bonds, relative):
 
 
 class StrainResponse:
-    """Precontract the strain leg once for an entire fixed-reduced-q path.
+    r"""Strain derivatives of phonons and Grüneisen parameters from cubic forces.
 
-    s is log length, area or volume for dimensions=1,2,3 respectively.
-    strain, a symmetric Cartesian tensor, replaces that isotropic choice.
+    The strain variable s is the log length, area or volume for
+    dimensions=1,2,3 respectively.
+    `strain`, a symmetric Cartesian tensor, replaces that isotropic choice.
     The first d lattice vectors span the strained subspace. relax=True
     includes the first-order static displacement of the basis atoms, solved
     from the harmonic model. An (atoms, 3) array of shifts in Å per unit s,
@@ -286,6 +297,19 @@ class StrainResponse:
         Symmetric 3×3 tensor, overrides `dimensions`.
     full_tensors
         False if the dipole was removed from the forces before the cubic fit.
+
+    Notes
+    -----
+    A strain sE displaces the atom at r by s(Er + z), with the internal shift
+    z. The cubic force constants contracted with this field give
+
+    .. math:: \frac{d\Phi}{ds} = \Phi_3[v], \qquad
+        v_{R\kappa} = E\,(r_{R\kappa} - r_1) + z_\kappa - z_1, \qquad
+        \gamma_j = -\frac{1}{2\omega_j^2}\,
+        e_j^\dagger \frac{d\mathcal{D}}{ds} e_j .
+
+    For dimensions=3, `modes(q).gamma` is the usual Grüneisen parameter. The
+    derivative is taken at fixed reduced q.
     """
 
     def __init__(self, cubic, pairs, *, dimensions=3, relax=False, repair_asr=False, nac_strain=None,
@@ -345,7 +369,9 @@ class StrainResponse:
                     self._repair.extend(Pair(a, b, image, block/len(images)) for image in images)
 
     def force_derivative(self, q, *, raw=False, q_direction=None):
-        """Unweighted dΦ/ds. raw=True retains the first-site anchor of Eq. 50.
+        """Derivative dΦ/ds of the force constants in eV/Å², before mass weighting.
+
+        raw=True keeps the first-atom anchor of PRB Eq. (50).
 
         raw excludes the dipole and acoustic corrections. q_direction is a
         reduced approach direction, used at Γ when nac_strain is present.

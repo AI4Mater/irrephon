@@ -591,7 +591,13 @@ def design_order(
     cost_exponent=2,
     condition_warn=1e4,
 ):
-    """Build a design and minimize joint condition across consecutive seeds.
+    r"""Choose supercells and displacement patterns that determine all derivatives.
+
+    SS-BID measures everything in the full mesh supercell with few patterns.
+    HS-BID uses the smallest supercell of each group of orbits and is usually
+    much cheaper with DFT. MIN-BID searches for the lowest estimated cost. LID
+    and HS-LID probe as few derivatives as possible at a time. Consecutive
+    random seeds are compared and the best conditioned plan is kept.
 
     derivative is the order supplied by the first-principles code: 0 for
     energies, 1 for forces, 2 for force constants, always below N.
@@ -626,6 +632,29 @@ def design_order(
     -------
     OrderPlan
         Displacement patterns and design matrix.
+
+    Notes
+    -----
+    Differentiating the force N - 1 times along the patterns gives equations
+    that are linear in the irreducible derivatives d,
+
+    .. math:: y = C\,d .
+
+    The design matrix C follows from symmetry alone. Its condition number
+    `plan.condition` bounds the amplification of relative errors.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> from irrephon import Crystal, OrderMesh, design_order
+    >>> nacl = Crystal(2.83 * np.array([[0, 1, 1], [1, 0, 1], [1, 1, 0]]),
+    ...                ["Na", "Cl"], [[0, 0, 0], [0.5, 0.5, 0.5]], [22.99, 35.45])
+    >>> model = OrderMesh(nacl, 2 * np.eye(3, dtype=int), 3)
+    >>> plan = design_order(model, "HS-BID")
+    >>> plan.rank == model.count
+    True
+    >>> [m.cell.shape[0] for m in plan.measurements]  # primitive cells per supercell
+    [2, 4]
     """
     if method not in ("SS-BID", "HS-BID", "MIN-BID", "LID", "HS-LID"):
         raise ValueError("unknown measurement method")
