@@ -32,6 +32,7 @@ Use this index to look up a function by its source module. If you know the calcu
    irrephon.order_io
    irrephon.realspace
    irrephon.reduce
+   irrephon.scattering
    irrephon.self_energy
    irrephon.spectra
    irrephon.strain_io

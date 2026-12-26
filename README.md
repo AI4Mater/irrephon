@@ -64,7 +64,7 @@ For a calculation with VASP forces, start from [measurement design and fitting](
 | Symbols, units and terms | [Glossary](docs/glossary.md) |
 | Displacement designs, VASP files, fits | [ORDER](docs/ORDER.md) |
 | Interpolation of higher orders | [ORDER_INTERPOLATION](docs/ORDER_INTERPOLATION.md) |
-| Harmonic model, polar crystals, branches along a path, rotational invariance, density of states, thermal properties | [HARMONIC](docs/HARMONIC.md) |
+| Harmonic model, polar crystals, branches along a path, rotational invariance, density of states, thermal properties, neutron intensities | [HARMONIC](docs/HARMONIC.md) |
 | Named derivatives | [IRREDUCIBLE](docs/IRREDUCIBLE.md) |
 | Strain derivatives and Grüneisen parameters | [GRUNEISEN](docs/GRUNEISEN.md) |
 | Second and third strain derivatives | [HIGHER_STRAIN](docs/HIGHER_STRAIN.md) |

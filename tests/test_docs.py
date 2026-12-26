@@ -77,7 +77,7 @@ class ManualTests(unittest.TestCase):
 
     def test_docstrings(self):
         attempted = 0
-        for name in ("bands", "differences", "harmonic", "order", "order_design", "spectra", "structure"):
+        for name in ("bands", "scattering", "differences", "harmonic", "order", "order_design", "spectra", "structure"):
             result = doctest.testmod(importlib.import_module(f"irrephon.{name}"))
             self.assertEqual(result.failed, 0, name)
             attempted += result.attempted

@@ -21,6 +21,7 @@ Import the public classes and functions listed here from `irrephon`. Call method
 | Get free energy, heat capacity and atomic displacements | {py:func}`~irrephon.thermal_properties` | [Temperature](theory/1-lattice-dynamics.md#vibrations-at-a-temperature) |
 | Get Grüneisen parameters | {py:class}`~irrephon.StrainResponse` | [Strain](theory/4-interpolation-strain.md#strain) |
 | Get linewidths and lifetimes | {py:meth}`SelfEnergy.linewidth <irrephon.SelfEnergy.linewidth>`, then `.hwhm` and `.lifetime_ps` for one temperature | [Linewidth](theory/5-interactions-transport.md#linewidth) |
+| Predict neutron intensities | {py:func}`~irrephon.phonon_scattering` | [Neutrons](theory/1-lattice-dynamics.md#seeing-phonons-with-neutrons) |
 | Get thermal conductivity | {py:meth}`Transport.solve <irrephon.Transport.solve>` | [Conductivity](theory/5-interactions-transport.md#thermal-conductivity) |
 
 The [tutorial](tutorial.md) builds two models from the same force calculator.
@@ -70,7 +71,7 @@ Describe the crystal, then ask what symmetry allows. `symmetry_report` answers f
 
 ## Force constants and phonons
 
-These objects take fitted force constants to any wavevector. `density_of_states` returns a {py:class}`~irrephon.dos.DensityOfStates`, `thermal_properties` a {py:class}`~irrephon.thermal.ThermalProperties`, and `band_structure` a list of {py:class}`~irrephon.bands.BandSegment`. For a polar crystal pass a {py:class}`~irrephon.nac.NonanalyticCorrection` to `HarmonicModel`.
+These objects take fitted force constants to any wavevector. `density_of_states` returns a {py:class}`~irrephon.dos.DensityOfStates`, `thermal_properties` a {py:class}`~irrephon.thermal.ThermalProperties`, `phonon_scattering` a {py:class}`~irrephon.scattering.PhononScattering`, and `band_structure` a list of {py:class}`~irrephon.bands.BandSegment`. For a polar crystal pass a {py:class}`~irrephon.nac.NonanalyticCorrection` to `HarmonicModel`.
 
 ```{eval-rst}
 .. currentmodule:: irrephon
@@ -88,6 +89,8 @@ These objects take fitted force constants to any wavevector. `density_of_states`
 .. autofunction:: density_of_states
 
 .. autofunction:: thermal_properties
+
+.. autofunction:: phonon_scattering
 
 .. autoclass:: CubicInterpolator
 

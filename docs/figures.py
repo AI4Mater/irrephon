@@ -7,7 +7,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.patches import Circle, FancyArrowPatch, Polygon, Rectangle
 
-from irrephon import Crystal, HarmonicModel, density_of_states, thermal_properties
+from irrephon import Crystal, HarmonicModel, density_of_states, phonon_scattering, thermal_properties
 from irrephon.dynamical import central_force_model
 from irrephon.structure import diamond
 
@@ -667,9 +667,33 @@ def thermal_figure():
     return top
 
 
+def neutron_figure():
+    """Neutron intensities of the diamond spring model along two lines through several zones."""
+    crystal = diamond(3.57)
+    model = HarmonicModel(crystal, central_force_model(crystal, 2.53, 8.0))
+    u = thermal_properties(crystal, model, [12, 12, 12], [300]).displacements[0]
+    x, energy = np.linspace(2, 6, 401), np.linspace(0, 44, 441)
+    figure, axes = plt.subplots(1, 2, figsize=(9.2, 3.7), sharey=True, constrained_layout=True)
+    lines = [np.column_stack([x, 0 * x, 0 * x]), np.column_stack([0 * x + 4, x - 4, 0 * x])]
+    for axis, cubic, shift in zip(axes, lines, (0, 4), strict=True):
+        result = phonon_scattering(crystal, model, cubic @ crystal.lattice / 3.57, {"C": 6.646}, 300, displacements=u)
+        peaks = np.exp(-((energy[:, None, None] - result.frequencies) ** 2) / (2 * 0.45**2))
+        picture = np.nansum(peaks * result.creation, axis=2)
+        axis.imshow(picture, origin="lower", aspect="auto", extent=(2 - shift, 6 - shift, 0, 44), cmap="Blues",
+                    vmax=np.percentile(picture, 98.5), interpolation="bilinear")
+        axis.plot(x - shift, result.frequencies, color=GREY, lw=0.6, ls=(0, (4, 4)))
+        axis.set_xticks(np.arange(2, 7) - shift)
+    axes[0].set_xlabel("$h$ in $Q=(h,0,0)$")
+    axes[1].set_xlabel("$k$ in $Q=(4,k,0)$")
+    axes[0].set_ylabel("frequency (THz)")
+    axes[0].set_title("along the wave: longitudinal", fontsize=11)
+    axes[1].set_title("across the wave: mainly transverse", fontsize=11)
+    save(figure, "neutrons")
+
+
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
-    for draw in (crossing_figure, thermal_figure, chain_figure, waves_figure, triangle_figure, star_figure, error_figure, tail_figure,
+    for draw in (neutron_figure, crossing_figure, thermal_figure, chain_figure, waves_figure, triangle_figure, star_figure, error_figure, tail_figure,
                  folding_figure, loto_figure, scattering_figure, workflow_figure,
                  schur_figure, nonsymmorphic_figure, hierarchy_figure, wignerseitz_figure,
                  relaxation_figure, selfenergy_figure, lbte_figure):

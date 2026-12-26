@@ -96,7 +96,7 @@ def _split(matrices: list[np.ndarray], basis: np.ndarray, tol: float, depth: int
     groups = _group(values, tol)
     children = [_orthonormalize(basis @ vectors[:, g]) for g in groups]
     if len(groups) == 1 or any(not _invariant(matrices, child, tol) for child in children):
-        if _is_irreducible(restricted, tol):
+        if _is_irreducible(restricted):
             return [basis]
         # Shared eigenvalue of two irreps, or several copies. Retwirl.
         if depth > 6:
@@ -357,25 +357,9 @@ def _twirl(matrices: list[np.ndarray], seed: int) -> np.ndarray:
     return 0.5 * (twirl + twirl.conj().T)
 
 
-def _is_irreducible(matrices: list[np.ndarray], tol: float) -> bool:
-    """Schur: only scalars commute with every matrix of an irrep."""
-    dim = matrices[0].shape[0]
-    rows = []
-    for matrix in matrices:
-        commutator = np.kron(np.eye(dim), matrix) - np.kron(matrix.T, np.eye(dim))
-        rows.append(commutator)
-    stacked = np.vstack(rows)
-    real = np.vstack(
-        [np.hstack([stacked.real, -stacked.imag]), np.hstack([stacked.imag, stacked.real])]
-    )
-    singular = _svd(real, compute_uv=False)
-    rank = int(np.sum(singular > tol * max(singular[0], 1.0)))
-    nullity = real.shape[1] - rank
-    # A Hermitian commutant of an irrep is one real dimension (the scalars).
-    # The real nullspace of the complex commutator map counts real parameters
-    # of a general complex matrix, so an irrep has nullity 2 (real and imag
-    # part of one complex scalar). Multiplicity or a reducible sum is larger.
-    return nullity <= 2
+def _is_irreducible(matrices: list[np.ndarray]) -> bool:
+    """Mean of |χ|² over the group, which is Σ m² and equals one for a single irrep."""
+    return float(np.mean([abs(np.trace(m)) ** 2 for m in matrices])) < 1.5
 
 
 def independent_quadratic_basis(

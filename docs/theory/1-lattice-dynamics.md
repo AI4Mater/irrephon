@@ -305,6 +305,56 @@ At high temperature each mode holds $k_BT$, and the heat capacity approaches $3n
 
 The **Debye model** replaces all branches by sound waves with constant speed, up to a frequency $f_D$ at which the number of modes is right. The two densities of states agree at low frequency, so the model gets the heat capacity right at low temperature, where only sound waves are excited. In three dimensions it grows as $T^3$. At high temperature every model with the same number of modes agrees. In between, the real density of states matters.
 
+### Seeing phonons with neutrons
+
+A neutron that passes through a crystal can create or absorb a phonon. Its loss of energy is $\hbar\omega$ and its change of momentum is $\hbar Q$. Inelastic neutron scattering measures both and so maps the branches. Here $Q$ is the full wavevector, including the reciprocal lattice vector: $Q=q+G$. All values of $G$ give the same frequencies, but not the same brightness.
+
+Atom $\kappa$ scatters neutrons with the **scattering length** $b_\kappa$, a tabulated number that can be negative. The waves from all atoms of a cell add up to
+
+$$
+F_j(Q)=\sum_\kappa\frac{b_\kappa}{\sqrt{m_\kappa}}\;e^{-W_\kappa}\;(Q\cdot e_{\kappa j})\;e^{-iQ\cdot x_\kappa},
+\qquad W_\kappa=\tfrac12\sum_{\alpha\beta}Q_\alpha Q_\beta\langle u_{\kappa\alpha}u_{\kappa\beta}\rangle .
+$$
+
+Here $Q$ is Cartesian and includes the factor $2\pi$. The peak at $+\omega_j$, where a phonon is created, has the intensity
+
+$$
+S_j(Q)=\frac{\hbar}{2\omega_j}\,|F_j(Q)|^2\,(\bar n_j+1).
+$$
+
+The peak at $-\omega_j$, where a phonon is absorbed, has $\bar n_j$ instead of $\bar n_j+1$. It vanishes in a cold crystal, which has no phonons to give. The formula contains three rules:
+
+* The factor $Q\cdot e$ selects atoms that move along $Q$. A transverse wave is invisible when $Q$ is parallel to $q$.
+* The phases $e^{-iQ\cdot x}$ make the atoms interfere. Where the Bragg peak at $G$ is strong, all atoms scatter in step, and the acoustic modes nearby are bright. Where the Bragg peak is forbidden, only modes in which the atoms move against each other show up.
+* The **Debye–Waller factor** $e^{-W}$ dims the signal at large $Q$, because moving atoms blur the interference.
+
+We follow the longitudinal waves of the diamond model along $Q=(h,0,0)$, in units of $2\pi/a$ of the cubic cell:
+
+```python
+from irrephon import phonon_scattering
+
+u = thermal.displacements[1]  # Å², at 300 K
+for h in (2.4, 3.6, 4.4, 5.6):
+    Q = np.array([h, 0, 0]) @ crystal.lattice / 3.57  # reduced coordinates of the primitive cell
+    peaks = phonon_scattering(crystal, model, [Q], {"C": 6.646}, 300, displacements=u)
+    print(h, peaks.frequencies[0].round(1), peaks.creation[0].round(2))
+```
+
+```text
+2.4 [15.  15.  22.2 25.7 25.7 29. ] [0.   0.   0.   0.   0.   2.24]
+3.6 [15.  15.  22.2 25.7 25.7 29. ] [0.   0.   6.46 0.   0.   0.  ]
+4.4 [15.  15.  22.2 25.7 25.7 29. ] [0.   0.   9.32 0.   0.   0.  ]
+5.6 [15.  15.  22.2 25.7 25.7 29. ] [ 0.    0.    0.    0.    0.   10.59]
+```
+
+All four points have the same six frequencies. Only one mode is visible at each of them. It is the acoustic one near the strong Bragg peak $(4,0,0)$ and the optical one near $(2,0,0)$ and $(6,0,0)$, which are forbidden in diamond.
+
+![Calculated neutron intensities of the diamond spring model along two lines through several Brillouin zones](../_static/neutrons.svg)
+
+*Calculated intensity at $300\ \mathrm{K}$, blurred by $0.45\ \mathrm{THz}$. Dashed lines are the phonon branches. Left: only longitudinal modes appear. Right: the transverse branches dominate.*
+
+An experiment thus has to look in the right zone, and a calculation tells which one that is. In return, the brightness tests the eigenvectors, which frequencies alone do not. The [guide](../HARMONIC.md#neutron-intensities) lists the options.
+
 ### Comparing eigenvectors with phonopy
 
 Phonopy attaches the phase to the atomic position $R+x_\kappa$. Frequencies are identical, but matrices and eigenvectors differ by phases on each atom,
@@ -326,6 +376,7 @@ The theory assumes that the electrons follow the nuclei without delay and that d
 * A supercell $S$ holds the $|\det S|$ wavevectors with $S^Tq$ integral.
 * For each $q$, a matrix of size $3n_a$ has the squared frequencies as eigenvalues.
 * Acoustic slopes are sound speeds. Sums over all modes give the free energy, the heat capacity and the size of the atomic motion.
+* Neutron scattering sees a mode only in some zones. The brightness depends on its eigenvector.
 
 ## Exercises
 
@@ -344,4 +395,4 @@ The theory assumes that the electrons follow the nuclei without delay and that d
 
 </details>
 
-**Further reading.** G. Eckold, *Phonons*, International Tables for Crystallography Vol. D, chapter 2.1 (2013), [doi:10.1107/97809553602060000911](https://doi.org/10.1107/97809553602060000911). Section 2.1.2 derives the same equations at a slower pace and continues to heat capacity and thermal expansion. Section 2.1.3 treats the symmetry of chapter 2, with a worked example in the space group $P4mm$. Mind one sign: its equation (2.1.2.76) defines the Grüneisen parameter without the minus sign of [chapter 4](4-interpolation-strain.md#gruneisen-parameters), although the positive values it quotes need one. The program UNISOFT by G. Eckold, M. Stein-Arsic and H. J. Weber, [J. Appl. Cryst. **20**, 134 (1987)](https://doi.org/10.1107/S0021889887086977), applied this symmetry analysis to lattice-dynamical models and neutron experiments.
+**Further reading.** G. Eckold, *Phonons*, International Tables for Crystallography Vol. D, chapter 2.1 (2013), [doi:10.1107/97809553602060000911](https://doi.org/10.1107/97809553602060000911). Section 2.1.2 derives the same equations at a slower pace and continues to heat capacity and thermal expansion. Section 2.1.3 treats the symmetry of chapter 2, with a worked example in the space group $P4mm$. Mind one sign: its equation (2.1.2.76) defines the Grüneisen parameter without the minus sign of [chapter 4](4-interpolation-strain.md#gruneisen-parameters), although the positive values it quotes need one. The program UNISOFT by G. Eckold, M. Stein-Arsic and H. J. Weber, [J. Appl. Cryst. **20**, 134 (1987)](https://doi.org/10.1107/S0021889887086977), applied this symmetry analysis to lattice-dynamical models and neutron experiments. Its manual, G. Eckold, report Jül-2639 (Forschungszentrum Jülich, 1992), derives the neutron intensities on pages 18–20. The structure factors printed there on page 95 belong to eigenvectors that are not normalized, so they cannot be compared between modes.

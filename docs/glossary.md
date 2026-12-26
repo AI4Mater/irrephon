@@ -77,6 +77,8 @@ A supercell displacement array has shape `(cells, atoms, 3)`. Cells follow `cell
 
 **Design matrix.** The matrix $C$ in $y=Cd$. Each column gives the predicted measurement responses when one independent derivative is set to unity and the others to zero.
 
+**Debye–Waller factor.** The factor $e^{-W}$ by which thermal and zero-point motion weakens the scattering of an atom.
+
 **Dynamical tensor.** Fourier transform of the force constants for a tuple of wavevectors.
 
 **Error tail.** Dependence of a finite-difference result on the amplitude, quadratic for central differences.
@@ -128,6 +130,8 @@ A supercell displacement array has shape `(cells, atoms, 3)`. Cells follow `cell
 **Rotational invariance.** Turning a crystal as a whole costs no energy. This restricts the force constants beyond the space group.
 
 **RTA.** Relaxation-time approximation. Each mode population returns to equilibrium at its own rate, independently of the deviations of the other populations.
+
+**Scattering length.** Strength with which a nucleus scatters neutrons, in $\mathrm{fm}$. It can be negative.
 
 **Stabilizer.** Operations that return a wavevector tuple to itself.
 

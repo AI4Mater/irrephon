@@ -1,4 +1,4 @@
-# Harmonic model, density of states and thermal properties
+# Harmonic model, density of states, thermal properties and neutron intensities
 
 Start with the force constants, include the macroscopic electric field for a polar insulator, then use the phonon frequencies to count the modes in each frequency interval.
 
@@ -82,11 +82,30 @@ The free energy and the energy include the zero-point part. `displacements` hold
 * **Mesh.** The three acoustic modes at $\Gamma$ have zero frequency and are left out. Their share vanishes as the mesh grows, slowest for the displacements, whose error at $T>0$ falls as the inverse of the mesh division in three dimensions. Compare two meshes. In a sheet or a chain the harmonic displacements at $T>0$ grow without limit as the mesh is refined.
 * **Soft and unstable modes.** Modes below `cutoff`, by default $0.01\ \mathrm{THz}$, are left out, with a warning if they are not the acoustic ones. An unstable mode raises an error, since a falling parabola has no harmonic free energy.
 
+## Neutron intensities
+
+`phonon_scattering` predicts how strongly each phonon appears in coherent inelastic neutron scattering. [Chapter 1](theory/1-lattice-dynamics.md#seeing-phonons-with-neutrons) explains the formula.
+
+```python
+from irrephon import phonon_scattering
+
+result = phonon_scattering(crystal, model, wavevectors, {"Na": 3.63, "Cl": 9.577}, 300,
+                           displacements=thermal.displacements[2])
+print(result.frequencies, result.creation)   # THz, fm² per primitive cell
+```
+
+* **Wavevectors.** Give the full momentum transfer in reduced coordinates of the primitive cell, including the reciprocal lattice vector. For indices `hkl` of a conventional cell with lattice vectors in the columns of `conventional`, use `hkl @ np.linalg.inv(conventional) @ crystal.lattice`.
+* **Scattering lengths.** Take the coherent values in fm from a table such as that of [NIST](https://www.ncnr.nist.gov/resources/n-lengths/). For X-rays pass an array of form factors with shape (wavevectors, atoms).
+* **Temperature.** `creation` is the peak where the neutron loses energy and `annihilation` the one where it gains energy. Pass displacement tensors for the same temperature, or the Debye–Waller factors are one.
+* **Degenerate modes.** Only their summed intensity is defined. It is divided equally among them.
+* **Modes near zero frequency.** The one-phonon formula fails there. Intensities of modes below `cutoff` and of unstable modes are NaN, while `structure_factors` remain available.
+* **Comparison with an experiment.** The measured cross section contains the additional factor $k_\mathrm{final}/k_\mathrm{initial}$. Instrument resolution, incoherent scattering and multiphonon scattering are not included. The scale agrees with phonopy after multiplication of its result by $0.0662607$, which is Planck's constant in its units.
+
 ## Checks
 
 ```sh
-python -m unittest tests.test_polar tests.test_dos tests.test_thermal tests.test_bands
+python -m unittest tests.test_polar tests.test_dos tests.test_thermal tests.test_bands tests.test_scattering
 python -m benchmarks.check_polar    # requires phono3py
 ```
 
-The tests compare gradients with finite differences for rocksalt and wurtzite, and compare the site-projected DOS of wurtzite with a sum over the full grid. A one-dimensional chain checks the tetrahedron DOS against its analytic form. The thermal properties are compared with closed forms for independent oscillators, with the classical limit, and with sums over the full grid of wurtzite. The connected branches are compared with sorted frequencies, and the compatibility relations with a published example. The invariance tests use springs at rest, bonds under tension and a sheet. These are synthetic models. For the NaCl calculations and their sensitivity to mesh size, see the [material comparisons](FU_COVERAGE.md).
+The tests compare gradients with finite differences for rocksalt and wurtzite, and compare the site-projected DOS of wurtzite with a sum over the full grid. A one-dimensional chain checks the tetrahedron DOS against its analytic form. The thermal properties are compared with closed forms for independent oscillators, with the classical limit, and with sums over the full grid of wurtzite. The connected branches are compared with sorted frequencies, and the compatibility relations with a published example. The invariance tests use springs at rest, bonds under tension and a sheet. The neutron intensities reproduce the acoustic structure factors of $\mathrm{KLiSO_4}$ printed in the UNISOFT manual and an exact sum over all modes. These are synthetic models. For the NaCl calculations and their sensitivity to mesh size, see the [material comparisons](FU_COVERAGE.md).

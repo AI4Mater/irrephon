@@ -19,6 +19,7 @@ from .order import OrderMesh, invariant_counts
 from .order_design import design_order
 from .order_interpolate import OrderInterpolator
 from .order_io import fit_order_manifest, write_order_inputs
+from .scattering import phonon_scattering
 from .self_energy import SelfEnergy
 from .spectra import phonon_spectrum, symmetry_report
 from .strain_io import read_strain, write_strain_inputs
@@ -51,6 +52,7 @@ __all__ = [
     "invariant_counts",
     "little_group_partners",
     "mode_strain",
+    "phonon_scattering",
     "phonon_spectrum",
     "quadratic_tail",
     "read_strain",
