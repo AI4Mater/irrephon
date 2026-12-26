@@ -5,6 +5,7 @@
 !/LICENSE
 !/pyproject.toml
 !/.readthedocs.yaml
+!/.github/
 !/irrephon/
 !/tests/
 !/benchmarks/

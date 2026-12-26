@@ -1,36 +1,81 @@
 # irrephon
 
-Displace one atom in a crystal. Which other atoms feel a force? Which frequencies make up the resulting motion? How much heat can those vibrations carry?
+irrephon is an open-source Python package for harmonic and anharmonic lattice dynamics. It extracts force constants of any order from finite displacements in terms of space-group irreducible derivatives, and calculates phonon properties from them.
 
-**irrephon** starts from forces and uses the symmetry of the crystal to find the independent derivatives of its energy. You can supply forces from an electronic-structure calculation or from a model you can solve by hand. The method follows L. Fu, M. Kornbluth, Z. Cheng and C. A. Marianetti, [Phys. Rev. B **100**, 014303 (2019)](https://doi.org/10.1103/PhysRevB.100.014303).
+**Force constants**
 
-For a first calculation, you need Python and NumPy for the [chain](theory/0-chain.md). The [tutorial](tutorial.md) then uses irrephon on a three-dimensional crystal. Both examples run on a laptop.
+- Harmonic, cubic, quartic and higher orders
+- Displacement patterns in one supercell or in the smallest commensurate supercells
+- Irreducible derivatives labelled by wavevector and irrep
 
-## Where to start
+**Harmonic properties**
 
-| You | Start with |
+- Phonon dispersion and density of states, with the nonanalytic term correction
+- Irreps of the modes, infrared and Raman activity
+- Free energy, entropy, heat capacity and mean-square displacements
+- One-phonon neutron scattering intensities
+- Distorted structures and isotropy subgroups from unstable modes
+
+**Anharmonic properties**
+
+- Phonon linewidths, lifetimes and frequency shifts
+- Lattice thermal conductivity from the relaxation-time approximation or the full linearized Boltzmann equation
+- Mode Grüneisen parameters and strain derivatives through third order
+
+**Calculators**
+
+- Built-in VASP input and output
+- Python interface for any other source of energies, forces or force constants, such as DFT codes, machine-learning potentials and classical force fields
+
+## Why use it?
+
+- **Few calculations.** One displaced supercell determines many force constants at once. Ten calculations give all cubic force constants of a 64-atom $\mathrm{NaCl}$ supercell.
+- **Small supercells.** Each set of wavevectors is calculated in its smallest commensurate supercell. Phonons of $\mathrm{NaCl}$ on a $4\times4\times4$ mesh need at most 8 atoms per calculation instead of 128, which brings hybrid functionals and other expensive methods within reach.
+- **Exact symmetry.** Space-group, translational and permutation symmetry hold by construction, even with noisy forces.
+- **Only independent parameters.** The 7 million cubic force constants of the 64-atom supercell reduce to 758 irreducible derivatives, which are easy to store, share and compare.
+- **Strain from the same data.** Grüneisen parameters and higher strain derivatives need no calculations at other volumes.
+
+You can also [start from an existing phonopy calculation](recipes.md#start-from-a-phonopy-calculation).
+
+## Get started
+
+```bash
+python -m pip install irrephon
+```
+
+Plan the cubic force constants of $\mathrm{NaCl}$:
+
+```python
+import numpy as np
+from irrephon import Crystal, OrderMesh, design_order
+
+fcc = 2.83 * np.array([[0, 1, 1], [1, 0, 1], [1, 1, 0]])
+nacl = Crystal(fcc, ["Na", "Cl"], [[0, 0, 0], [0.5, 0.5, 0.5]], masses=[22.99, 35.45])
+supercell = 2 * np.array([[-1, 1, 1], [1, -1, 1], [1, 1, -1]])  # 64 atoms
+
+model = OrderMesh(nacl, supercell, order=3)
+plan = design_order(model, "SS-BID")
+print(plan.pattern_count, "displacement patterns, each with both signs")
+```
+
+```text
+5 displacement patterns, each with both signs
+```
+
+Then write the structures for VASP with [`write_order_inputs`](ORDER.md#static-vasp-workflow), or pass your own force function to `plan.measure`. The [tutorial](tutorial.md) goes all the way to thermal conductivity and runs on a laptop in seconds.
+
+## Where to go next
+
+| You want to | Go to |
 |---|---|
-| are new to phonons or to this method | [The method on a chain](theory/0-chain.md), then the [theory chapters](theory/index.md) in order |
-| know phonons and want to see the package at work | the [tutorial](tutorial.md), from forces to thermal conductivity in a few seconds, without an electronic-structure code |
-| are trying to read Fu's paper or thesis | the [reading companion](reading-fu.md) |
-| want to see how symmetry makes a matrix block diagonal | the [linear algebra toolbox](theory/linear-algebra.md) |
-| have a phonopy calculation or an unstable branch | the [recipes](recipes.md) |
-| get other numbers than another program | the [conventions](conventions.md) |
-| have a task and need the right function | the [task table](api.md#which-function-do-i-need) |
+| see a complete calculation | [Tutorial](tutorial.md) |
+| learn how phonons and symmetry work | [The method on a chain](theory/0-chain.md), then the [theory chapters](theory/index.md) |
+| continue from phonopy, or follow an unstable mode | [Recipes](recipes.md) |
+| find the right function | [Task table](api.md#which-function-do-i-need) |
+| compare numbers with another program | [Conventions](conventions.md) |
+| read Fu's paper or thesis | [Reading companion](reading-fu.md) |
 
-Installation is described in the [README](../README.md).
-
-## What is in this manual
-
-* **[Tutorial](tutorial.md)** goes from forces to thermal conductivity on a small model.
-* **[Theory](theory/index.md)** teaches the method step by step, with worked examples and exercises.
-* **[Reading Fu](reading-fu.md)** translates the notation of the original paper and thesis and explains difficult passages.
-* **[Recipes](recipes.md)** solve single tasks from beginning to end, such as starting from a phonopy calculation.
-* **[Conventions](conventions.md)** cover rows and columns, phases, signs and what is arbitrary in a result.
-* **[Glossary](glossary.md)** lists symbols, units and terms.
-* **Guides** cover single topics in depth: options, conventions, checks and limits. Each begins with what it is for and the shortest way to a result.
-* **[Public API](api.md)** has a table that leads from a task to the right function.
-* **[Fu reproduction audit](FU_COVERAGE.md)** lists every figure and table of the paper and thesis with the evidence available here.
+irrephon implements the method of L. Fu, M. Kornbluth, Z. Cheng and C. A. Marianetti, [Phys. Rev. B **100**, 014303 (2019)](https://doi.org/10.1103/PhysRevB.100.014303). Please cite this paper if you use irrephon.
 
 ```{toctree}
 :caption: Learn

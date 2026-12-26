@@ -10,7 +10,7 @@ import irrephon  # noqa: E402
 
 project = "irrephon"
 author = "Wei Xie"
-copyright = "2026, Wei Xie"
+copyright = "2026, Wei Xie and the irrephon contributors"
 version = release = irrephon.__version__
 repository = "https://github.com/ai4mater/irrephon"
 
@@ -23,7 +23,7 @@ extensions = [
     "sphinx.ext.viewcode",
     "docstring_math",
 ]
-exclude_patterns = ["_build"]
+exclude_patterns = ["_build", "pypi.md"]  # pypi.md is the package description on PyPI
 html_theme = "sphinx_rtd_theme"
 html_static_path = ["_static"]
 html_css_files = ["custom.css"]
