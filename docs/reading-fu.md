@@ -5,7 +5,7 @@ Why does a graphene supercell with six atoms need only **six harmonic and twelve
 Keep these references open alongside the [graphene example](#graphene-step-by-step).
 
 * **PRB** refers to Lyuwen Fu, Mordechai Kornbluth, Zhengqian Cheng and Chris A. Marianetti, [Group theoretical approach to computing phonons and their interactions](https://doi.org/10.1103/PhysRevB.100.014303), *Physical Review B* **100**, 014303 (2019). Its supplement has its own table numbers. Supplementary Table I is a glossary. Supplementary Table II gives displacement patterns.
-* **Thesis** refers to Lyuwen Fu, [Thermodynamics of Interacting Phonons](https://doi.org/10.7916/d8-wkbr-m336), Columbia University (2021). The page numbers below are the numbers printed on the thesis pages. The [coverage table](FU_COVERAGE.md) uses PDF viewer pages instead.
+* **Thesis** refers to Lyuwen Fu, [Thermodynamics of Interacting Phonons](https://doi.org/10.7916/d8-wkbr-m336), Columbia University (2021). The page numbers below are the numbers printed on the thesis pages. The [coverage table](FU_COVERAGE.md) uses the same numbers.
 
 If a *pattern*, a *partner* or an *irreducible derivative* is unfamiliar, start with the [chain](theory/0-chain.md) and the [triangle](theory/2-symmetry.md#part-i-a-triangle). You can follow the counting argument below without running Python.
 

@@ -1,5 +1,7 @@
 """Check the Fu crosswalk against numbered captions in local copies of the PDFs.
 
+Page numbers are the ones printed on the pages, not the positions in the file.
+
 Usage: python -m benchmarks.check_fu_coverage article.pdf supplement.pdf dissertation.pdf
 """
 
@@ -12,17 +14,29 @@ AUDIT = Path(__file__).parents[1] / "docs/FU_COVERAGE.md"
 THESIS_CAPTION = re.compile(r"(Figure|Table) ([0-9A-Z]+\.\d+):")
 PAPER_CAPTION = re.compile(r"(FIG\.|TABLE) (\d+|[IVX]+)[.:]")
 
+PRINTED_PAGE = re.compile(r"(?:014303-)?(\d+)")
+
+
+def printed_page(text):
+    """Number at the foot of a page, such as 58 or 014303-5, or else at its head as in the supplement."""
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    for line in (lines[-1], lines[0]):
+        if m := PRINTED_PAGE.fullmatch(line):
+            return int(m[1])
+    raise ValueError(f"no printed page number between {lines[0]!r} and {lines[-1]!r}")
+
 
 def captions(pdf, thesis):
     pages = subprocess.check_output(["pdftotext", "-layout", str(pdf), "-"]).decode().split("\f")
     found = {}
-    for page, text in enumerate(pages, 1):
+    for text in pages:
         for kind, num in (THESIS_CAPTION if thesis else PAPER_CAPTION).findall(text):
+            page = printed_page(text)
             kind = "Fig." if kind in ("Figure", "FIG.") else "Table"
             key = kind, num
             if key in found:
-                # The Chapter 3 explanation on p.39 repeats the caption number.
-                if thesis and key == ("Fig.", "3.1") and found[key] == 39 and page == 41:
+                # The Chapter 3 explanation on p. 28 repeats the caption number.
+                if thesis and key == ("Fig.", "3.1") and found[key] == 28 and page == 30:
                     found[key] = page
                     continue
                 raise ValueError(f"duplicate {key} in {pdf}, pages {found[key]} and {page}")
