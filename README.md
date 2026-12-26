@@ -6,13 +6,15 @@ This is an independent implementation and is not affiliated with the authors of 
 
 ## Features
 
-- Symmetry analysis at any wavevector, irreducible derivatives of any order, and named derivatives in symmetry coordinates
-- Lone and bundled displacement designs (LID, SS-BID, HS-BID, MIN-BID) with VASP input and output
-- Fourier interpolation of harmonic, cubic and higher-order force constants
-- LO–TO splitting, phonon density of states
-- First to third strain derivatives for a general strain, with internal relaxation, also in polar crystals
-- Distorted structures that a soft mode can lead to, with their space groups
-- Linewidths, frequency shifts and thermal conductivity
+- **Symmetry:** irreps at any wavevector, irreducible derivatives of any order, and named derivatives that can be compared with published tables
+- **Measurement:** lone and bundled displacement designs (LID, SS-BID, HS-BID, MIN-BID), with VASP input and output
+- **Harmonic phonons:** dispersion with LO–TO splitting, branches followed along a path, density of states, thermal properties and neutron intensities
+- **Interpolation:** harmonic, cubic and higher-order force constants at any wavevector
+- **Strain:** first to third strain derivatives for a general strain, with internal relaxation, also in polar crystals
+- **Soft modes:** distorted structures that an unstable mode can lead to, with their space groups
+- **Interactions:** linewidths, frequency shifts and thermal conductivity, in the relaxation-time approximation and from the full linearized Boltzmann equation
+
+The package needs only NumPy and spglib. It does not depend on phonopy or phono3py, and can start from [a finished phonopy calculation](docs/recipes.md#start-from-a-phonopy-calculation).
 
 ## Installation
 
@@ -56,31 +58,52 @@ For a calculation with VASP forces, start from [measurement design and fitting](
 
 ## Documentation
 
-| Topic | Guide |
+The manual is written for starting graduate students. The theory chapters work through examples by hand, with figures and exercises. [Build it](#building-the-manual) to use the interactive figures.
+
+**Learn**
+
+| Topic | Page |
 |---|---|
-| First steps, from forces to conductivity | [Tutorial](docs/tutorial.md) |
-| New to the method? Start with a chain of atoms | [The method on a chain](docs/theory/0-chain.md) |
-| Theory with worked examples and exercises | [Theory](docs/theory/index.md) |
+| From forces to thermal conductivity in a few seconds | [Tutorial](docs/tutorial.md) |
+| Theory with worked examples and exercises | [Theory](docs/theory/index.md), starting with [a chain of atoms](docs/theory/0-chain.md) |
+| Block diagonal matrices, projections and least squares | [Linear algebra toolbox](docs/theory/linear-algebra.md) |
 | Companion to Fu's paper and thesis | [Reading Fu](docs/reading-fu.md) |
-| Symbols, units and terms | [Glossary](docs/glossary.md) |
-| Displacement designs, VASP files, fits | [ORDER](docs/ORDER.md) |
-| Named derivatives | [IRREDUCIBLE](docs/IRREDUCIBLE.md) |
-| Harmonic model, polar crystals, branches along a path, rotational invariance, density of states, thermal properties, neutron intensities | [HARMONIC](docs/HARMONIC.md) |
-| Interpolation of higher orders | [ORDER_INTERPOLATION](docs/ORDER_INTERPOLATION.md) |
-| Strain derivatives and Grüneisen parameters | [GRUNEISEN](docs/GRUNEISEN.md) |
-| Second and third strain derivatives | [HIGHER_STRAIN](docs/HIGHER_STRAIN.md) |
-| Linewidths and frequency shifts | [SELF_ENERGY](docs/SELF_ENERGY.md) |
-| Thermal conductivity | [TRANSPORT](docs/TRANSPORT.md) |
+| Single tasks from beginning to end | [Recipes](docs/recipes.md) |
+| Phases, signs, units and what is arbitrary in a result | [Conventions](docs/conventions.md) |
+| Symbols and terms | [Glossary](docs/glossary.md) |
+
+**Guides**
+
+| Topic | Page |
+|---|---|
+| Displacement designs, VASP files, fits | [General-order derivatives](docs/ORDER.md) |
+| Derivatives in named symmetry coordinates | [Named derivatives](docs/IRREDUCIBLE.md) |
+| Dispersion, polar crystals, density of states, thermal properties, neutron intensities | [Harmonic model](docs/HARMONIC.md) |
+| Force constants between the mesh points | [Interpolation](docs/ORDER_INTERPOLATION.md) |
+| Grüneisen parameters | [First strain derivatives](docs/GRUNEISEN.md) |
+| Second and third strain derivatives | [Higher strain derivatives](docs/HIGHER_STRAIN.md) |
+| Linewidths and frequency shifts | [Self-energy](docs/SELF_ENERGY.md) |
+| Thermal conductivity | [Transport](docs/TRANSPORT.md) |
 
 ## Validation status
 
-The [coverage table](docs/FU_COVERAGE.md) lists every figure and table of the paper, its supplement and [Fu's dissertation](https://doi.org/10.7916/d8-wkbr-m336) with the evidence available here. In short:
+We are recalculating the figures and tables of the paper, its supplement and [Fu's dissertation](https://doi.org/10.7916/d8-wkbr-m336) with our own VASP calculations. The [reproduction audit](docs/FU_COVERAGE.md) lists all 73 of them with the evidence available here, including the differences that we cannot explain. Conductivities below are at $300\ \mathrm{K}$ in $\mathrm{W}/(\mathrm{m}\ \mathrm{K})$.
 
-- Harmonic zirconia and the first area derivative of graphene are compared with DFT.
-- Irreps, their number of copies and their displacement subspaces are compared with spgrep in all 230 space groups.
-- Linewidths, shifts and conductivity are compared with phono3py on model crystals.
-- The NaCl comparison includes polar strain derivatives, linewidths and conductivity. Second and third strain derivatives have been tested on model crystals. The graphene measurements for those orders remain incomplete.
-- The graphene cubic comparison with Supplementary Table III uses two inferred sign rules and an empirical scale factor of $0.919$. Their origin remains unresolved.
+| Material | Result against Fu et al. |
+|---|---|
+| $\mathrm{ZrO_2}$ | All 52 harmonic derivatives, mean difference $0.077\ \mathrm{eV}/\mathrm{Å}^2$ |
+| $\mathrm{NaCl}$ | Phonons within $0.06\ \mathrm{THz}$. 32 of 33 cubic derivatives within 5%. RTA conductivity $10.6$ against $10.6$, full solution $11.7$ against $12.6$ |
+| $\mathrm{PbTe}$ | Phonons within $0.005\ \mathrm{THz}$ rms, summed linewidths within 2%. RTA conductivity $3.55$ against $3.62$, full solution $3.94$ against $3.92$ |
+| $\mathrm{Al}$ | Phonons within $0.12\ \mathrm{THz}$ rms, summed linewidths within 0.5%. RTA conductivity $10.3$ against $9.7$, full solution $14.0$ against $13.5$ |
+| $\mathrm{ThO_2}$ | Phonons with three functionals within $0.4\ \mathrm{meV}$ rms |
+
+Conductivities depend on the integration mesh, which the thesis does not state for $\mathrm{NaCl}$ and $\mathrm{PbTe}$. For $\mathrm{NaCl}$, a cubic mesh twice as dense along each axis lowers the RTA value to about $7.4$.
+
+**Unexplained differences.** The graphene linewidths drawn in the thesis are about ten times ours. Several cubic derivatives of $\mathrm{NaCl}$ with the SCAN functional, some $\alpha$-$\mathrm{Pu}$ branches and the $\gamma$-$\mathrm{U}$ frequencies at $H$ and $P$ also differ. The cubic derivative of graphene at $\Gamma$ is 10% lower than printed.
+
+**Still being calculated.** Graphene terms of fourth and fifth order, interactions in $\mathrm{ThO_2}$, and phonons of $\mathrm{AuZn}$, $\mathrm{NbSe_2}$ and $\alpha$-$\mathrm{U}$.
+
+The code is also checked against other programs: irreps against spgrep in all 230 space groups, tetrahedron weights against phonopy on all 14 Bravais lattices, and linewidths, shifts and conductivity against phono3py on model crystals.
 
 ## Tests and data
 
@@ -89,7 +112,7 @@ python -m pip install -e ".[test]"
 python -m pytest
 ```
 
-The package itself needs only NumPy and spglib. Tests that compare with phonopy or spgrep are skipped if those are missing. To run them and the `check_*` scripts, install the other codes with pip 25.1 or later:
+Tests that compare with phonopy or spgrep are skipped if those are missing. To run them and the `check_*` scripts, install the other codes with pip 25.1 or later:
 
 ```bash
 python -m pip install --group compare
@@ -104,7 +127,7 @@ python -m pip install -e ".[docs]"
 python -m sphinx -W -b html docs docs/_build
 ```
 
-This builds the guides and an API reference from the docstrings. Open `docs/_build/index.html`.
+This builds the manual with its interactive figures and an API reference from the docstrings. Open `docs/_build/index.html`.
 
 ## Citation
 
