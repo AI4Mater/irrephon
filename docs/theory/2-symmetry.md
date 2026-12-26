@@ -349,6 +349,7 @@ The phase $\varphi(A)$ is one for symmorphic groups. In the last two cases two s
 
 ```python
 from irrephon import Crystal
+from irrephon.dynamical import eigenvalues_to_thz
 
 a = 5.66
 nacl = Crystal(
@@ -384,6 +385,70 @@ A $2\times2\times2$ mesh of rocksalt therefore needs $1+4+6=11$ numbers at secon
 *Left: the $6\times 6$ Cartesian force-constant matrix $\Phi(q)$ of rocksalt. Middle: the same matrix in the symmetry-adapted basis $U^\dagger\Phi(q)U = \bigoplus_\alpha \phi^{(\alpha)}\otimes\mathbf{1}_{d_\alpha}$. Right: frequencies and $\mathrm{Na}/\mathrm{Cl}$ eigenvector shares.*
 
 **Try it.** Switch between $\Gamma$, $L$ and $X$. At $L$, every irrep has multiplicity $m_\alpha=1$: changing $d_1$ or $d_2$ shifts the frequencies without ever changing the $\mathrm{Na}/\mathrm{Cl}$ motion patterns. At $X$, both irreps have multiplicity $m_\alpha=2$: drag the off-diagonal coupling $d_{12}$ and watch $\mathrm{Na}$ and $\mathrm{Cl}$ mix inside the longitudinal block while the two teal transverse partner blocks remain identical and strictly degenerate.
+
+### Example: real forces for NaCl
+
+So far the matrices came from springs, which obey the symmetry by construction. Forces from an electronic-structure code obey it only within numerical errors. NaCl shows how close they come.
+
+The numbers below are from our own DFT calculation (VASP, PBE, $a=5.66\ \mathrm{Å}$). The supercell holds two primitive cells, so it contains the waves at $\Gamma$ and at one arm of $X$, $q=(0,\frac12,\frac12)$, which points along the Cartesian $x$ axis. We moved all four atoms by a pattern without any symmetry and calculated the forces, once with $+h$ and once with $-h$. A second pattern was treated in the same way. `response` is the difference of the two forces divided by $2h$, in $\mathrm{eV/Å^2}$. Both arrays are ordered as (pattern, cell, atom, axis):
+
+```python
+u = np.array([
+    [[[-0.6387, -0.4572, -0.6190], [ 0.0239, -0.0028, -0.3278]],
+     [[ 0.6133,  0.0746,  0.0703], [ 0.1618, -0.0113,  0.3953]]],
+    [[[-0.4843,  0.7104, -0.2438], [-0.5757, -0.6062,  0.2293]],
+     [[-0.6351,  0.6752,  0.3753], [ 0.2614,  0.6415,  0.6944]]],
+])
+response = np.array([
+    [[[ 1.3234,  0.6023,  1.2245], [-0.2290,  0.0332,  0.7330]],
+     [[-1.0716, -0.1625, -0.4873], [-0.0229, -0.4731, -1.4703]]],
+    [[[ 0.1037, -0.2206,  1.1535], [ 1.0152,  2.1031,  0.3178]],
+     [[ 0.8570, -1.3937, -0.2030], [-1.9760, -0.4888, -1.2683]]],
+])
+```
+
+At $X$ the two cells move in opposite directions. Half their difference is therefore the part at $X$. In general, a $6\times6$ matrix needs six patterns. But at $X$ motion along $x$, $y$ and $z$ cannot mix: mirrors perpendicular to $y$ and to $z$ keep $q$. Each axis then has its own $2\times2$ matrix for Na and Cl, and two patterns are just enough:
+
+```python
+u_x, f_x = (array[:, 0] - array[:, 1] for array in (u / 2, response / 2))
+for axis, name in enumerate("xyz"):
+    phi = np.linalg.solve(u_x[:, :, axis], -f_x[:, :, axis]).T
+    print(name, phi.round(2).tolist())
+```
+
+```text
+x [[1.97, -0.54], [-0.55, 3.47]]
+y [[1.45, 0.98], [0.99, 2.11]]
+z [[1.45, 0.98], [0.96, 2.13]]
+```
+
+We never told the calculation that these matrices are symmetric, nor that $y$ and $z$ are equivalent. Both come out, to about $0.03\ \mathrm{eV/Å^2}$. The matrix for $z$ is the least accurate, because the two patterns are nearly parallel along $z$, which magnifies small errors.
+
+Now impose the symmetry. Six numbers must describe all twelve force components at $X$:
+
+```python
+X = [0, 0.5, 0.5]
+basis = [b.real for b in symmetry_report(nacl, X)["derivative_basis"]]
+design = np.array([-(u_x.reshape(2, 6) @ b.T).ravel() for b in basis]).T
+numbers = np.linalg.lstsq(design, f_x.ravel())[0]
+misfit = np.linalg.norm(design @ numbers - f_x.ravel()) / np.linalg.norm(f_x)
+print(len(numbers), "numbers for", f_x.size, "force components")
+print("misfit below 0.3 %:", misfit < 0.003)
+
+phi = sum(c * b for c, b in zip(numbers, basis))
+root = np.sqrt(np.repeat(nacl.masses, 3))
+print(eigenvalues_to_thz(np.linalg.eigvalsh(phi / np.outer(root, root))).round(2))
+```
+
+```text
+6 numbers for 12 force components
+misfit below 0.3 %: True
+[2.56 2.56 4.19 4.84 4.84 5.23]
+```
+
+The six numbers reproduce the forces to a fraction of a percent. The rest is numerical noise and the small effect of higher-order terms. The frequencies, in $\mathrm{THz}$, contain two exact doublets, the transverse modes.
+
+This is the idea of the whole method. Symmetry reduces the unknowns, so a few forces suffice. The forces left over test the calculation. A large misfit points to unconverged forces, too large a displacement or a wrong structure. [Chapter 3](3-measurement.md) turns this into a systematic procedure.
 
 ### Example: a crystal by hand
 
@@ -643,7 +708,7 @@ $$
 \Gamma_q(g)\,\Gamma_q(h)=e^{-2\pi iq\cdot T(g,h)}\,\Gamma_q(gh) .
 $$
 
-The matrices multiply like the operations only up to a phase. Such a representation is called **projective**.
+The matrices multiply like the operations only up to a phase. Such a representation is called **projective**. Books on lattice dynamics often say **multiplier representation** or ray representation, and call the phase the **multiplier**.
 
 The phases can force degeneracies. Suppose that two operations of the little group commute except for a lattice translation with the phase $-1$. Then
 
@@ -749,7 +814,59 @@ This also saves calculations. In-plane motion and motion along $z$ never mix at 
 3. Look at the two branches at $q=\frac12$. They touch, because the glide and the inversion about the middle of a bond anticommute there.
 4. Raise $\Delta K$. Strong and weak bonds now alternate, and the glide exchanges them. It is no longer a symmetry, and the branches separate.
 
-The commutation relation, Schur's lemma and the counting still hold for nonsymmorphic groups, provided that the atom-dependent vectors $L_\kappa$ are kept on every leg. The package decomposes the matrices $\Gamma_q(g)$ directly and needs no tables of irreps, so both kinds of group follow the same path. The product rule above holds for $\Gamma_q$ as defined in this chapter, which `mechanical_matrix` returns with `translation_phase="cell"`. Its default includes the factor $e^{2\pi i\,q\cdot w}$, and the phase is then $e^{2\pi i\,(q-W_g^{\mathsf T}q)\cdot w_h}$.
+The commutation relation, Schur's lemma and the counting still hold for nonsymmorphic groups, provided that the atom-dependent vectors $L_\kappa$ are kept on every leg.
+
+### Multiplier representations and corepresentations
+
+*This part connects the chapter to the older literature. It can be skipped on first reading.*
+
+Maradudin and Vosko, Warren and Worlton, and Eckold describe nonsymmorphic crystals with **irreducible multiplier representations**. This is the same theory as ours. Only one phase is placed differently. Their matrix of an operation $g=\{W\vert w\}$ contains the fractional translation $w$ in an additional factor. In our notation it is
+
+$$
+T_q(g)=e^{2\pi i\,q\cdot w}\,\Gamma_q(g),\qquad
+T_q(g)\,T_q(h)=e^{2\pi i\,(q-W_g^{\mathsf T}q)\cdot w_h}\;T_q(gh) .
+$$
+
+The factor in the second equation is the multiplier. It is one in two cases. In a symmorphic group all $w$ vanish for a suitable origin. And for $q$ *inside* the Brillouin zone every operation of the little group returns exactly $q$, so $q-W_g^{\mathsf T}q=0$. Only on the zone boundary can this difference be a reciprocal lattice vector. The result is a useful rule: **multipliers matter only for nonsymmorphic groups on the zone boundary.** Elsewhere the irreps are those of an ordinary point group, times the factor $e^{-2\pi i\,q\cdot w}$.
+
+`mechanical_matrix` returns $T_q(g)$ by default and $\Gamma_q(g)$ with `translation_phase="cell"`. We can collect all multipliers of diamond, first inside the zone and then at $X$:
+
+```python
+def multipliers(q):
+    """Size of the little group and all phases in T(g) T(h) = phase * T(gh)."""
+    little = []
+    for g in operations:
+        difference = g.rotation.T @ q - q
+        if np.allclose(difference, difference.round()):
+            little.append(g)
+    matrix = {g.rotation.tobytes(): mechanical_matrix(crystal, g, q) for g in little}
+    phases = set()
+    for g in little:
+        for h in little:
+            product = matrix[g.rotation.tobytes()] @ matrix[h.rotation.tobytes()]
+            combined = matrix[(g.rotation @ h.rotation).tobytes()]
+            phases.add(round((np.trace(product @ combined.conj().T) / len(product)).real))
+    return len(little), sorted(phases)
+
+
+print("inside:", multipliers(np.array([0.2, 0.2, 0])))
+print("at X:", multipliers(np.array([0.5, 0.5, 0])))
+```
+
+```text
+inside: (8, [1])
+at X: (16, [-1, 1])
+```
+
+**Corepresentations.** Time reversal adds operations that take $-q$ to $q$ and conjugate the amplitudes. The little group together with them has a **multiplier corepresentation**. For the degeneracies one question about each irrep is enough: how is it related to its time-reversed partner? The literature distinguishes three kinds. They are the three cases of [Herring's criterion](#irreps-at-a-wavevector):
+
+| Kind | Herring sum | Consequence |
+|---|---|---|
+| First | $+1$ | No additional degeneracy. The block can be made real. |
+| Second | $-1$ | The irrep is paired with a copy of itself. The degeneracy doubles. |
+| Third | $0$ | Two different irreps share one frequency. |
+
+**What differs in practice.** The classical programs first determine the irreducible multiplier representations of the group and then project displacements onto them. irrephon starts from the matrices of the displacements and splits these numerically. It therefore finds only irreps that occur in the crystal, and it gives them serial numbers instead of the names in published tables. The subspaces are the same. A [comparison with spgrep](../recipes.md#compare-irreps-with-spgrep), which also determines the irreps first, agrees for all 230 space groups.
 
 ### Unfolding a screw axis
 

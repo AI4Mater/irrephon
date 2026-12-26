@@ -73,6 +73,8 @@ A supercell displacement array has shape `(cells, atoms, 3)`. Cells follow `cell
 
 **Condition number.** Ratio of the largest to the smallest singular value of the design matrix. It limits how much relative errors can grow in the fit.
 
+**Corepresentation.** Representation of a group that also contains operations which conjugate the amplitudes, such as time reversal. See [chapter 2](theory/2-symmetry.md#multiplier-representations-and-corepresentations).
+
 **Debye model.** All branches are replaced by sound waves of constant speed, cut off at the frequency $f_D$ that gives $3n_a$ modes per cell. The Debye temperature is $hf_D/k_B$.
 
 **Degeneracy.** Number of modes that share one frequency. Symmetry forces it to be at least the dimension of the irrep.
@@ -122,6 +124,8 @@ A supercell displacement array has shape `(cells, atoms, 3)`. Cells follow `cell
 **Mesh.** The wavevectors that fit in a supercell. PRB speaks of the finite translation group (FTG) of $\hat S_{BZ}$.
 
 **Multiplicity.** How often an irrep occurs in the displacements at a wavevector.
+
+**Multiplier representation.** Matrices that multiply like the operations up to a phase, the multiplier. Also called projective or ray representation. Needed on the zone boundary of nonsymmorphic crystals. See [chapter 2](theory/2-symmetry.md#multiplier-representations-and-corepresentations).
 
 **Nonsymmorphic.** A space group with fractional translations that no choice of origin removes.
 

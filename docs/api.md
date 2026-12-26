@@ -6,6 +6,7 @@ Import the public classes and functions listed here from `irrephon`. Call method
 
 | I want to | Use | Theory |
 |---|---|---|
+| Start from a phonopy calculation | [Recipe](recipes.md#start-from-a-phonopy-calculation) | [Conventions](conventions.md) |
 | Load a crystal | {py:meth}`Crystal.from_poscar <irrephon.Crystal.from_poscar>` | [Lattice dynamics](theory/1-lattice-dynamics.md) |
 | See the irreps at a wavevector | {py:func}`~irrephon.symmetry_report` | [Symmetry](theory/2-symmetry.md) |
 | Tell irreps of equal dimension apart | {py:func}`~irrephon.symmetry_report`, entries `operations` and `characters` | [Rutile](theory/2-symmetry.md#example-why-rutile-has-only-doublets-at-x) |
