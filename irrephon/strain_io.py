@@ -141,7 +141,7 @@ def _steps(steps):
 def read_dielectric(path, crystal):
     """Born charges in package layout and atom order, and the ion-clamped dielectric tensor.
 
-    Reads the last tensors of a VASP LEPSILON OUTCAR for this primitive cell.
+    Reads the last tensors of a VASP LEPSILON or LCALCEPS OUTCAR for this primitive cell.
     """
     text = Path(path).read_text(errors="replace")
     order = vasp_site_permutation(crystal.species)
@@ -154,7 +154,7 @@ def read_dielectric(path, crystal):
     check_response_loops(text, path)
     number = r"\s+[-+0-9.Ee]+"
     dielectric = re.findall(
-        r"MACROSCOPIC STATIC DIELECTRIC TENSOR \(including local field effects in DFT\)\s*\n\s*-+\s*\n"
+        r"MACROSCOPIC STATIC DIELECTRIC TENSOR \(including local field effects(?: in DFT)?\)\s*\n\s*-+\s*\n"
         rf"((?:(?:{number}){{3}}\s*\n){{3}})",
         text,
     )

@@ -252,6 +252,23 @@ class PolarTests(unittest.TestCase):
         np.testing.assert_allclose(z, born, atol=1e-5)
         np.testing.assert_allclose(eps, np.diag([5.0, 5.0, 5.6]))
 
+    def test_finite_field_dielectric(self):
+        # LCALCEPS, the only response VASP offers for SCAN, omits "in DFT" from the header.
+        c = _nacl()[0]
+        born, eps = tensors(0.0)
+        with TemporaryDirectory() as tmp:
+            fake_dielectric(Path(tmp), c, born, eps)
+            path = Path(tmp) / "OUTCAR"
+            text = path.read_text()
+            self.assertIn("local field effects in DFT)", text)
+            path.write_text(text.replace("local field effects in DFT)", "local field effects)"))
+            z, e = read_dielectric(path, c)
+            np.testing.assert_allclose(z, born, atol=1e-5)
+            np.testing.assert_allclose(e, eps, atol=1e-5)
+            path.write_text(text.replace("local field effects in DFT)", "local field effects in RPA (Hartree))"))
+            with self.assertRaisesRegex(ValueError, "lacks a dielectric tensor"):
+                read_dielectric(path, c)
+
     def test_strain_with_fixed_positions_and_volume(self):
         # A traceless strain that annihilates the bond keeps both sites and the volume.
         c = _nacl()[0]
