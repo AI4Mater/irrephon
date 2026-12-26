@@ -1,4 +1,4 @@
-"""Mode Grüneisen parameters from ordered third derivatives (Fu, Eqs. 50–51)."""
+"""Mode Grüneisen parameters from ordered third derivatives (PRB 100, 014303, equations 50–51)."""
 from dataclasses import dataclass, replace
 from math import factorial
 import warnings

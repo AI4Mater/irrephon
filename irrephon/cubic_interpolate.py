@@ -1,4 +1,4 @@
-"""Cubic Fourier interpolation (Fu et al., PRB 100, 014303, Eqs. 25–30).
+"""Cubic Fourier interpolation (PRB 100, 014303, equations 25–30).
 
 Energy tensor legs use u(R) = sum_q exp(+2πi q.R) u(q). All three
 wavevectors are incoming. No masses, factorials or basis phases are included.

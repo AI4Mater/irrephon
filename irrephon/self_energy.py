@@ -319,7 +319,7 @@ class SelfEnergy:
         return weights.reshape(self.nq, len(f), len(f), len(f))
 
     def linewidth(self, q, temperature, *, sigma=None, q_direction=None):
-        """Three-phonon linewidths of all branches at q, thesis Eq. (5.4).
+        """Three-phonon linewidths of all branches at :math:`q` (Fu thesis, equation 5.4).
 
         By default the delta functions use linear tetrahedra. A positive `sigma`
         selects Gaussians with that standard deviation in THz.

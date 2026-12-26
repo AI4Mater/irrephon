@@ -1,4 +1,4 @@
-"""Mixed central derivatives (PRB Eq. 40) and quadratic tail selection."""
+"""Mixed central derivatives (PRB 100, 014303, equation 40) and quadratic tail selection."""
 
 from dataclasses import dataclass
 from itertools import combinations, product

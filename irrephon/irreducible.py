@@ -1,4 +1,4 @@
-"""Irreducible derivatives in named symmetry coordinates (PRB Eqs. 22-24).
+"""Irreducible derivatives in named symmetry coordinates (PRB 100, 014303, equations 22–24).
 
 The mesh classes store a tensor in arbitrary orthonormal coordinates. Here
 each derivative is D = sum_j theta_j d_j along displacement partners that the

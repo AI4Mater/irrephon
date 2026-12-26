@@ -1,4 +1,4 @@
-"""Fu Eq. (50) through third order at fixed reduced momentum."""
+"""Higher-order strain derivatives through third order at fixed reduced momentum (PRB 100, 014303, equation 50)."""
 
 import warnings
 from dataclasses import dataclass, replace
