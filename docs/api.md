@@ -8,13 +8,17 @@ Import the public classes and functions listed here from `irrephon`. Call method
 |---|---|---|
 | Load a crystal | {py:meth}`Crystal.from_poscar <irrephon.Crystal.from_poscar>` | [Lattice dynamics](theory/1-lattice-dynamics.md) |
 | See the irreps at a wavevector | {py:func}`~irrephon.symmetry_report` | [Symmetry](theory/2-symmetry.md) |
+| Find infrared and Raman active modes | {py:func}`~irrephon.symmetry_report` at $\Gamma$, entry `optical_modes` | [Optical modes](theory/2-symmetry.md#modes-that-light-can-see) |
 | Count irreducible derivatives | {py:class}`~irrephon.OrderMesh`, {py:func}`~irrephon.invariant_counts` | [Any order](theory/2-symmetry.md#any-order) |
 | Compare derivatives with a published table | {py:class}`~irrephon.SymmetryCoordinates` | [Coordinates](theory/2-symmetry.md#choice-of-coordinates) |
 | Plan displaced supercells | {py:func}`~irrephon.design_order` | [Designs](theory/3-measurement.md#designs) |
 | Exchange files with VASP | {py:func}`~irrephon.write_order_inputs`, {py:func}`~irrephon.fit_order_manifest` | [Fitting](theory/3-measurement.md#fitting-and-its-quality) |
 | Compute phonon frequencies | {py:class}`~irrephon.HarmonicModel` | [Phonons](theory/1-lattice-dynamics.md#harmonic-phonons) |
+| Follow branches along a path | {py:func}`~irrephon.band_structure` | [Branches](theory/2-symmetry.md#following-a-branch) |
+| Check or restore rotational invariance | {py:func}`~irrephon.invariance_residual`, {py:func}`~irrephon.enforce_invariance` | [Rotations](theory/1-lattice-dynamics.md#turning-the-crystal) |
 | Include LO–TO splitting | {py:meth}`HarmonicModel.from_full <irrephon.HarmonicModel.from_full>` | [Polar crystals](theory/4-interpolation-strain.md#polar-crystals) |
 | Compute a density of states | {py:func}`~irrephon.density_of_states` | [Phonons](theory/1-lattice-dynamics.md#harmonic-phonons) |
+| Get free energy, heat capacity and atomic displacements | {py:func}`~irrephon.thermal_properties` | [Temperature](theory/1-lattice-dynamics.md#vibrations-at-a-temperature) |
 | Get Grüneisen parameters | {py:class}`~irrephon.StrainResponse` | [Strain](theory/4-interpolation-strain.md#strain) |
 | Get linewidths and lifetimes | {py:meth}`SelfEnergy.linewidth <irrephon.SelfEnergy.linewidth>`, then `.hwhm` and `.lifetime_ps` for one temperature | [Linewidth](theory/5-interactions-transport.md#linewidth) |
 | Get thermal conductivity | {py:meth}`Transport.solve <irrephon.Transport.solve>` | [Conductivity](theory/5-interactions-transport.md#thermal-conductivity) |
@@ -66,7 +70,7 @@ Describe the crystal, then ask what symmetry allows. `symmetry_report` answers f
 
 ## Force constants and phonons
 
-These objects take fitted force constants to any wavevector. `density_of_states` returns a {py:class}`~irrephon.dos.DensityOfStates`. For a polar crystal pass a {py:class}`~irrephon.nac.NonanalyticCorrection` to `HarmonicModel`.
+These objects take fitted force constants to any wavevector. `density_of_states` returns a {py:class}`~irrephon.dos.DensityOfStates`, `thermal_properties` a {py:class}`~irrephon.thermal.ThermalProperties`, and `band_structure` a list of {py:class}`~irrephon.bands.BandSegment`. For a polar crystal pass a {py:class}`~irrephon.nac.NonanalyticCorrection` to `HarmonicModel`.
 
 ```{eval-rst}
 .. currentmodule:: irrephon
@@ -75,7 +79,15 @@ These objects take fitted force constants to any wavevector. `density_of_states`
 
 .. autofunction:: phonon_spectrum
 
+.. autofunction:: band_structure
+
+.. autofunction:: invariance_residual
+
+.. autofunction:: enforce_invariance
+
 .. autofunction:: density_of_states
+
+.. autofunction:: thermal_properties
 
 .. autoclass:: CubicInterpolator
 

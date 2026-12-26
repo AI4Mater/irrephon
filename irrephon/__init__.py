@@ -5,11 +5,13 @@ general order. Little-group representations carry the phases of nonsymmorphic
 translations, so every space group is supported.
 """
 
+from .bands import band_structure
 from .cubic_interpolate import CubicInterpolator
 from .differences import central_difference, quadratic_tail
 from .dos import density_of_states
 from .gruneisen import StrainResponse, internal_response, relaxed_crystal
 from .harmonic import HarmonicModel
+from .invariance import enforce_invariance, invariance_residual
 from .higher_strain import HigherStrainResponse, mode_strain
 from .irreducible import SymmetryCoordinates, little_group_partners
 from .nac import NacStrainPath
@@ -21,6 +23,7 @@ from .self_energy import SelfEnergy
 from .spectra import phonon_spectrum, symmetry_report
 from .strain_io import read_strain, write_strain_inputs
 from .structure import Crystal
+from .thermal import thermal_properties
 from .transport import Transport
 
 __version__ = "0.1.0"
@@ -37,11 +40,14 @@ __all__ = [
     "StrainResponse",
     "SymmetryCoordinates",
     "Transport",
+    "band_structure",
     "central_difference",
     "density_of_states",
     "design_order",
+    "enforce_invariance",
     "fit_order_manifest",
     "internal_response",
+    "invariance_residual",
     "invariant_counts",
     "little_group_partners",
     "mode_strain",
@@ -50,6 +56,7 @@ __all__ = [
     "read_strain",
     "relaxed_crystal",
     "symmetry_report",
+    "thermal_properties",
     "write_order_inputs",
     "write_strain_inputs",
 ]

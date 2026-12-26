@@ -321,6 +321,102 @@ A $2\times2\times2$ mesh of rocksalt therefore needs $1+4+6=11$ numbers at secon
 
 **Try it.** Switch between $\Gamma$, $L$ and $X$. At $L$, every irrep has multiplicity $m_\alpha=1$: changing $d_1$ or $d_2$ shifts the frequencies without ever changing the $\mathrm{Na}/\mathrm{Cl}$ motion patterns. At $X$, both irreps have multiplicity $m_\alpha=2$: drag the off-diagonal coupling $d_{12}$ and watch $\mathrm{Na}$ and $\mathrm{Cl}$ mix inside the longitudinal block while the two teal transverse partner blocks remain identical and strictly degenerate.
 
+### Following a branch
+
+A calculation returns the frequencies at each $q$ in ascending order. To draw branches, you have to decide which dot at one $q$ continues to which dot at the next. Symmetry settles two questions: how the irreps at a special point split along a line, and which branches may cross.
+
+**From a point to a line.** A step away from $\Gamma$ breaks some of the operations. The little group of the line is a subgroup of that of the point, and one irrep $\alpha$ of the point can fall apart into several irreps $\beta$ of the line. The number of times each occurs is found by counting with characters over the smaller group:
+
+$$
+c_\beta=\frac1{|G_{\rm line}|}\sum_{g\in G_{\rm line}}\chi_\beta(g)^*\,\chi_\alpha(g).
+$$
+
+These rules are called **compatibility relations**. For rocksalt they can be read from the dimensions alone:
+
+```python
+for name, point in {"Γ": [0, 0, 0], "Γ–X": [0.2, 0.2, 0], "Γ–L": [0.2, 0, 0], "L": [0.5, 0, 0]}.items():
+    print(name, [(d, m) for _, d, m in symmetry_report(nacl, point)["irreps"]])
+```
+
+```text
+Γ [(3, 2)]
+Γ–X [(1, 2), (2, 2)]
+Γ–L [(1, 2), (2, 2)]
+L [(1, 1), (1, 1), (2, 1), (2, 1)]
+```
+
+At $\Gamma$ the directions $x$, $y$ and $z$ are partners. Along a line the wavevector singles out one direction, so the triplet splits into one longitudinal mode and a transverse pair, $3\to1+2$. At $L$ the operations that reverse $q$ join the little group. The two longitudinal branches, which could mix along the line, now fall into different irreps, one for each atom.
+
+**Crossing or not.** Two branches with *different* irreps do not interact and can cross freely. Two branches with the *same* irrep share a block of the matrix. Take the simplest case,
+
+$$
+\begin{pmatrix}A&C\\C&B\end{pmatrix},\qquad
+\omega_\pm^2=\frac{A+B}2\pm\sqrt{\left(\frac{A-B}2\right)^2+C^2}.
+$$
+
+They meet only if $A=B$ and $C=0$ hold at once. Moving along a line changes only one parameter, so both conditions are met only by coincidence. Usually the branches approach, exchange their characters and turn away again. This is an **avoided crossing** or anticrossing.
+
+![Two branches cross on the symmetry line and repel on a tilted path](../_static/crossing.svg)
+
+*Upper three branches of a rocksalt spring model without electric fields. Left: on the line $\Gamma$–$X$ the longitudinal and transverse branches have different irreps. Right: a path tilted away from the line, inside a mirror plane. Only this mirror remains. It sorts the modes into even ones, with motion inside the plane, and odd ones, with motion across it.*
+
+On the tilted path the longitudinal mode and one transverse mode are both even, and a gap opens between them. The other transverse mode is odd and still crosses the lower even branch. So whether two lines on a plot should be joined through a crossing is a question about irreps and not about how smooth the curves look.
+
+**Connecting a whole line.** Both rules together give a simple recipe. Sort the modes by irrep first and by frequency second. Within one irrep the order never changes, so the $n$-th mode at one point continues to the $n$-th mode at the next. `band_structure` does this. The left panel of the figure in numbers:
+
+```python
+from irrephon import band_structure
+from irrephon.dynamical import central_force_model
+
+springs = central_force_model(nacl, 2.83, 0.7) + central_force_model(nacl, 4.01, 0.9)
+line, = band_structure(nacl, springs, [[0, 0, 0], [0.5, 0.5, 0]], points=6)
+print(line.irreps)
+print(line.frequencies.round(2) + 0.0)
+print("at Γ:", line.start)
+```
+
+```text
+['Δ1', 'Δ1', 'Δ2', 'Δ2', 'Δ2', 'Δ2']
+[[ 0.    7.49  0.    0.    7.49  7.49]
+ [ 3.28  7.58  1.69  1.69  7.7   7.7 ]
+ [ 6.02  7.96  3.21  3.21  8.22  8.22]
+ [ 7.23  9.29  4.4   4.4   8.83  8.83]
+ [ 7.51 10.67  5.16  5.16  9.3   9.3 ]
+ [ 7.59 11.17  5.42  5.42  9.48  9.48]]
+at Γ: {'Λ1': {'Δ1': 1, 'Δ2': 1}}
+```
+
+The second column is the longitudinal optical branch. It starts below the transverse pair in the last two columns and ends above it, without changing its column. `start` and `end` hold the compatibility relations at the two ends. Here the triplet of $\Gamma$ contains `Δ1` and `Δ2` once each. The names are serial numbers, valid for one segment. To compare with published tables, use `characters`.
+
+`phonon_spectrum` also returns the irrep of each mode, but it numbers them separately at each $q$, so its labels cannot be used to connect points.
+
+### Modes that light can see
+
+The wavelength of infrared or visible light is hundreds to thousands of times larger than a unit cell, so in the simplest process light meets only phonons close to $\Gamma$. Symmetry decides which ones.
+
+* **Infrared absorption.** The electric field pulls on an electric dipole. A mode can absorb light if its pattern may create a dipole, which is a vector. Its irrep must occur in the representation of the vector $(x,y,z)$, whose character $\chi_v(g)$ is the trace of the $3\times3$ rotation matrix.
+* **Raman scattering.** Light comes in and leaves with another frequency. The mode must change the polarizability, a symmetric tensor. Its irrep must occur among the products $xx,xy,\ldots,zz$, with the character $\frac12[\chi_v(g)^2+\chi_v(g^2)]$.
+* **Silent modes** do neither.
+
+The test uses the same counting formula as before, with $\chi_v$ or the character of the tensor in place of the displacements. At $\Gamma$, `symmetry_report` performs it and lists (label, number of optical modes, infrared, Raman). A degenerate set counts as one mode:
+
+```python
+from irrephon.structure import diamond, perovskite
+
+for name, cell in {"rocksalt": nacl, "diamond": diamond(), "perovskite": perovskite()}.items():
+    print(name, [mode[1:] for mode in symmetry_report(cell, [0, 0, 0])["optical_modes"]])
+```
+
+```text
+rocksalt [(1, True, False)]
+diamond [(1, False, True)]
+perovskite [(3, True, False), (1, False, False)]
+```
+
+Rocksalt absorbs infrared light: the two ions carry opposite charges and move against each other. The same motion in diamond involves two equal atoms and creates no dipole, but it changes the polarizability. In a crystal with a centre of inversion a vector is odd and a symmetric tensor is even, so no mode can be both infrared and Raman active. The cubic perovskite has three infrared modes and one silent mode.
+
+Symmetry gives permission and says nothing about strength. An allowed line can be too weak to see. In a polar crystal, the infrared modes also split into transverse and longitudinal ones, see [chapter 4](4-interpolation-strain.md#polar-crystals).
+
 ## Any order
 
 At order $N$ the operation acts on every leg of the tensor $D$ at once,
@@ -440,6 +536,7 @@ The symmetry that is found depends on the tolerance `symprec` in $\mathrm{Å}$. 
 
 * Patterns of atomic motion are sorted by irreps. Patterns of different type do not mix, and partners share one frequency.
 * Irreducible derivatives are the coefficients of the products that symmetry allows. Characters count them.
+* Branches with different irreps can cross. Branches with the same irrep usually repel.
 * In a crystal, operations either move $q$ (star) or keep it (little group). The irreps of the little group classify the phonons at $q$.
 
 ## Exercises
@@ -448,6 +545,7 @@ The symmetry that is found depends on the tolerance `symprec` in $\mathrm{Å}$. 
 2. A two-dimensional irrep occurs three times at some $q$. How many second-order irreducible derivatives belong to it if its block is real, and how many if it is complex? How many different frequencies does it give?
 3. In the triangle, why is there no cubic term $b\,xy$?
 4. Show that $ab=-ba$ for invertible matrices $a,b$ requires an even dimension.
+5. The five irreps of the point group $4mm$ have the dimensions $1,1,1,1,2$. On the line $\Gamma$–$X$ of a square lattice only the mirror that contains the line survives, besides the identity. Into what does the two-dimensional irrep, with the character $0$ for this mirror, split?
 
 <details>
 <summary>Solutions</summary>
@@ -459,6 +557,8 @@ The symmetry that is found depends on the tolerance `symprec` in $\mathrm{Å}$. 
 **3.** The mirror reverses $x$ and keeps $b$ and $y$, so $b\,xy$ changes sign.
 
 **4.** Take determinants: $\det a\det b=(-1)^d\det b\det a$. This requires $(-1)^d=1$, so $d$ is even.
+
+**5.** The two irreps of the line are even ($+1$) and odd ($-1$) under the mirror. The counting gives $c_\pm=\frac12(1\cdot2\pm1\cdot0)=1$, so the pair splits into one even and one odd branch.
 
 </details>
 

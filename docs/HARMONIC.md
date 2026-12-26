@@ -1,4 +1,4 @@
-# Harmonic model and density of states
+# Harmonic model, density of states and thermal properties
 
 Start with the force constants, include the macroscopic electric field for a polar insulator, then use the phonon frequencies to count the modes in each frequency interval.
 
@@ -25,6 +25,37 @@ The dipole term is the reciprocal part of the Ewald sum. The real-space part, wh
 
 `gradient(q)` is the analytic derivative of the mass-weighted matrix with respect to the Cartesian angular wavevector. It differentiates the reciprocal dipole sum term by term. At $\Gamma$, `gradient(q)` omits the singular term and uses zero macroscopic field. For the **frequencies** in a directional limit, pass the approach direction in reciprocal coordinates to `frequencies(q, q_direction=...)`.
 
+## Branches along a path
+
+`band_structure` returns one `BandSegment` for each straight piece of a path. Every column of `frequencies` is one branch, also through crossings. [Chapter 2](theory/2-symmetry.md#following-a-branch) explains the method.
+
+```python
+from irrephon import band_structure
+
+for segment in band_structure(crystal, model, [[0, 0, 0], [0.5, 0.5, 0], [0.5, 0, 0]]):
+    for irrep, branch in zip(segment.irreps, segment.frequencies.T):
+        ...  # plot branch against segment.distances, one colour per irrep
+    print(segment.start, segment.end)   # compatibility relations
+```
+
+For a polar model the value at $\Gamma$ is the limit along the segment, so the longitudinal branch joins its own line. Force constants that lack the symmetry of the atomic positions raise an error. Average them first with `symmetrize_force_constants` from `irrephon.realspace`.
+
+## Rotational invariance
+
+`invariance_residual` measures how well force constants respect translations, rotations and the Huang conditions. `enforce_invariance` finds the smallest correction. [Chapter 1](theory/1-lattice-dynamics.md#turning-the-crystal) derives the rules.
+
+```python
+from irrephon import enforce_invariance, invariance_residual
+
+print(invariance_residual(crystal, pairs).largest)   # eV/Å², eV/Å, eV
+pairs = enforce_invariance(crystal, pairs)
+```
+
+* **When it matters.** Mainly for the bending modes of sheets and chains. In a bulk crystal the correction chiefly changes the acoustic slopes.
+* **Supercell.** The correction also changes frequencies that the supercell had measured directly. The change shrinks as the supercell grows. With our DFT forces for graphene on the smallest mesh that contains $K$, the lowest branch becomes quadratic, but its frequency at $K$ falls from $16.2$ to $14.2\ \mathrm{THz}$. Always compare both sets of frequencies. If such a shift is too large, use a larger supercell instead.
+* **Stress.** The Huang conditions assume a relaxed cell. Pass `stress_free=False` for a stretched sheet. Its bending branch really is linear. An isotropic pressure on a bulk crystal cancels in the conditions, so they do not detect it.
+* **Polar crystals.** Dipole forces decay too slowly for these sums. C. Lin, S. Poncé and N. Marzari, [npj Comput. Mater. **8**, 236 (2022)](https://doi.org/10.1038/s41524-022-00920-6), treat that case. It is not implemented here.
+
 ## Density of states
 
 The total has units of states per $\mathrm{THz}$ and primitive cell and integrates to $3n_a$. `projected[a]` is the share of atom $a$. The default uses linear tetrahedra. `sigma` selects Gaussian broadening in $\mathrm{THz}$. Unstable modes appear at negative frequency.
@@ -33,11 +64,29 @@ Without explicit `frequencies` the tetrahedron DOS is averaged over equal bins, 
 
 Diagonalization uses symmetry-distinct points. Every real-space force-constant block is compared with its image under each operation. Born charges and the dielectric tensor must be invariant under the same operations. Relative errors above `symmetry_rtol`, by default $10^{-4}$, are rejected. The error is summed over all blocks and divided by the summed size of the force constants. A term that passes can still change soft or long-wavelength acoustic modes strongly. Near an instability, tighten the limit, or set `symmetry=False` and compare. Site weights at the other points follow the atom permutation of each operation, including nonsymmorphic ones. Members of a degenerate multiplet share their average site weight. The tetrahedron sum uses the full grid.
 
+## Free energy, heat capacity and displacements
+
+`thermal_properties` adds up the harmonic modes on a mesh. [Chapter 1](theory/1-lattice-dynamics.md#vibrations-at-a-temperature) explains the formulas.
+
+```python
+from irrephon import thermal_properties
+
+thermal = thermal_properties(crystal, model, [20, 20, 20], [0, 100, 300])
+print(thermal.free_energy, thermal.entropy, thermal.heat_capacity)   # eV, eV/K, eV/K per primitive cell
+print(thermal.displacements[2, 0])                                   # Å², atom 0 at 300 K
+```
+
+The free energy and the energy include the zero-point part. `displacements` holds the tensors $\langle u_\alpha u_\beta\rangle$ in Cartesian axes. For an isotropic site the crystallographic factor is $B=8\pi^2\langle u_x^2\rangle$.
+
+* **Volume.** All values belong to the fixed cell of the force constants. Thermal expansion needs [strain derivatives](GRUNEISEN.md) and elastic constants.
+* **Mesh.** The three acoustic modes at $\Gamma$ have zero frequency and are left out. Their share vanishes as the mesh grows, slowest for the displacements, whose error at $T>0$ falls as the inverse of the mesh division in three dimensions. Compare two meshes. In a sheet or a chain the harmonic displacements at $T>0$ grow without limit as the mesh is refined.
+* **Soft and unstable modes.** Modes below `cutoff`, by default $0.01\ \mathrm{THz}$, are left out, with a warning if they are not the acoustic ones. An unstable mode raises an error, since a falling parabola has no harmonic free energy.
+
 ## Checks
 
 ```sh
-python -m unittest tests.test_polar tests.test_dos
+python -m unittest tests.test_polar tests.test_dos tests.test_thermal tests.test_bands
 python -m benchmarks.check_polar    # requires phono3py
 ```
 
-The tests compare gradients with finite differences for rocksalt and wurtzite, and compare the site-projected DOS of wurtzite with a sum over the full grid. A one-dimensional chain checks the tetrahedron DOS against its analytic form. These are synthetic models. For the NaCl calculations and their sensitivity to mesh size, see the [material comparisons](FU_COVERAGE.md).
+The tests compare gradients with finite differences for rocksalt and wurtzite, and compare the site-projected DOS of wurtzite with a sum over the full grid. A one-dimensional chain checks the tetrahedron DOS against its analytic form. The thermal properties are compared with closed forms for independent oscillators, with the classical limit, and with sums over the full grid of wurtzite. The connected branches are compared with sorted frequencies, and the compatibility relations with a published example. The invariance tests use springs at rest, bonds under tension and a sheet. These are synthetic models. For the NaCl calculations and their sensitivity to mesh size, see the [material comparisons](FU_COVERAGE.md).

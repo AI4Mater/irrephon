@@ -53,6 +53,8 @@ A supercell displacement array has shape `(cells, atoms, 3)`. Cells follow `cell
 
 **Anharmonic.** Coming from the terms of the energy beyond second order.
 
+**Avoided crossing.** Two branches with the same irrep approach and turn away instead of crossing. Also called anticrossing. See [chapter 2](theory/2-symmetry.md#following-a-branch).
+
 **Born effective charge.** Dipole moment created per unit displacement of an ion, as a tensor.
 
 **Born–Oppenheimer energy.** The electronic ground-state energy for fixed nuclear positions, including the repulsion between nuclei. Changing those positions traces out the energy surface on which the nuclei move.
@@ -65,7 +67,11 @@ A supercell displacement array has shape `(cells, atoms, 3)`. Cells follow `cell
 
 **Character.** Trace of a representation matrix. Characters count irreps without a choice of basis.
 
+**Compatibility relations.** Rules that tell into which irreps of a line an irrep of a special point splits.
+
 **Condition number.** Ratio of the largest to the smallest singular value of the design matrix. It limits how much relative errors can grow in the fit.
+
+**Debye model.** All branches are replaced by sound waves of constant speed, cut off at the frequency $f_D$ that gives $3n_a$ modes per cell. The Debye temperature is $hf_D/k_B$.
 
 **Degeneracy.** Number of modes that share one frequency. Symmetry forces it to be at least the dimension of the irrep.
 
@@ -81,6 +87,10 @@ A supercell displacement array has shape `(cells, atoms, 3)`. Cells follow `cell
 
 **Holdout.** A measurement that is left out of the fit and then predicted.
 
+**Huang conditions.** Relations between force constants that hold in a crystal without stress. For a free sheet they make the bending branch quadratic. See [chapter 1](theory/1-lattice-dynamics.md#turning-the-crystal).
+
+**Infrared active.** A mode at $\Gamma$ whose symmetry allows an electric dipole, so that it can absorb light.
+
 **Irreducible derivative.** One of the independent real numbers that remain in the dynamical tensors after all symmetries are used. For the chain in [chapter 0](theory/0-chain.md#symmetry-removes-most-of-the-unknowns) there are three.
 
 **Irrep.** Irreducible representation, a type of behaviour under the operations of a group. Its partners are the smallest set of patterns that transform among themselves. The triangle in [chapter 2](theory/2-symmetry.md#part-i-a-triangle) shows examples.
@@ -94,6 +104,8 @@ A supercell displacement array has shape `(cells, atoms, 3)`. Cells follow `cell
 **Lone measurement (LID).** A displacement that probes as few irreducible derivatives as possible.
 
 **LO–TO splitting.** Difference between longitudinal and transverse optical frequencies near $\Gamma$, caused by the electric field in polar crystals.
+
+**Mean-square displacement.** Thermal average $\langle u_\alpha u_\beta\rangle$ of the motion of an atom about its site.
 
 **Measurement.** One estimate of a directional derivative, often assembled from several force calculations. For example, a central difference uses two calculations for one pattern at one step size. A calculation at the equilibrium geometry can be shared between several measurements.
 
@@ -110,6 +122,10 @@ A supercell displacement array has shape `(cells, atoms, 3)`. Cells follow `cell
 **Orbit.** Wavevector tuples connected by symmetry. A star is the orbit of a single wavevector.
 
 **Partner.** One of the basis patterns of an irreducible representation. A two-dimensional irrep has two partners that symmetry operations can mix.
+
+**Raman active.** A mode at $\Gamma$ whose symmetry allows a change of the polarizability, so that it can scatter light. A **silent** mode is neither Raman nor infrared active.
+
+**Rotational invariance.** Turning a crystal as a whole costs no energy. This restricts the force constants beyond the space group.
 
 **RTA.** Relaxation-time approximation. Each mode population returns to equilibrium at its own rate, independently of the deviations of the other populations.
 

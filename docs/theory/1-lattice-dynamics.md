@@ -156,7 +156,7 @@ An infinite set of coupled equations has become one small matrix for each $q$. I
 
 **Branches.** Each $q$ has $3n_a$ solutions $j$, with frequency $\omega_j$ and eigenvector $e_j$. The eigenvector tells how the atoms move: atom $\kappa$ is displaced in proportion to $e_{j,\kappa}/\sqrt{m_\kappa}$. A plot of $\omega_j(q)$ along a path through the Brillouin zone is the **phonon dispersion**.
 
-**Acoustic and optical.** At $\Gamma$, three solutions are uniform translations along $x$, $y$ and $z$. The acoustic sum rule gives them zero frequency. In a stable bulk crystal their slopes near $\Gamma$ give the sound speeds in the chosen direction. A freely suspended sheet can also bend. Its out-of-plane acoustic branch can be quadratic near $\Gamma$ in the absence of tension. The other $3n_a-3$ branches at $\Gamma$ are optical.
+**Acoustic and optical.** At $\Gamma$, three solutions are uniform translations along $x$, $y$ and $z$. The acoustic sum rule gives them zero frequency. In a stable bulk crystal their slopes near $\Gamma$ give the sound speeds in the chosen direction. A freely suspended sheet can also bend. Its out-of-plane acoustic branch is quadratic near $\Gamma$ in the absence of tension, as [shown below](#turning-the-crystal). The other $3n_a-3$ branches at $\Gamma$ are optical.
 
 **Unstable modes.** If an eigenvalue $\omega^2$ is negative, the energy *falls* along that displacement and the structure is unstable. The code reports such a frequency as a negative number.
 
@@ -192,6 +192,119 @@ True
 
 The factor $15.633302$ converts $\sqrt{\mathrm{eV/(Å^2\,amu)}}$ to cyclic $\mathrm{THz}$. The frequencies come in pairs. This is no accident of the springs. [Chapter 2](2-symmetry.md#nonsymmorphic-groups) shows that symmetry forces it for any crystal with the diamond structure.
 
+### The slope is the speed of sound
+
+Near $\Gamma$ all atoms of a cell move almost together. The cell then acts like a small piece of a continuous solid, and an acoustic phonon is a sound wave. Its speed $v=\omega/|k|$ follows from the elastic constants $C$ and the mass density $\rho$. For waves along a cubic axis
+
+$$
+\rho v_L^2=C_{11},\qquad \rho v_T^2=C_{44},
+$$
+
+for motion along the axis and across it. The slopes of the phonon branches therefore give elastic constants without straining the cell:
+
+```python
+a, t = 3.57, 0.01
+speeds = model.frequencies(t * q)[:3] * a / t * 100  # THz Å = 100 m/s
+density = crystal.masses.sum() * 1.66054e-27 / (abs(np.linalg.det(crystal.lattice)) * 1e-30)
+print("speeds (km/s):", (speeds / 1000).round(2))
+print("elastic constants (GPa):", (density * speeds**2 / 1e9).round(0))
+```
+
+```text
+speeds (km/s): [14.31 14.31 21.06]
+elastic constants (GPa): [ 718.  718. 1556.]
+```
+
+The vector $q$ is still $X$, at the distance $1/a$ from $\Gamma$, so $|k|/2\pi=t/a$ and $v=fa/t$. These numbers belong to the two springs and not to real diamond. A wave gives the elastic constants with relaxed atoms, since the two atoms of the cell are free to shift against each other. [Chapter 4](4-interpolation-strain.md#strain) treats that shift. In crystals without inversion symmetry, some directions also need a correction for the electric field that a strain creates.
+
+This gives a useful test of force constants. If the slopes disagree with elastic constants from a separate calculation, the supercell may be too small or the forces too noisy.
+
+### Turning the crystal
+
+*This section can be skipped on first reading.*
+
+Shifting a crystal costs no energy, and this gave the acoustic sum rule. Turning it costs no energy either. If no force acts on the atoms, a small rotation must not create any. With the vector $r$ from atom $\kappa$ to atom $\kappa'$ in cell $R$, this requires for every atom
+
+$$
+\sum_{\kappa'R}\left(\Phi_{\alpha\beta}\,r_\gamma-\Phi_{\alpha\gamma}\,r_\beta\right)=0 .
+$$
+
+A crystal without stress also satisfies the **Huang conditions**
+
+$$
+\sum_{\kappa\kappa'R}\left(\Phi_{\alpha\beta}\,r_\gamma r_\delta-\Phi_{\gamma\delta}\,r_\alpha r_\beta\right)=0 .
+$$
+
+The space group contains only certain large rotations and says nothing about small ones, so symmetric force constants can still break these rules. In a sheet the damage is visible. When a wave bends a free sheet, each small piece merely turns, and only the curvature costs energy. The bending branch must therefore start as $\omega\propto q^2$. The example couples the heights of neighbouring atoms by crude springs, which resist a tilt, and then repairs the model:
+
+```python
+from irrephon import Crystal, enforce_invariance
+from irrephon.dynamical import Pair
+
+sheet = Crystal(np.array([[2.46, -1.23, 0], [0, 2.1304, 0], [0, 0, 20]]), ["C", "C"],
+                [[1/3, 2/3, 0.5], [2/3, 1/3, 0.5]], [12.011, 12.011])
+bonds = central_force_model(sheet, bond=2.84, stiffness=8.0)
+crude = list(bonds)
+for p in bonds:
+    if p.kappa != p.kappa_prime or np.any(p.cell):
+        height = np.diag([0, 0, 1.0])  # eV/Å²
+        crude += [Pair(p.kappa, p.kappa_prime, p.cell, -height), Pair(p.kappa, p.kappa, np.zeros(3), height)]
+repaired = enforce_invariance(sheet, crude)
+for name, pairs in {"crude": crude, "repaired": repaired}.items():
+    bending = [HarmonicModel(sheet, pairs).frequencies([t, 0, 0])[0] for t in (0.01, 0.02, 0.04)]
+    print(name, np.round(bending, 3))
+```
+
+```text
+crude [0.543 1.085 2.165]
+repaired [0.006 0.024 0.094]
+```
+
+Doubling $q$ doubles the crude frequency and quadruples the repaired one. `enforce_invariance` makes the smallest change to the force constants that satisfies all the rules. The [guide](../HARMONIC.md#rotational-invariance) explains when to use it.
+
+### Vibrations at a temperature
+
+Each mode is an independent oscillator with the energies $(n+\tfrac12)\hbar\omega$. At the temperature $T$ it holds on average
+
+$$
+\bar n=\frac{1}{e^{\hbar\omega/k_BT}-1}
+$$
+
+quanta, which are the phonons. Everything else at fixed volume follows by adding up modes. The free energy per cell is
+
+$$
+F=\frac1{N_q}\sum_{qj}\left[\frac{\hbar\omega_{qj}}2+k_BT\ln\left(1-e^{-\hbar\omega_{qj}/k_BT}\right)\right],
+$$
+
+and its derivatives give the entropy $S=-\partial F/\partial T$ and the heat capacity $C_V=T\,\partial S/\partial T$. The atoms move about their sites with the mean-square displacement
+
+$$
+\langle u_{\kappa\alpha}u_{\kappa\beta}\rangle=\frac1{N_q}\sum_{qj}\frac{\hbar\,(2\bar n_{qj}+1)}{2m_\kappa\omega_{qj}}\,\mathrm{Re}\left(e_{\kappa\alpha,qj}\,e_{\kappa\beta,qj}^*\right).
+$$
+
+The factor $1/\omega$ means that soft modes contribute most. Diffraction experiments measure these tensors, because moving atoms weaken the Bragg peaks.
+
+```python
+from irrephon import thermal_properties
+
+thermal = thermal_properties(crystal, model, [16, 16, 16], [0, 300, 3000])
+print("heat capacity (k_B per cell):", (thermal.heat_capacity / 8.617333e-5).round(2))
+print("rms displacement along x (Å):", np.sqrt(thermal.displacements[:, 0, 0, 0]).round(3))
+```
+
+```text
+heat capacity (k_B per cell): [0.   1.52 5.89]
+rms displacement along x (Å): [0.04  0.042 0.095]
+```
+
+At high temperature each mode holds $k_BT$, and the heat capacity approaches $3n_ak_B=6k_B$ per cell. This model is far below that limit at room temperature, because most of its quanta are larger than $k_BT$. The atoms move even at $T=0$. This is the **zero-point motion** of quantum mechanics, and here heating to $300\ \mathrm{K}$ adds only little to it.
+
+![Density of states and heat capacity of the diamond spring model compared with a Debye model](../_static/thermal.svg)
+
+*Left: density of states of the spring model and of the Debye model with the same sound speeds. Right: their heat capacities.*
+
+The **Debye model** replaces all branches by sound waves with constant speed, up to a frequency $f_D$ at which the number of modes is right. The two densities of states agree at low frequency, so the model gets the heat capacity right at low temperature, where only sound waves are excited. In three dimensions it grows as $T^3$. At high temperature every model with the same number of modes agrees. In between, the real density of states matters.
+
 ### Comparing eigenvectors with phonopy
 
 Phonopy attaches the phase to the atomic position $R+x_\kappa$. Frequencies are identical, but matrices and eigenvectors differ by phases on each atom,
@@ -212,6 +325,7 @@ The theory assumes that the electrons follow the nuclei without delay and that d
 * Force constants are derivatives of the energy. Permutation, translation and the acoustic sum rule restrict them in every crystal.
 * A supercell $S$ holds the $|\det S|$ wavevectors with $S^Tq$ integral.
 * For each $q$, a matrix of size $3n_a$ has the squared frequencies as eigenvalues.
+* Acoustic slopes are sound speeds. Sums over all modes give the free energy, the heat capacity and the size of the atomic motion.
 
 ## Exercises
 
@@ -230,4 +344,4 @@ The theory assumes that the electrons follow the nuclei without delay and that d
 
 </details>
 
-**Further reading.** G. Eckold, *Phonons*, International Tables for Crystallography Vol. D, chapter 2.1 (2013), [doi:10.1107/97809553602060000911](https://doi.org/10.1107/97809553602060000911). Section 2.1.2 derives the same equations at a slower pace and continues to heat capacity and thermal expansion.
+**Further reading.** G. Eckold, *Phonons*, International Tables for Crystallography Vol. D, chapter 2.1 (2013), [doi:10.1107/97809553602060000911](https://doi.org/10.1107/97809553602060000911). Section 2.1.2 derives the same equations at a slower pace and continues to heat capacity and thermal expansion. Section 2.1.3 treats the symmetry of chapter 2, with a worked example in the space group $P4mm$. Mind one sign: its equation (2.1.2.76) defines the Grüneisen parameter without the minus sign of [chapter 4](4-interpolation-strain.md#gruneisen-parameters), although the positive values it quotes need one. The program UNISOFT by G. Eckold, M. Stein-Arsic and H. J. Weber, [J. Appl. Cryst. **20**, 134 (1987)](https://doi.org/10.1107/S0021889887086977), applied this symmetry analysis to lattice-dynamical models and neutron experiments.

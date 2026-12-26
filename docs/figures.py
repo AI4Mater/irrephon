@@ -7,6 +7,10 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.patches import Circle, FancyArrowPatch, Polygon, Rectangle
 
+from irrephon import Crystal, HarmonicModel, density_of_states, thermal_properties
+from irrephon.dynamical import central_force_model
+from irrephon.structure import diamond
+
 OUT = Path(__file__).parent / "_static"
 BLUE, ORANGE, AQUA = "#257de0", "#f47230", "#00b894"
 INK, GREY, PALE = "#191919", "#666666", "#dcdcdc"
@@ -592,9 +596,80 @@ def lbte_figure():
     save(fig, "lbte")
 
 
+def crossing_figure():
+    """LO and TO branches of a rocksalt spring model on the line Γ-X and on a tilted path."""
+    a = 5.66
+    crystal = Crystal(a / 2 * np.array([[0, 1, 1], [1, 0, 1], [1, 1, 0]]), ["Na", "Cl"],
+                      [[0, 0, 0], [0.5, 0.5, 0.5]], [22.99, 35.45])
+    springs = central_force_model(crystal, 2.83, 0.7) + central_force_model(crystal, 4.01, 0.9)
+    model = HarmonicModel(crystal, springs)
+    t = np.linspace(0.004, 0.5, 125)
+    figure, axes = plt.subplots(1, 2, figsize=(9.4, 3.7), sharey=True)
+    # Reduced (1, 1, 0) is the cubic axis z. The tilted path stays in the mirror plane x = -y.
+    normal = np.array([1, 1, 0]) / np.sqrt(2)
+    for axis, direction in zip(axes, ([1, 1, 0], [1.2, 0.8, 0]), strict=True):
+        along, wave = [], np.linalg.inv(crystal.lattice).T @ direction
+        assert abs(wave @ normal) < 1e-12 or np.allclose(direction, [1, 1, 0])
+        for x in t:
+            values, vectors = np.linalg.eigh(model.dynamical(x * np.array(direction)))
+            odd = np.sum(abs(np.einsum("a,kaj->kj", normal, vectors.reshape(2, 3, 6))) ** 2, axis=0)
+            axial = np.sum(abs(vectors.reshape(2, 3, 6)[:, 2]) ** 2, axis=0)
+            along.append((15.633302 * np.sqrt(abs(values[3:])), odd[3:], axial[3:]))
+        f, odd, axial = (np.array(x) for x in zip(*along, strict=True))
+        if direction == [1, 1, 0]:
+            longitudinal = axial > 0.5
+            axis.plot(t, f[longitudinal], color=BLUE)
+            axis.plot(t, f[~longitudinal].reshape(len(t), 2)[:, 0], color=ORANGE)
+            axis.text(0.40, 10.75, "longitudinal", color=BLUE, ha="right")
+            axis.text(0.36, 8.55, "transverse ($\\times 2$)", color=ORANGE)
+            axis.set_title(r"on the symmetry line $\Gamma$–$X$: they cross", fontsize=11)
+        else:
+            axis.plot(t, f[odd < 0.5].reshape(len(t), 2), color=BLUE)
+            axis.plot(t, f[odd > 0.5], color=ORANGE, ls="--")
+            axis.text(0.39, 10.75, "even", color=BLUE, ha="right")
+            axis.text(0.43, 9.95, "even", color=BLUE)
+            axis.text(0.43, 8.7, "odd", color=ORANGE)
+            axis.set_title("on a tilted path: the even pair repels", fontsize=11)
+        axis.set(xlabel="position along the path", xlim=(0, 0.5), ylim=(7, 11.4), xticks=[0, 0.25, 0.5])
+    axes[0].set_ylabel("frequency (THz)")
+    save(figure, "crossing")
+
+
+def thermal_figure():
+    """Density of states and heat capacity of the diamond spring model with its own Debye model."""
+    crystal = diamond(3.57)
+    model = HarmonicModel(crystal, central_force_model(crystal, 2.53, 8.0))
+    dos = density_of_states(crystal, model, [32, 32, 32], points=300)
+    # Average v^-3 over directions, with v = f/|k| in THz Å.
+    random = np.random.default_rng(1).normal(size=(2000, 3))
+    unit = random / np.linalg.norm(random, axis=1)[:, None]
+    slopes = np.array([model.frequencies(crystal.lattice.T @ (1e-3 * u))[:3] / 1e-3 for u in unit])
+    volume = abs(np.linalg.det(crystal.lattice))
+    top = (3 * 2 / (4 * np.pi * volume * np.mean(slopes**-3.0))) ** (1 / 3)
+    temperature = np.linspace(120, 3000, 100)
+    exact = thermal_properties(crystal, model, [24, 24, 24], temperature).heat_capacity / 8.617333262e-5
+    x = np.linspace(1e-6, 1, 1500) * 4.135667696e-3 * top / 8.617333262e-5 / temperature[:, None]
+    debye = 18 * np.mean(np.linspace(1e-6, 1, 1500) ** 2 * (x / (2 * np.sinh(x / 2))) ** 2, axis=1)
+    figure, (left, right) = plt.subplots(1, 2, figsize=(9.4, 3.6))
+    left.fill_between(dos.frequencies, dos.total, color=BLUE, alpha=0.25, lw=0)
+    left.plot(dos.frequencies, dos.total, color=BLUE)
+    f = np.linspace(0, top, 100)
+    left.plot([*f, top], [*(18 * f**2 / top**3), 0], color=ORANGE, ls="--")
+    left.set(xlabel="frequency (THz)", ylabel="states per THz and cell", xlim=(0, 58), ylim=(0, None))
+    left.text(13, 0.33, "spring model", color=BLUE, ha="center")
+    left.text(top + 0.8, 0.2, "Debye", color=ORANGE)
+    right.axhline(6, color=GREY, lw=1, ls=":")
+    right.plot(temperature, exact, color=BLUE)
+    right.plot(temperature, debye, color=ORANGE, ls="--")
+    right.text(150, 6.08, "$3n_a=6$", color=GREY)
+    right.set(xlabel="temperature (K)", ylabel="heat capacity ($k_B$ per cell)", xlim=(0, 3000), ylim=(0, 6.6))
+    save(figure, "thermal")
+    return top
+
+
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
-    for draw in (chain_figure, waves_figure, triangle_figure, star_figure, error_figure, tail_figure,
+    for draw in (crossing_figure, thermal_figure, chain_figure, waves_figure, triangle_figure, star_figure, error_figure, tail_figure,
                  folding_figure, loto_figure, scattering_figure, workflow_figure,
                  schur_figure, nonsymmorphic_figure, hierarchy_figure, wignerseitz_figure,
                  relaxation_figure, selfenergy_figure, lbte_figure):

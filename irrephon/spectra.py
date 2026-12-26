@@ -23,7 +23,7 @@ from .dynamical import (
     force_constant_matrix,
     little_group_matrices,
 )
-from .mechanical import mechanical_matrix
+from .mechanical import cartesian_rotation, mechanical_matrix
 from .reduce import assign_time_reversal, independent_quadratic_basis, reduce_representation
 from .symmetry import clean_wavevector, is_gamma, space_group_operations, unit_direction, wavevector_operations
 from .structure import Crystal
@@ -201,6 +201,11 @@ def symmetry_report(crystal: Crystal, q: np.ndarray, symprec: float = 1e-5) -> d
     parameters of the harmonic force constants at q. Other members of the star
     of q follow by symmetry and add none.
 
+    At Γ, `optical_modes` lists (label, count, infrared, raman) for the irreps
+    that hold optical modes. `count` is the number of optical frequencies. The
+    flags tell whether symmetry allows first-order absorption and scattering.
+    They say nothing about intensity. The entry is None at other wavevectors.
+
     Parameters
     ----------
     crystal
@@ -213,7 +218,7 @@ def symmetry_report(crystal: Crystal, q: np.ndarray, symprec: float = 1e-5) -> d
     Returns
     -------
     dict
-        Irreps, derivative count and derivative basis.
+        Irreps, derivative count, derivative basis and optical activity.
 
     Notes
     -----
@@ -235,7 +240,7 @@ def symmetry_report(crystal: Crystal, q: np.ndarray, symprec: float = 1e-5) -> d
     6
     """
     q = clean_wavevector(q)
-    _ops, matrices = little_group_matrices(crystal, q, symprec=symprec)
+    operations, matrices = little_group_matrices(crystal, q, symprec=symprec)
     blocks = assign_time_reversal(
         reduce_representation(matrices), matrices, q, crystal=crystal, symprec=symprec
     )
@@ -256,9 +261,26 @@ def symmetry_report(crystal: Crystal, q: np.ndarray, symprec: float = 1e-5) -> d
         "irreps": [(b.label, b.dimension, b.multiplicity) for b in blocks],
         "n_irreducible_derivatives": len(hermitian_basis),
         "derivative_basis": hermitian_basis,
+        "optical_modes": _optical_modes(crystal, operations, blocks) if is_gamma(q) else None,
         "minimum_supercell": cell,
         "supercell_multiplicity": multiplicity,
     }
+
+
+def _optical_modes(crystal: Crystal, operations: list, blocks) -> list[tuple[str, int, bool, bool]]:
+    """Optical copies of each irrep at Γ and whether they move like a vector or a symmetric tensor."""
+    rotations = np.array([cartesian_rotation(crystal, op) for op in operations])
+    vector = np.trace(rotations, axis1=1, axis2=2)
+    tensor = (vector**2 + np.trace(rotations @ rotations, axis1=1, axis2=2)) / 2
+    modes = []
+    for block in blocks:
+        # The character is that of a representation without phases, since q = 0.
+        in_vector, in_tensor = (int(round(np.mean(block.character.conj() * c).real)) for c in (vector, tensor))
+        # The acoustic modes are the vector itself.
+        count = block.multiplicity - in_vector
+        if count:
+            modes.append((block.label, count, in_vector > 0, in_tensor > 0))
+    return modes
 
 
 def _mass_weight(crystal: Crystal, phi: np.ndarray) -> np.ndarray:

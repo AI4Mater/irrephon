@@ -6,6 +6,7 @@ Use this index to look up a function by its source module. If you know the calcu
 .. autosummary::
    :toctree: generated
 
+   irrephon.bands
    irrephon.cubic
    irrephon.cubic_design
    irrephon.cubic_interpolate
@@ -18,6 +19,7 @@ Use this index to look up a function by its source module. If you know the calcu
    irrephon.harmonic
    irrephon.higher_strain
    irrephon.interpolate
+   irrephon.invariance
    irrephon.irreducible
    irrephon.joint
    irrephon.joint_io
@@ -36,5 +38,6 @@ Use this index to look up a function by its source module. If you know the calcu
    irrephon.structure
    irrephon.supercell
    irrephon.symmetry
+   irrephon.thermal
    irrephon.transport
 ```
