@@ -1,5 +1,13 @@
 # Order-N interpolation and compact real-space packing
 
+A fit gives the energy derivatives at the wavevectors of a mesh. This guide shows how to evaluate them at any other wavevector, for any order $N$.
+
+**Before you start.** Read [From the mesh to real space](theory/4-interpolation-strain.md#from-the-mesh-to-real-space). It explains why a spring is assigned to the closest copy of an atom and what an anchor is. For cubic terms only, the [cubic guide](GRUNEISEN.md) is simpler.
+
+**In short.** Create `OrderInterpolator(model, coefficients)` and call `tensor(points)` with $N$ wavevectors that add up to a vector of integers. If you need only a few displacement patterns, use `contract`, which avoids building the whole tensor. The interpolation is exact on the mesh. Between mesh points its error depends on the range of the forces, so compare two meshes.
+
+## Usage
+
 Use fitted real coefficients with the same `OrderMesh` that defined their basis. Each of the N legs has one incoming reduced wavevector. The sum must be integral. Cartesian indices run over x, y, z within each atom. Values are energy derivatives per primitive cell in eV/Åⁿ with the positive Fourier sign on displacements. Supply masses, normal-coordinate factors and energy factorials separately.
 
 ```python

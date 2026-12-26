@@ -1,5 +1,13 @@
 # Phonon linewidths and fixed-cell frequency shifts
 
+This guide shows how to compute how fast phonons decay and how much their frequencies shift through interactions.
+
+**Before you start.** You need a harmonic model and a cubic fit, and a quartic fit for complete shifts. [Interactions and transport](theory/5-interactions-transport.md) explains the processes and the formulas.
+
+**In short.** `SelfEnergy.linewidth(q, temperature)` returns the half width at half maximum $\Gamma$ in THz for every branch at $q$. The lifetime is $1/(4\pi\Gamma)$ in ps. Repeat the calculation on a finer integration mesh before you trust a number. When you compare with another code or with an experiment, check first whether it reports half or full widths.
+
+## What it computes
+
 `SelfEnergy` implements the on-shell calculations in Fu's thesis §§5.2–5.3. The package uses cyclic THz throughout this interface. The Planck constant $h$ is in eV/THz. Temperature is in K.
 
 ## Example

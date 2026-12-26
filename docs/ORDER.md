@@ -1,5 +1,17 @@
 # General-order energy derivatives
 
+This guide is about steps 2 to 4 of a calculation: count the unknown derivatives, choose displaced supercells, and turn forces into derivatives. It applies to phonons ($N=2$), cubic terms ($N=3$) and higher orders.
+
+**Before you start.** Read [Measurement](theory/3-measurement.md) for the ideas behind designs, amplitudes and error tails. The [tutorial](tutorial.md) shows the same steps on a small model.
+
+**In short.** Three calls are enough for most purposes:
+
+1. `model = OrderMesh(crystal, mesh, N)` finds the independent derivatives. `model.count` is their number.
+2. `plan = design_order(model, "HS-BID")` chooses the displacements. HS-BID is the recommended design for density functional calculations.
+3. With VASP, `write_order_inputs` writes the structures and `fit_order_manifest` reads the results. See the [VASP workflow](#static-vasp-workflow). With a force function in Python, call `plan.measure`.
+
+After a fit, look at four numbers: `relative_residual`, `condition`, `noise_gain` and the error of the holdout. [Diagnosing a fit](#diagnosing-an-accepted-fit) explains how to read them. The rest of this page is reference material on conventions, options and limits.
+
 Run the independent count and nonlinear force examples from the project root.
 
 ```sh

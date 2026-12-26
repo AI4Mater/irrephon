@@ -1,5 +1,13 @@
 # Named irreducible derivatives
 
+The coefficients of a fit are listed in a basis chosen by the program. This guide shows how to convert them to named quantities, such as the derivative of three $E_{2g}$ modes at Γ, so that they can be compared with a published table.
+
+**Before you start.** Read [Choice of coordinates](theory/2-symmetry.md#choice-of-coordinates). The [reading companion](reading-fu.md) explains Fu's notation.
+
+**In short.** You supply the displacement pattern of every partner, or let `little_group_partners` choose them. Magnitudes can then be compared. Signs agree only if both sides use the same signs for the partners.
+
+## Usage
+
 `SymmetryCoordinates` expresses a tensor of any order in symmetry coordinates that you name, as in Fu's Tables I and III. The mesh classes store the same tensor in arbitrary orthonormal coordinates.
 
 ```python

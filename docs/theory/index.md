@@ -1,22 +1,45 @@
 # Theory
 
-These chapters build the method from basic definitions. They assume linear algebra, basic quantum mechanics and an introduction to solid-state physics. For group theory, the idea of a symmetry operation is enough.
+By the end you should be able to turn a table of forces into a phonon dispersion, explain which data determine it, and design a calculation that could reveal an error.
+
+## What you already know
+
+Start from a spring. A small change in length produces a restoring force. For many atoms the stiffness becomes a matrix, and a vibration is a pattern that repeats in time at a single frequency. Several courses introduce this same calculation under different names.
+
+| If you have studied | Start from this familiar object | What changes in a crystal |
+|---|---|---|
+| Mechanics | The stiffness and mass matrices of a structure | A wave fixes how neighbouring cells move relative to one another. We solve one small vibration problem per wavevector. |
+| Chemistry | The Hessian, the matrix of second derivatives of molecular energy | A molecule has finitely many normal modes. In a crystal each mode extends into a branch as the wavevector varies. |
+| Physics | Coupled oscillators and plane waves | Several atoms can move differently inside each repeating cell. |
+| Materials science | Elasticity and stress under a change of shape | We resolve the relative motion of atoms inside the cell as well as the change of the lattice. |
+
+For chapters 0–4 you need derivatives, matrix multiplication, eigenvectors and complex exponentials. Chapter 5 uses the quantum harmonic oscillator. You can work through the force calculations before studying quantization.
+
+The chapters contain twenty-four interactive figures, which work in the built manual. Move the sliders before you read the explanation, and try to predict what will happen.
+
+![The steps of a calculation](../_static/workflow.svg)
+
+*The steps of a calculation and the chapters that explain them. The electronic-structure code does only the orange step.*
 
 | Chapter | Question it answers |
 |---|---|
+| [0. Warm-up: a chain](0-chain.md) | How does the whole method work in one dimension, by hand? |
 | [1. Lattice dynamics](1-lattice-dynamics.md) | What are force constants, dynamical matrices and phonons? |
 | [2. Symmetry](2-symmetry.md) | Which force constants are independent? |
 | [3. Measurement](3-measurement.md) | How do displaced supercells determine them? |
 | [4. Interpolation and strain](4-interpolation-strain.md) | How do we reach any wavevector, polar crystals and strained cells? |
 | [5. Interactions and transport](5-interactions-transport.md) | How do anharmonic terms give linewidths, shifts and conductivity? |
 
-The Python examples of a chapter run in order as printed. The test suite executes them and compares the output. Symbols, code names and units are collected in the [glossary](../glossary.md).
+**How to read them.** Everyone should start with chapter 0. If you know phonons well, continue with chapter 2. If you only want harmonic phonons, chapters 1 and 3 and the first half of chapter 4 are enough. If you want to read the original literature, continue with the [companion to Fu's paper and thesis](../reading-fu.md).
 
-The method is that of Fu, Kornbluth, Cheng and Marianetti, [Phys. Rev. B **100**, 014303 (2019)](https://doi.org/10.1103/PhysRevB.100.014303), called PRB below, and of Fu's Columbia dissertation. The package extends it to [nonsymmorphic groups](2-symmetry.md#nonsymmorphic-groups).
+The Python examples of a chapter run in order as printed. Type them in and change the numbers. The test suite executes them and compares the output. Symbols, code names and units are collected in the [glossary](../glossary.md).
+
+The method is that of Fu, Kornbluth, Cheng and Marianetti, [Phys. Rev. B **100**, 014303 (2019)](https://doi.org/10.1103/PhysRevB.100.014303), called PRB in this manual, and of Fu's Columbia dissertation. The package extends it to [nonsymmorphic groups](2-symmetry.md#nonsymmorphic-groups).
 
 ```{toctree}
 :hidden:
 
+0-chain
 1-lattice-dynamics
 2-symmetry
 3-measurement

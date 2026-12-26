@@ -4,12 +4,17 @@ import contextlib
 import doctest
 import importlib
 import io
+import json
 import re
+import shutil
+import subprocess
 import unittest
 import warnings
 from pathlib import Path
 
 import numpy as np
+
+from irrephon import Crystal, OrderMesh, design_order
 
 DOCS = Path(__file__).resolve().parents[1] / "docs"
 NUMBER = re.compile(r"[-+]?\d+\.?\d*(?:[eE][-+]?\d+)?")
@@ -17,7 +22,7 @@ NUMBER = re.compile(r"[-+]?\d+\.?\d*(?:[eE][-+]?\d+)?")
 
 def blocks(text):
     """Python blocks, each with the text block that follows it or None."""
-    found = re.finditer(r"^```python\n(.*?)^```\n(?:\n```text\n(.*?)^```$)?", text, re.S | re.M)
+    found = re.finditer(r"^```python\n(.*?)^```\n(?:\n```text\n(.*?)^```$)?", text, re.DOTALL | re.MULTILINE)
     return [(m[1], m[2]) for m in found]
 
 
@@ -41,14 +46,14 @@ def run(path):
     for code, expected in blocks(path.read_text()):
         out = io.StringIO()
         with contextlib.redirect_stdout(out), np.printoptions(linewidth=100):
-            exec(compile(code, str(path), "exec"), space)
+            exec(compile(code, str(path), "exec"), space)  # noqa: S102 - run repository examples as tests
         yield code, out.getvalue(), expected
 
 
 class ManualTests(unittest.TestCase):
     def check(self, name):
         text = (DOCS / name).read_text()
-        fences = re.findall(r"^```(.*)$", text, re.M)
+        fences = re.findall(r"^```(.*)$", text, re.MULTILINE)
         self.assertEqual(set(fences[1::2]), {""})
         self.assertLessEqual(set(fences[::2]), {"python", "text", "bash"})
         found = blocks(text)
@@ -78,8 +83,223 @@ class ManualTests(unittest.TestCase):
             attempted += result.attempted
         self.assertGreater(attempted, 0)
 
+    def test_every_interactive_figure_exists(self):
+        script = (DOCS / "_static/labs.js").read_text()
+        drawn = set(re.findall(r"^  labs\.(\w+) = ", script, re.MULTILINE))
+        asked = {name for p in DOCS.rglob("*.md") for name in re.findall(r'data-lab="(\w+)"', p.read_text())}
+        self.assertEqual(drawn, asked)
 
-for page in ["../README.md", "tutorial.md", *sorted(f"theory/{p.name}" for p in (DOCS / "theory").glob("[1-9]*.md"))]:
+    @unittest.skipUnless(shutil.which("node"), "needs Node.js")
+    def test_wave_symmetry_and_response(self):
+        script = """
+            const p = require(process.argv[1]);
+            console.log(JSON.stringify({
+              edge: p.decays(0, {heavy: 69}).length,
+              sums: [0,1,2,3,4,5].map(k => p.phases([1,2,k], 6)),
+              stars: [[2,1],[3,3],[6,0],[6,6],[0,0]].map(([h,k]) => {
+                const s = p.star(h,k); return [s.arms.length, s.same.filter(Boolean).length];
+              }),
+              cells: Object.keys(p.cells).map(name => [false,true].map(pair => p.repeating(name,pair))),
+              strain: [-1e-5,0,1e-5].map(s => p.strained(s,-30)),
+              heat: [0.25,-0.25,0.5].map(q => p.heat(q,0,300,2)),
+            }));"""
+        path = str(DOCS / "_static/labs.js")
+        data = json.loads(subprocess.check_output(["node", "-e", script, path], text=True, timeout=30))
+        self.assertEqual(data["edge"], 1)
+        np.testing.assert_allclose(np.sum(data["sums"], axis=1), [[0, 0]] * 3 + [[6, 0]] + [[0, 0]] * 2, atol=1e-12)
+        self.assertEqual(data["stars"], [[8, 1], [4, 2], [2, 4], [1, 8], [1, 8]])
+        expected = [(False, False), (True, False), (True, True)]
+        for cases, count, fits in zip(data["cells"], [1, 2, 4], expected, strict=True):
+            self.assertEqual(tuple(all(c["allowed"]) for c in cases), fits)
+            self.assertTrue(all(c["count"] == count for c in cases))
+        minus, ref, plus = data["strain"]
+        self.assertAlmostEqual(ref["gamma"], 6)
+        self.assertAlmostEqual((minus["frequency"] - plus["frequency"]) / (2e-5 * ref["frequency"]), 6)
+        forward, backward, edge = data["heat"]
+        # Differentiate the analytic acoustic eigenvalue at q = 1/4.
+        a, b = 5 / 23, 5 / 35.5
+        gap = np.hypot(a, b)
+        velocity = 0.4 * 15.633302 * np.pi * a * b / (gap * np.sqrt(a + b - gap))
+        self.assertAlmostEqual(forward["speed"], velocity)
+        self.assertAlmostEqual(backward["speed"], -velocity)
+        self.assertAlmostEqual(forward["weight"], backward["weight"])
+        self.assertAlmostEqual(edge["weight"], 0)
+        x = 4.135667696e-3 * forward["frequency"] / (8.617333262e-5 * 300)
+        self.assertAlmostEqual(forward["capacity"], x**2 * np.exp(x) / np.expm1(x)**2)
+        self.assertAlmostEqual(forward["weight"], 2 * velocity**2 * forward["capacity"], places=6)
+
+    @unittest.skipUnless(shutil.which("node"), "needs Node.js")
+    def test_interactive_figures_use_correct_physics(self):
+        code = """
+            const p = require(process.argv[1]), f = (q, o) => p.chain(q, o).map((m) => m.frequency);
+            const long = [5, -0.9, 0.55, 0.25];
+            console.log(JSON.stringify({
+              chain: [0, 0.13, 0.25, 0.5].map((q) => f(q)),
+              folded: p.fold(long, 7).slice(0, 4), mesh: [f(1 / 3, {springs: long}), f(1 / 3, {springs: p.fold(long, 3)})],
+              amplitudes: p.amplitudes([1, 0.3, -0.2, -0.6]), longitudinal: p.longitudinal(1.1, 2.5),
+              gamma: p.decays(0).map((d) => [d.q, d.strength]), away: p.decays(0.2).map((d) => d.strength),
+              heavy: p.decays(0, {heavy: 23 * 3.05}).length, stiffness: [p.stiffness(1e-4), p.morseStiffness],
+              turn: p.expand(p.operate({turn: 120}, p.PATTERNS["partner 1"])),
+            }));"""
+        path = str(DOCS / "_static/labs.js")
+        output = subprocess.run(["node", "-e", code, path], capture_output=True, text=True, check=True, timeout=60).stdout
+        found = json.loads(output)
+        masses = np.array([23, 35.5])
+        for q, frequencies in zip((0, 0.13, 0.25, 0.5), found["chain"], strict=True):
+            off = -5 * (1 + np.exp(-2j * np.pi * q))
+            matrix = np.array([[10, off], [np.conj(off), 10]]) / np.sqrt(np.outer(masses, masses))
+            expected = 15.633302 * np.sqrt(abs(np.linalg.eigvalsh(matrix)))
+            np.testing.assert_allclose(frequencies, expected, atol=1e-5)
+        # A large supercell returns the springs, a small one is still exact on its mesh.
+        np.testing.assert_allclose(found["folded"], [5, -0.9, 0.55, 0.25])
+        np.testing.assert_allclose(*found["mesh"])
+        np.testing.assert_allclose(found["amplitudes"], [1.1 / 8**0.5, 0.6, 0.45])
+        self.assertAlmostEqual(found["longitudinal"], 6.777, places=3)
+        # At the zone centre energy allows the decay and symmetry forbids it.
+        np.testing.assert_allclose(found["gamma"], [[-0.34687, 0], [0.34687, 0]], atol=1e-6)
+        self.assertGreater(min(found["away"]), 0.01)
+        self.assertEqual(found["heavy"], 0)
+        self.assertAlmostEqual(*found["stiffness"], places=5)
+        np.testing.assert_allclose(list(found["turn"].values()), [0, 0, -0.5, 0.75**0.5, 0, 0], atol=1e-12)
+
+    @unittest.skipUnless(shutil.which("node"), "needs Node.js")
+    def test_anchor_translation_and_lifetime(self):
+        code = """
+            const p = require(process.argv[1]);
+            console.log(JSON.stringify({
+              gamma: p.anchorWeights([0.3, -0.3, 0]),
+              equal: p.anchorWeights([0, 0, 0]),
+              still: p.acoustic(0.2, 0),
+              apart: p.acoustic(0, 0.1),
+              life: p.widths(0.05),
+            }));"""
+        data = json.loads(subprocess.check_output(
+            ["node", "-e", code, str(DOCS / "_static/labs.js")], text=True, timeout=30
+        ))
+        np.testing.assert_allclose(data["gamma"], [0.5, 0.5, 0], atol=1e-12)
+        np.testing.assert_allclose(data["equal"], [1 / 3, 1 / 3, 1 / 3], atol=1e-12)
+        self.assertEqual(data["still"], {"left": 0, "right": 0, "net": 0, "common": 0.2, "relative": 0})
+        self.assertEqual(data["apart"]["left"], -data["apart"]["right"])
+        self.assertEqual(data["apart"]["net"], 0)
+        life = data["life"]
+        self.assertAlmostEqual(life["fwhm"], 0.1)
+        self.assertAlmostEqual(life["angular"], 2 * np.pi * 0.05)
+        self.assertAlmostEqual(life["rate"], 4 * np.pi * 0.05)
+        self.assertAlmostEqual(life["lifetime"], 1 / life["rate"])
+
+    @unittest.skipUnless(shutil.which("node"), "needs Node.js")
+    def test_new_interactive_labs_physics(self):
+        from irrephon import Crystal, symmetry_report
+
+        code = """
+            const p = require(process.argv[1]);
+            console.log(JSON.stringify({
+              schur: ["Gamma", "L", "X"].map((k) => {
+                const r = p.schur(k);
+                return { idCount: r.idCount, sym: r.sym, cart: r.cart, shares: r.modes.map((m) => m.naShare) };
+              }),
+              schurXZero: p.schur("X", { a11: 5.5, a22: 4.5, a12: 0 }).modes.slice(0, 2).map((m) => m.naShare),
+              glideExact: p.nonsymmorphic(0.5, { deltaK: 0 }),
+              glideBroken: p.nonsymmorphic(0.5, { deltaK: 1.5 }),
+              glideGamma: p.nonsymmorphic(0.0, { deltaK: 1.5 }),
+              hierOver: p.hierarchy("zro2", 2.5, true),
+              hierAlone: p.hierarchy("zro2", 2.5, false),
+              wsSqEdge: p.wignerseitz("square", 2, 0),
+              wsSqCorner: p.wignerseitz("square", 2, 2),
+              wsHexCorner: p.wignerseitz("hexagonal", 1, 1),
+              relaxZero: p.relaxation(2.0, 4.0, 0.0),
+              relaxEq: p.relaxation(2.0, 4.0, p.relaxation(2.0, 4.0, 0.0).zEq),
+              seLow: p.selfenergy(300, 0, false),
+              seHigh: p.selfenergy(300, 100, false),
+              seTad: p.selfenergy(300, 0, true),
+              lbteZero: p.lbte(0, 1.0, 0.5),
+              lbteHydro: p.lbte(10.0, 0.5, 0.5),
+              lbteEqualV: p.lbte(10.0, 0.5, 1.0),
+            }));"""
+        path = str(DOCS / "_static/labs.js")
+        data = json.loads(subprocess.check_output(["node", "-e", code, path], text=True, timeout=30))
+
+        # 1. Schur counts match irrephon.symmetry_report on rocksalt, and L locks Na/Cl shares to {0, 1}.
+        nacl = Crystal(2.83 * np.array([[0, 1, 1], [1, 0, 1], [1, 1, 0]]),
+                       ["Na", "Cl"], [[0, 0, 0], [0.5, 0.5, 0.5]], [22.99, 35.45])
+        for entry, q in zip(data["schur"], ([0, 0, 0], [0.5, 0, 0], [0.5, 0.5, 0]), strict=True):
+            self.assertEqual(entry["idCount"], symmetry_report(nacl, q)["n_irreducible_derivatives"])
+            np.testing.assert_allclose(np.linalg.eigvalsh(entry["cart"]), np.linalg.eigvalsh(entry["sym"]), atol=1e-11)
+        self.assertEqual(data["schur"][1]["shares"], [1, 0, 1, 0])
+        self.assertEqual(sorted(round(x) for x in data["schurXZero"]), [0, 1])
+
+        # 2. Nonsymmorphic glide forces sticking at q = 1/2 and g^2 = -1; breaking glide opens a gap but keeps ASR at q = 0.
+        g_ex = data["glideExact"]
+        np.testing.assert_allclose(g_ex["g2"], [-1, 0], atol=1e-12)
+        self.assertAlmostEqual(g_ex["branches"][0]["freq"], g_ex["branches"][1]["freq"], places=10)
+        self.assertGreater(data["glideBroken"]["branches"][1]["freq"] - data["glideBroken"]["branches"][0]["freq"], 3.0)
+        self.assertAlmostEqual(data["glideGamma"]["branches"][0]["freq"], 0.0, places=10)
+
+        # 3. Fu Table II ZrO2 hierarchy: 12 overbundled runs vs 16 alone, speedup matches exact N^p formula.
+        self.assertEqual(data["hierOver"]["hsRuns"], 12)
+        self.assertEqual(data["hierAlone"]["hsRuns"], 16)
+        expected_speedup = (2 * 96**2.5) / (4 * 6**2.5 + 8 * 12**2.5)
+        self.assertAlmostEqual(data["hierOver"]["speedup"], expected_speedup, places=10)
+
+        # 4. Wigner-Seitz ties: 2 on square edge, 4 on square corner, 3 on hexagonal 3x3 corner; shared edge/corner phase is real.
+        self.assertEqual(len(data["wsSqEdge"]["shortest"]), 2)
+        self.assertEqual(len(data["wsSqCorner"]["shortest"]), 4)
+        self.assertEqual(len(data["wsHexCorner"]["shortest"]), 3)
+        self.assertAlmostEqual(data["wsSqEdge"]["shared"][1], 0.0, places=12)
+        self.assertAlmostEqual(data["wsSqCorner"]["shared"][1], 0.0, places=12)
+
+        # 5. Internal relaxation: force vanishes at zEq, energy drops, and gamma_relaxed / gamma_clamped = 4r/(1+r)^2.
+        self.assertGreater(abs(data["relaxZero"]["force"]), 0.1)
+        self.assertAlmostEqual(data["relaxEq"]["force"], 0.0, places=10)
+        self.assertLess(data["relaxEq"]["V"], data["relaxZero"]["V"])
+        self.assertAlmostEqual(data["relaxEq"]["gammaRelaxed"], 6.0 * 16 / 25, places=10)
+
+        # 6. Self-energy: negative bubble, negative tadpole when active, positive quartic loop flips total sign.
+        self.assertLess(data["seLow"]["bubble"], 0)
+        self.assertEqual(data["seLow"]["tadpole"], 0)
+        self.assertLess(data["seTad"]["tadpole"], 0)
+        self.assertGreater(data["seHigh"]["total"], 0)
+
+        # 7. LBTE: matches RTA when gamma_N = 0, exceeds RTA when gamma_N > 0, and equals 2/gamma_U when v_1 = v_2.
+        self.assertAlmostEqual(data["lbteZero"]["kappa"], data["lbteZero"]["rta"], places=12)
+        self.assertGreater(data["lbteHydro"]["ratio"], 5.0)
+        self.assertAlmostEqual(data["lbteEqualV"]["kappa"], 2.0 / 0.5, places=12)
+
+    @unittest.skipUnless(shutil.which("node"), "needs Node.js")
+    def test_figures_agree_with_the_package(self):
+        script = """
+            const p = require(process.argv[1]), h = p.hierarchy("nacl", 2.5, false).data;
+            console.log(JSON.stringify({
+              modes: p.schur("L").modes.map((m) => [m.label.slice(0, 6), m.naShare]),
+              pull: p.acoustic(0, 0.1), paper: p.hierarchy("zro2", 2, true).speedup,
+              runs: h.points.map((x) => [x.det, x.runs]), ids: h.points.map((x) => x.ids), lone: h.lidCells.map((x) => [x.det, x.runs]),
+              ties: [[2, 0], [2, 2], [2, 1]].map(([a, b]) => p.wignerseitz("square", a, b).shared[1]),
+            }));"""
+        path = str(DOCS / "_static/labs.js")
+        data = json.loads(subprocess.check_output(["node", "-e", script, path], text=True, timeout=30))
+        # Inversion through Na reverses Na (ungerade) and keeps Cl (gerade) at L.
+        for label, share in data["modes"]:
+            self.assertEqual("u" in label, share == 1)
+        # A stretched spring pulls the left atom to the right.
+        self.assertGreater(data["pull"]["left"], 0)
+        self.assertAlmostEqual(data["paper"], 2048 / 144)
+        np.testing.assert_allclose(data["ties"][:2], 0, atol=1e-12)
+        self.assertGreater(abs(data["ties"][2]), 0.1)
+        lattice = 2.83 * np.array([[0, 1, 1], [1, 0, 1], [1, 1, 0]])
+        nacl = Crystal(lattice=lattice, species=["Na", "Cl"], frac=[[0, 0, 0], [0.5, 0.5, 0.5]], masses=[22.99, 35.45])
+        cubic = OrderMesh(nacl, 2 * np.eye(3, dtype=int), 3)
+
+        def count(plan):
+            # Equal directions need two displaced structures, different ones four.
+            return [[m.cell.shape[0], sum(2 if np.allclose(*d) else 4 for d in m.directions)] for m in plan.measurements]
+
+        hierarchical = design_order(cubic, "HS-BID")
+        self.assertEqual(count(hierarchical), data["runs"])
+        self.assertEqual([m.target_rank for m in hierarchical.measurements], data["ids"])
+        self.assertEqual(count(design_order(cubic, "LID")), data["lone"])
+
+
+for page in ["../README.md", "tutorial.md", "reading-fu.md", *sorted(f"theory/{p.name}" for p in (DOCS / "theory").glob("[0-9]*.md"))]:
     name = re.sub(r"\W+", "_", page.removesuffix(".md")).strip("_")
     setattr(ManualTests, f"test_{name}", lambda self, page=page: self.check(page))
 

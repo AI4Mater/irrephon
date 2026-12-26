@@ -1,8 +1,10 @@
 # Tutorial: from forces to thermal conductivity
 
-This tutorial follows one crystal through the whole package. It takes a few seconds and needs no electronic-structure code. The forces come from a small spring model, so the main results can be checked against independent answers. In a real study only step 1 changes.
+We will calculate forces in a crystal whose energy we know, then use only those forces and the crystal symmetry to recover its vibrations. Knowing the energy gives us an independent check. The example uses a spring model and runs without electronic-structure software. With DFT you would supply calculated forces, check their numerical convergence and repeat the calculation on larger supercells before interpreting the results.
 
-The code blocks run in order. The reasons behind each step are in the [theory chapters](theory/index.md).
+**Before you start.** From the repository root, install the package with `python -m pip install .` in a Python environment that meets the [installation requirements](../README.md). Open a fresh Python session or notebook in that environment. Run each block once, in order. The blocks marked as output show what to expect.
+
+The code blocks run in order. Each step links to the theory behind it. If words such as *irreducible derivative* or *supercell* are new to you, read the [warm-up chapter](theory/0-chain.md) first. It does the same calculation on a chain, by hand.
 
 ## 1. A crystal and its forces
 
@@ -39,7 +41,13 @@ print(len(bonds), "bond ends per cell")
 32 bond ends per cell
 ```
 
+**Check the count.** Each atom has four first neighbours and twelve second neighbours. Two atoms give 32 directed bond ends. We visit each physical bond from both ends because each pass adds the force only to the atom at the starting end. An energy sum over the same list would need a factor of $\frac12$.
+
+A Morse spring with the well depth $D$ and the inverse range $a$, stretched by $\delta$, has the energy $D(1-z)^2$ with $z=e^{-a\delta}$, measured from the minimum. Its derivative with respect to the bond length is $2Da\,(1-z)\,z$. This is `pull` below. A stretched bond has $z<1$, so it pulls atom $i$ towards its neighbour. At the rest length $z=1$ and the force vanishes.
+
 The package asks for forces through a function `forces(S, u)`. `S` is the supercell matrix and `u` holds Cartesian displacements in Å with the shape (cells, atoms, 3). The cells follow the order of `cells_in_supercell(S)`. The function returns forces in eV/Å with the same shape.
+
+**Periodic neighbours.** A bond can cross the supercell boundary. The dictionary `index` finds the stored copy of its far end. In supercell coordinates, equivalent cells differ by integers. Multiplying by the cell count `n` makes the coordinates integers, and taking the remainder modulo `n` gives equivalent cells the same key. We wrap the index used to fetch a displacement while retaining the original bond vector for its direction and length.
 
 ```python
 def forces(S, u, crystal=crystal):
@@ -68,6 +76,8 @@ True
 
 ## 2. Count the unknowns
 
+Theory: [symmetry](theory/2-symmetry.md).
+
 Choose a mesh and ask how many numbers symmetry leaves.
 
 ```python
@@ -86,9 +96,11 @@ order 3 : 14 orbits, 561 derivatives
 at Γ: [(3, 1), (3, 1)]
 ```
 
-A 3×3×3 supercell has 54 atoms and $162^3\approx4\times10^6$ cubic force constants. Symmetry reduces them to a few hundred.
+A $3\times3\times3$ supercell has 54 atoms and $162^3\approx4\times10^6$ cubic force constants. Symmetry reduces them to a few hundred.
 
 ## 3. Harmonic force constants
+
+Theory: [measurement](theory/3-measurement.md) and [phonons](theory/1-lattice-dynamics.md#harmonic-phonons).
 
 `design_measurements` chooses displacement patterns, each in the smallest supercell that holds its wavevectors. The response is the central difference of the forces.
 
@@ -119,7 +131,7 @@ X [ 5.01  5.01 11.09 11.09 13.06 13.06]
 L [ 3.54  3.54  9.3  12.57 12.57 12.62]
 ```
 
-Three patterns determine all harmonic derivatives. X and L are not on the 3×3×3 mesh, so their values are interpolated. The springs reach only second neighbours and fit in the supercell. The interpolation can therefore be compared with a direct calculation in a 2×2×2 supercell, whose mesh contains X.
+Three patterns determine all harmonic derivatives. X and L are not on the $3\times3\times3$ mesh, so their values are interpolated. The springs reach only second neighbours and fit in the supercell. The interpolation can therefore be compared with a direct calculation in a $2\times2\times2$ supercell, whose mesh contains X.
 
 ```python
 small = 2 * np.eye(3, dtype=int)
@@ -156,6 +168,8 @@ The integral equals the number of branches, $3n_a=6$.
 
 ## 5. Cubic force constants
 
+Theory: [finite differences](theory/3-measurement.md#finite-differences).
+
 At third order the forces are differentiated twice. `design_order` plans the patterns and `measure` calls the force function at every displaced structure. Four amplitudes let it extrapolate the quadratic error tail to zero.
 
 ```python
@@ -179,6 +193,8 @@ relative residual below 1e-5: True
 The condition number says that relative errors in the forces may be amplified by up to two orders of magnitude. The forces here are exact to rounding. With DFT forces, reduce it with `extra_patterns` and `trials`, and pass the force error as `force_atol` to see the effect on the coefficients.
 
 ## 6. Grüneisen parameters, checked independently
+
+Theory: [strain](theory/4-interpolation-strain.md#strain).
 
 The cubic tensor predicts how frequencies change with volume.
 
@@ -222,6 +238,8 @@ The two routes agree. With DFT forces the same comparison tests supercell size a
 
 ## 7. Linewidths
 
+Theory: [three-phonon collisions](theory/5-interactions-transport.md#three-phonon-collisions).
+
 ```python
 from irrephon import SelfEnergy
 
@@ -239,6 +257,8 @@ for T in (100, 300, 600):
 The widths grow with temperature, in proportion to $T$ at the upper end. The mesh is far too coarse for a real study. Repeat such a calculation on finer meshes until the result is stable.
 
 ## 8. Thermal conductivity
+
+Theory: [thermal conductivity](theory/5-interactions-transport.md#thermal-conductivity).
 
 ```python
 from irrephon import Transport

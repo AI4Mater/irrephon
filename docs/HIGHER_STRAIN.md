@@ -1,5 +1,12 @@
 # Identity strain derivatives through third order
 
+A Grüneisen parameter is the first derivative of a frequency with respect to strain. This guide covers the second and third derivatives, which describe how phonons behave under larger strains.
+
+**Before you start.** Read [Strain](theory/4-interpolation-strain.md#strain) and the guide on [Grüneisen parameters](GRUNEISEN.md). The $r$-th strain derivative needs the energy derivatives up to order $r+2$: cubic terms for the first, quartic for the second, quintic for the third.
+
+**In short.** An *identity strain* stretches the crystal equally in all directions. Two questions have to be settled before numbers can be compared: which strain variable is used (`"trace"` or `"log"`), and whether the atoms relax inside the strained cell. The first section answers the first question, and [contraction and relaxation](#contraction-and-relaxation) the second.
+
+
 Fu et al., Phys. Rev. B **100**, 014303 (2019), Eq. (50) gives the identity-strain derivative of an unweighted force matrix. The thesis, §5.1, gives the first-order connection to the Grüneisen parameter. The code uses the paper's affine contraction and extends it to static internal relaxation and perturbative mode derivatives.
 
 ## Convention and output

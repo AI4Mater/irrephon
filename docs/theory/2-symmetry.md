@@ -1,33 +1,206 @@
 # 2. Symmetry
 
-Force constants have many components, but few are independent. This chapter explains how the space group selects them. The independent real numbers that remain are the **irreducible derivatives**, and they are what the package fits.
+**Question of this chapter:** how many independent numbers does symmetry leave among the force constants, and what are they?
 
-## What an operation does to a displacement
+In the [chain](0-chain.md) one mirror was enough to answer this. Every pattern was even or odd, and only even products survived. A crystal has more operations, and they do not commute with each other. "Even or odd" then becomes "belongs to an irreducible representation". The idea is the same.
 
-A **space-group operation** $g=\{W|w\}$ maps a fractional position $x$ to $Wx+w$ and leaves the crystal unchanged. $W$ is an integer matrix, the rotation or reflection in lattice coordinates. Its Cartesian form is $\mathsf R=AWA^{-1}$. The operation carries each atom onto an equivalent one,
+The chapter has two halves. The first treats a triangle of three atoms, where every step can be drawn. The second adds what is special about crystals: wavevectors.
+
+## Part I: a triangle
+
+Three equal atoms sit at the corners of an equilateral triangle and move in the plane. Six operations map the triangle onto itself: the identity, rotations by 120° and 240°, and three mirrors. This group is called $C_{3v}$.
+
+### Operations become matrices
+
+The triangle has $3\times2=6$ displacement components. Let one of the operations act on a displaced triangle. It does two things at once: it *moves* each atom to another corner, and it *turns* the arrow attached to the atom. Both are linear, so each operation is a $6\times6$ matrix $\Gamma(g)$.
+
+Doing $h$ first and $g$ afterwards is the operation $gh$, and the matrices multiply in the same way, $\Gamma(g)\Gamma(h)=\Gamma(gh)$. Such a set of matrices is a **representation** of the group. This particular one, which acts on atomic displacements, is the **mechanical representation**.
+
+### Patterns that stay among themselves
+
+In the basis of $x$ and $y$ components of each atom, the matrices mix everything. A better basis exists:
+
+![Breathing, rotation and the two partners of the E vibration of a triangle](../_static/triangle.svg)
+
+*The patterns of the triangle. The two uniform translations are not drawn.*
+
+* The **breathing** pattern turns into itself under every operation. Such a pattern is called $A_1$.
+* The **rotation** pattern is unchanged by rotations and reversed by every mirror. This is $A_2$.
+* The last two patterns, called $E$, are different. A mirror along the dotted line reverses the first and keeps the second, but a rotation by 120° turns each into a *mixture of the two*. No choice of two patterns avoids this. They form an inseparable pair of **partners**.
+* The two uniform translations are also a pair of type $E$.
+
+<div class="lab" data-lab="triangle">
+Interactive figure. Build the manual and open this page in a browser to use it.
+</div>
+
+*An operation carries every atom to its new corner and turns its arrow. The numbers say how much of each pattern the displacement contains.*
+
+**Try it.** Apply each operation to breathing, to rotation and to a partner. Watch the last column. Then start from one displaced atom. Its content moves between partners but never from one type to another. This separation is what makes irreps useful.
+
+In this basis every $\Gamma(g)$ is block diagonal, with blocks of size 1, 1, 2 and 2. Blocks that cannot be reduced further are **irreducible representations**, or **irreps**. The dimension $d_\alpha$ of an irrep is the number of its partners.
+
+Think of an irrep as a *type of behaviour*. Breathing and rotation are two types. The $E$ vibration and the translation are two different patterns of the *same* type: when the triangle is rotated, both pairs mix in the same way.
+
+### Counting with characters
+
+It is not necessary to find the patterns in order to count them. The trace of a matrix does not depend on the basis. The trace of an irrep matrix is its **character** $\chi_\alpha(g)$, and tables of characters exist for all groups. This is the one for $C_{3v}$:
+
+| | identity | 2 rotations | 3 mirrors |
+|---|---|---|---|
+| $A_1$ | 1 | 1 | 1 |
+| $A_2$ | 1 | 1 | $-1$ |
+| $E$ | 2 | $-1$ | 0 |
+| **displacements** | **6** | **0** | **0** |
+
+The last row is quick to find. An atom that moves to another corner contributes nothing to the trace. A rotation moves all three atoms. A mirror keeps one atom, whose arrow components contribute $+1$ and $-1$. The sum is zero again.
+
+**Read the table as three simultaneous equations.** Suppose the displacement space contains $a$ copies of the breathing type, $b$ of the rotation type and $c$ of the two-dimensional type. The trace of a block diagonal matrix is the sum of the traces of its blocks.
+
+| Operation | Equation | What it tells us |
+|---|---|---|
+| Mirror | $a-b=0$ | The two one-dimensional types occur equally often. |
+| Rotation by 120° | $a+b-c=0$ | The pair occurs twice as often as either singlet. |
+| Identity | $a+b+2c=6$ | There is one copy of each singlet and two copies of the pair. |
+
+There is a shortcut. Multiply two rows of the character table entry by entry, weight the columns by 1, 2 and 3 (the numbers of operations), then divide the sum by six. Different irrep rows give zero. A row paired with itself gives one. For instance the squared length of the last **irrep** row is $(4+2+0)/6=1$. Taking this inner product with the displacement row therefore extracts just the desired coefficient. For complex characters we conjugate the first row, as in a complex vector inner product.
+
+The number of times that irrep $\alpha$ occurs, its **multiplicity** $m_\alpha$, is an average over the group:
+
+$$
+m_\alpha=\frac1{|G|}\sum_g\chi_\alpha(g)^*\,\mathrm{Tr}\,\Gamma(g).
+$$
+
+Here only the identity contributes, so $m_{A_1}=\frac{1\cdot6}{6}=1$, $m_{A_2}=1$ and $m_E=\frac{2\cdot 6}6=2$. Check: $1+1+2\cdot2=6$.
+
+```python
+import numpy as np
+
+corners = np.array([[0, 1], [-np.sqrt(3) / 2, -0.5], [np.sqrt(3) / 2, -0.5]])
+
+
+def turn(degrees):
+    c, s = np.cos(np.radians(degrees)), np.sin(np.radians(degrees))
+    return np.array([[c, -s], [s, c]])
+
+
+mirror = np.diag([-1, 1])
+group = [turn(t) for t in (0, 120, 240)] + [turn(t) @ mirror for t in (0, 120, 240)]
+
+
+def displacement_matrix(operation):
+    gamma = np.zeros((6, 6))
+    for atom, corner in enumerate(corners):
+        image = np.argmin(np.linalg.norm(corners - operation @ corner, axis=1))
+        gamma[2 * image:2 * image + 2, 2 * atom:2 * atom + 2] = operation
+    return gamma
+
+
+traces = np.array([np.trace(displacement_matrix(g)) for g in group])
+table = {"A1": [1, 1, 1, 1, 1, 1], "A2": [1, 1, 1, -1, -1, -1], "E": [2, -1, -1, 0, 0, 0]}
+print({name: int(round(traces @ row / 6)) for name, row in table.items()})
+```
+
+```text
+{'A1': 1, 'A2': 1, 'E': 2}
+```
+
+### What symmetry does to the springs
+
+The energy does not change when the displaced triangle is rotated or reflected. For the $6\times6$ matrix $\Phi$ of second derivatives this means that $\Phi$ commutes with every $\Gamma(g)$. **Schur's lemma** says what such a matrix looks like in the new basis:
+
+* it does not connect patterns of different type,
+* it does not connect different partners,
+* it acts in the same way on all partners of an irrep.
+
+You can see the reason in the figure. A term (breathing) $\cdot$ (rotation) in the energy would change sign under a mirror, so it is absent. And if one $E$ partner had a lower energy than the other, a rotation would mix them and give a contradiction.
+
+A symmetric $6\times6$ matrix has 21 elements. Translations and rotations of the whole triangle cost no energy, so the vibrations are $A_1$ and one $E$ pair. *Two numbers* are left. With springs of stiffness $K$ between the atoms they are $\omega^2_{A_1}=3K/m$ and $\omega^2_E=3K/2m$, and the second frequency occurs twice. The **degeneracy** is the dimension of the irrep.
+
+```python
+springs = np.zeros((6, 6))
+for i, j in ((0, 1), (1, 2), (0, 2)):
+    bond = (corners[j] - corners[i]) / np.linalg.norm(corners[j] - corners[i])
+    stretch = np.zeros(6)
+    stretch[2 * j:2 * j + 2], stretch[2 * i:2 * i + 2] = bond, -bond
+    springs += np.outer(stretch, stretch)
+print(np.linalg.eigvalsh(springs).round(6) + 0)
+```
+
+```text
+[0.  0.  0.  1.5 1.5 3. ]
+```
+
+### Cubic terms
+
+A cubic term is a product of three patterns. It is allowed if it is unchanged by all operations. Let $b$ be the amplitude of the breathing pattern and $x,y$ those of the two $E$ partners in the figure. Under rotations $(x,y)$ behaves like a vector in the plane, and the mirror reverses $x$.
+
+* $b^3$ is allowed.
+* $b^2x$ and $b^2y$ are not, because no combination of $x$ and $y$ survives a rotation by 120°.
+* $b\,(x^2+y^2)$ is allowed. It contains the squared length of the vector.
+* With three factors of $x$ and $y$, try $(x+iy)^3$. A rotation by 120° multiplies $x+iy$ by $e^{2\pi i/3}$, so the cube is unchanged. Its imaginary part $3x^2y-y^3$ is also even under the mirror $x\to-x$, and its real part is not.
+
+The cubic energy of the triangle therefore has exactly three free numbers:
+
+$$
+V_3=\tfrac16\,d_{1}\,b^3+\tfrac12\,d_{2}\,b\,(x^2+y^2)+\tfrac16\,d_{3}\,(3x^2y-y^3).
+$$
+
+The same combination $3x^2y-y^3$ is the first term in Eq. (24) of Fu's paper on graphene. The optical vibration of graphene is a pair of partners with the same behaviour under rotations by 120°.
+
+The count can again be made with characters. For a product of three patterns from the same set, the order of the factors does not matter. The character of this *symmetrized* cube is
+
+$$
+\chi_{[3]}(g)=\tfrac16\big[\chi(g)^3+3\,\chi(g)\,\chi(g^2)+2\,\chi(g^3)\big],
+$$
+
+and the average over the group counts the invariants.
+
+```python
+def chi(operation):
+    """Character of the three vibrations, A1 + E."""
+    i = next(i for i, g in enumerate(group) if np.allclose(g, operation))
+    return table["A1"][i] + table["E"][i]
+
+
+cube = [(chi(g) ** 3 + 3 * chi(g) * chi(g @ g) + 2 * chi(g @ g @ g)) / 6 for g in group]
+print(cube, "average", sum(cube) / 6)
+```
+
+```text
+[10.0, 1.0, 1.0, 2.0, 2.0, 2.0] average 3.0
+```
+
+The numbers $\omega^2_{A_1}$, $\omega_E^2$, $d_1$, $d_2$, $d_3$ (the first two up to the mass) are the **irreducible derivatives** of the triangle up to third order. The recipe was: *sort the patterns by irrep, then count the products that contain the identity irrep.* The recipe for a crystal is the same.
+
+## Part II: a crystal
+
+### Space-group operations
+
+A **space-group operation** $g=\{W|w\}$ maps a fractional position $x$ to $Wx+w$ and leaves the crystal unchanged. $W$ is a rotation or reflection, written as an integer matrix in lattice coordinates. Its Cartesian form is $\mathsf R=AWA^{-1}$. The operation carries each atom onto an equivalent one,
 
 $$
 Wx_\kappa+w=x_{g\kappa}+L_\kappa ,
 $$
 
-where the integer vector $L_\kappa$ records the cell in which the image lands.
+where the integer vector $L_\kappa$ records the *cell* in which the image lands.
 
-Acting on a displacement wave, $g$ rotates the vectors, permutes the atoms and changes the wavevector to $gq=W^{-T}q$. For an operation that ends at the wavevector $q$, the matrix that does this is
+Take the mirror of the chain as a check. Put the light atom at fractional position 0 and the heavy atom at $\frac12$. The mirror sends $\frac12$ to $-\frac12$, which is the heavy atom in cell $-1$. At the zone boundary this change of cell gives a minus sign. Reflection of the displacement arrow gives a second minus sign. The heavy pattern is therefore even, just as we found by drawing it.
+
+Acting on a displacement wave, $g$ turns the arrows and moves the atoms, as in the triangle. It also turns the wavevector, to $gq=W^{-T}q$. For an operation that ends at the wavevector $q$, the matrix is
 
 $$
 \Gamma_q(g)_{g\kappa,\kappa}=e^{-2\pi i\,q\cdot L_\kappa}\;\mathsf R ,
 $$
 
-with zeros in all other atom blocks. It is called the **mechanical representation**. The energy does not change under $g$, which relates the force constants at two wavevectors,
+with zeros in all other atom blocks. The phase is the only new ingredient. It appears because an atom that lands in another cell meets the wave at another phase. The energy does not change under $g$, which relates the force constants at two wavevectors,
 
 $$
 \Phi(gq)=\Gamma_{gq}(g)\,\Phi(q)\,\Gamma_{gq}(g)^\dagger .
 $$
 
-The function `mechanical_matrix` returns $\Gamma$ with an additional factor $e^{2\pi i\,q\cdot w}$, the usual convention for tables of irreps. This factor is common to all atoms and cancels here.
+This can be tested for all 48 operations of diamond, listed without lattice translations:
 
 ```python
-import numpy as np
 from irrephon import HarmonicModel, symmetry_report
 from irrephon.dynamical import central_force_model
 from irrephon.mechanical import mechanical_matrix
@@ -52,23 +225,37 @@ print(len(operations), max(errors) < 1e-10)
 48 True
 ```
 
-## Star and little group
+The function `mechanical_matrix` returns $\Gamma$ with an additional factor $e^{2\pi i\,q\cdot w}$, the usual convention for tables of irreps. This factor is common to all atoms and cancels here.
 
-The images $gq$ form the **star** of $q$. Only one member has to be measured, since the equation above gives the others. One representative of every star makes up the irreducible Brillouin zone.
+### Star and little group
 
-The operations with $gq=q+G$ form the **little group** of $q$. For them the relation restricts a single matrix,
+The operations of the crystal now play two different roles.
+
+![Stars of a general point, M and K in a hexagonal Brillouin zone](../_static/stars.svg)
+
+*Stars in the hexagonal zone of graphene, with 12 operations in the plane. Points of the same colour on the boundary differ by a reciprocal lattice vector and count once.*
+
+**Some operations move $q$.** The images $gq$ form the **star** of $q$. Only one member has to be measured, since the equation above gives the others. One representative of every star makes up the irreducible Brillouin zone.
+
+**Some operations leave $q$ in place,** up to a reciprocal lattice vector. They form the **little group** $G_q$. For them the relation restricts a single matrix,
 
 $$
-\Gamma_q(g)\,\Phi(q)=\Phi(q)\,\Gamma_q(g).
+\Gamma_q(g)\,\Phi(q)=\Phi(q)\,\Gamma_q(g),
 $$
 
-A matrix that commutes with a whole group has a simple structure. Irreducible representations describe it.
+exactly as in the triangle. The number of points in the star times the number of operations in the little group is the number of all operations. The more special the point, the larger its little group and the fewer free numbers are left.
 
-## Irreducible representations
+<div class="lab" data-lab="star">
+<img src="../_static/star.svg" alt="Eight operations send a general point to eight distinct points of a square Brillouin zone.">
+</div>
 
-A **representation** assigns a matrix to each operation so that products of operations give products of matrices. If one change of basis turns all the matrices into the same block-diagonal form, the representation is reducible. The smallest possible blocks are **irreducible representations**, or irreps. The basis vectors of one block transform only among themselves. We call them **partners**, and their number is the dimension $d_\alpha$ of the irrep.
+**Count the images yourself.** For this example switch from graphene to a square lattice in two dimensions. The table shows the transformed coordinates before folding. The dots count distinct wavevectors after folding. A point on the right edge and the corresponding point on the left differ by one reciprocal lattice vector.
 
-The mechanical representation contains irrep $\alpha$ a number of times $m_\alpha$, its **multiplicity**,
+**Try it.** Go from a general point to the diagonal, then to X and M. At X a half-turn takes $(\frac12,0)$ to $(-\frac12,0)$. Why does that row still count as the same wave? At M all four corners represent a single wavevector. Check that the number of arms times the number of highlighted operations stays at eight.
+
+### Irreps at a wavevector
+
+From here on, everything found for the triangle applies to the little group. The mechanical representation at $q$ contains irrep $\alpha$ with the multiplicity $m_\alpha$,
 
 $$
 \Gamma_q\cong\bigoplus_\alpha m_\alpha\,\alpha,\qquad
@@ -76,25 +263,25 @@ m_\alpha=\frac1{|G_q|}\sum_{g\in G_q}\chi_\alpha(g)^*\,\mathrm{Tr}\,\Gamma_q(g),
 \sum_\alpha m_\alpha d_\alpha=3n_a .
 $$
 
-The **character** $\chi_\alpha(g)$ is the trace of the irrep matrix, and $|G_q|$ is the number of operations in the little group. The operator $\frac{d_\alpha}{|G_q|}\sum_g\chi_\alpha(g)^*\Gamma_q(g)$ projects any displacement onto the copies of $\alpha$.
+The first formula says "block diagonal, with $m_\alpha$ copies of irrep $\alpha$". The last one counts the displacement components. The operator $\frac{d_\alpha}{|G_q|}\sum_g\chi_\alpha(g)^*\Gamma_q(g)$ projects any displacement onto the copies of $\alpha$.
 
-Now use **Schur's lemma**. A matrix that commutes with the group cannot couple different irreps or different partners, and it acts equally on all partners. In a symmetry-adapted basis the force-constant matrix is therefore block diagonal,
+By Schur's lemma, the force-constant matrix in a symmetry-adapted basis is
 
 $$
 \Phi(q)\cong\bigoplus_\alpha \phi^{(\alpha)}\otimes \mathbf 1_{d_\alpha},
 $$
 
-with one Hermitian $m_\alpha\times m_\alpha$ block $\phi^{(\alpha)}$ per irrep. Three facts follow.
+with one Hermitian block $\phi^{(\alpha)}$ of size $m_\alpha\times m_\alpha$ per irrep, repeated for each of the $d_\alpha$ partners. Three facts follow.
 
 * Every phonon belongs to an irrep and is at least $d_\alpha$-fold degenerate.
-* If $m_\alpha=1$, symmetry alone fixes the displacement pattern.
-* The entries of the blocks are all that remains to be determined. They are the second-order irreducible derivatives.
+* If $m_\alpha=1$, symmetry alone fixes the displacement pattern. No calculation of forces is needed to know how the atoms move.
+* If $m_\alpha>1$, patterns of the same type mix, and the forces decide how. The entries of the block are the second-order irreducible derivatives.
 
-A complex Hermitian block has $m_\alpha^2$ real parameters. **Time reversal** maps $q$ to $-q$ and conjugates amplitudes. When combined with a spatial operation that returns $-q$ to $q$, it can make the block real and symmetric, with $m_\alpha(m_\alpha+1)/2$ parameters. It can also join two irreps into one degenerate set. The code handles these cases.
+**Time reversal.** A film of the vibrating crystal can be run backwards. This maps $q$ to $-q$ and conjugates the amplitudes. When combined with a spatial operation that returns $-q$ to $q$, it can make the block $\phi^{(\alpha)}$ real. The block then has $m_\alpha(m_\alpha+1)/2$ parameters instead of the $m_\alpha^2$ of a complex Hermitian matrix. Time reversal can also join two irreps into one degenerate set. The code handles these cases.
 
 ### Example: rocksalt
 
-`symmetry_report` lists each irrep as (label, dimension, multiplicity). The labels are serial numbers, not Mulliken symbols.
+`symmetry_report` lists each irrep as (label, dimension, multiplicity). The labels are serial numbers and not the standard symbols such as $T_{1u}$.
 
 ```python
 from irrephon import Crystal
@@ -118,11 +305,21 @@ L [(1, 1), (1, 1), (2, 1), (2, 1)] 4
 X [(1, 2), (2, 2)] 6
 ```
 
-* **Γ.** The six displacements form two copies of a three-dimensional irrep ($T_{1u}$). One combination is the uniform translation, which costs no energy. One derivative remains, the optical force constant.
-* **L.** Four different irreps occur once each, so there are four derivatives. The two atoms do not mix, and symmetry fixes every displacement pattern.
-* **X.** Two irreps occur twice, once for each atom. Each block is real, symmetric and 2×2, with three parameters. Together they give six.
+Read the output line by line. Each pair is (dimension, multiplicity), and dimension times multiplicity adds up to 6.
 
-A 2×2×2 mesh of rocksalt therefore needs $1+4+6=11$ numbers at second order. The three matrices at Γ, L and X have 108 entries.
+* **$\Gamma$.** The arrows of Na and of Cl each behave like an ordinary vector. In a cubic crystal $x$, $y$ and $z$ are partners of a three-dimensional irrep, $T_{1u}$. It occurs twice, once per atom. One combination is the uniform translation, which costs no energy. *One* derivative remains, the optical force constant.
+* **$L$.** Four different irreps occur once each. Inversion through a Na atom reverses the Na pattern and keeps the Cl pattern, so the two atoms do not mix. The same happened in the chain at $q=\frac12$. *Four* numbers: motion along the wavevector or across it, for each atom.
+* **$X$.** Motion along the wavevector and motion across it are two types. Each occurs twice, once per atom, and now the atoms do mix. Each real symmetric $2\times2$ block has three parameters, so there are *six*.
+
+A $2\times2\times2$ mesh of rocksalt therefore needs $1+4+6=11$ numbers at second order. The three matrices at $\Gamma$, $L$ and $X$ have $108$ entries.
+
+<div class="lab" data-lab="schur">
+<img src="../_static/schur.svg" alt="Rocksalt force-constant matrix at X in the Cartesian basis versus the block-diagonal symmetry-adapted basis.">
+</div>
+
+*Left: the $6\times 6$ Cartesian force-constant matrix $\Phi(q)$ of rocksalt. Middle: the same matrix in the symmetry-adapted basis $U^\dagger\Phi(q)U = \bigoplus_\alpha \phi^{(\alpha)}\otimes\mathbf{1}_{d_\alpha}$. Right: frequencies and $\mathrm{Na}/\mathrm{Cl}$ eigenvector shares.*
+
+**Try it.** Switch between $\Gamma$, $L$ and $X$. At $L$, every irrep has multiplicity $m_\alpha=1$: changing $d_1$ or $d_2$ shifts the frequencies without ever changing the $\mathrm{Na}/\mathrm{Cl}$ motion patterns. At $X$, both irreps have multiplicity $m_\alpha=2$: drag the off-diagonal coupling $d_{12}$ and watch $\mathrm{Na}$ and $\mathrm{Cl}$ mix inside the longitudinal block while the two teal transverse partner blocks remain identical and strictly degenerate.
 
 ## Any order
 
@@ -139,15 +336,15 @@ Four kinds of operation relate or restrict the tensors:
 1. space-group operations,
 2. permutations of the legs,
 3. time reversal, $D_{-q_1\cdots-q_N}=D_{q_1\cdots q_N}^*$,
-4. uniform translations, which remove the acoustic displacements from every leg at Γ.
+4. uniform translations, which remove the acoustic displacements from every leg at $\Gamma$.
 
-Wavevector tuples connected by the first three form an **orbit**, and one representative of each orbit is enough. The operations that return the representative to itself form its **stabilizer** $H$. Averaging over the stabilizer is a projection onto the invariant tensors. Its trace over the real numbers is the number of independent parameters,
+Star and little group have their counterparts here. Wavevector tuples connected by the first three kinds form an **orbit**, and one representative of each orbit is enough. The operations that return the representative to itself form its **stabilizer** $H$. The average over the stabilizer is a projection onto the invariant tensors. Its trace over the real numbers is the number of independent parameters,
 
 $$
 n_{\rm ID}=\frac1{|H|}\sum_{h\in H}\mathrm{Tr}_{\mathbb R}\,h .
 $$
 
-In the language of irreps, decompose the product of the irreps on the legs. Each appearance of the identity irrep gives one irreducible derivative. If legs share a wavevector, only their *symmetric* product counts, because the order of differentiation does not matter. For example, $[T_{1u}\otimes T_{1u}]=A_{1g}\oplus E_g\oplus T_{2g}$ contains the identity $A_{1g}$ once. This is the single derivative found at Γ above.
+This is the character formula of the triangle once more. In the language of irreps: decompose the product of the irreps on the legs. Each appearance of the identity irrep gives one irreducible derivative. If legs share a wavevector, only their *symmetrized* product counts. For example, $[T_{1u}\otimes T_{1u}]=A_{1g}\oplus E_g\oplus T_{2g}$ contains the identity $A_{1g}$ once. This is $x^2+y^2+z^2$, the single derivative found at $\Gamma$ above.
 
 `OrderMesh` performs this construction for every orbit of a mesh. `invariant_counts` obtains the same totals independently from real-space characters.
 
@@ -164,6 +361,8 @@ print(invariant_counts(nacl, mesh, 3))
 [11, 33]
 ```
 
+The supercell has 16 atoms and 48 displacement components, so its cubic tensor has $48^3=110\,592$ entries. Symmetry reduces them to 33 numbers.
+
 ### Choice of coordinates
 
 The invariant tensors of an orbit form a real vector space. In a basis $\Theta_i$ of it,
@@ -172,35 +371,95 @@ $$
 D_{q_1\cdots q_N}=\sum_i d_i\,\Theta_i .
 $$
 
-The real numbers $d_i$ are the coefficients that the package fits. `OrderMesh` uses an orthonormal basis that is convenient for computing but otherwise arbitrary. A single coefficient has no physical meaning by itself, while the tensor built from all of them does. To print values that can be compared with a paper, name the partners and use [`SymmetryCoordinates`](../IRREDUCIBLE.md). Signs and rotations of the partners are still a convention that both sides have to share.
+The real numbers $d_i$ are the coefficients that the package fits. Their *number* is fixed by symmetry. Their *values* depend on the basis, as the components of a vector depend on the axes. In the triangle we could have rotated the two $E$ partners or reversed a sign, and $d_3$ would have changed its sign.
+
+`OrderMesh` uses an orthonormal basis that is convenient for computing but otherwise arbitrary. A single coefficient has no physical meaning by itself, while the tensor built from all of them does. To print values that can be compared with a paper, name the partners and use [`SymmetryCoordinates`](../IRREDUCIBLE.md). Signs and rotations of the partners are still a convention that both sides have to share.
 
 ## Nonsymmorphic groups
 
-A space group is **symmorphic** if, for some choice of origin, every translation $w$ is a lattice vector. In a nonsymmorphic group some operations contain a fractional translation that no choice of origin removes, as in a screw axis or a glide plane. Diamond is an example.
+*This section can be skipped on first reading.*
 
-Combining two operations $g$ and $h$ of a nonsymmorphic group can give the listed operation $gh$ plus a lattice translation $T$. This translation multiplies a wave at $q$ by $e^{-2\pi iq\cdot T}$, so
+A space group is **symmorphic** if, for some choice of origin, every translation $w$ is a lattice vector. In a nonsymmorphic group some operations contain a fractional translation that no choice of origin removes, as in a screw axis or a glide plane. Rocksalt is symmorphic and diamond is not.
+
+Do a glide twice. The reflections cancel, but the two half steps add up to a full lattice vector $T$. For a wave at $q$ this is not the identity but the phase $e^{-2\pi iq\cdot T}$. In general
 
 $$
 \Gamma_q(g)\,\Gamma_q(h)=e^{-2\pi iq\cdot T(g,h)}\,\Gamma_q(gh) .
 $$
 
-This holds for $\Gamma_q$ as defined above, which `mechanical_matrix` returns with `translation_phase="cell"`. Its default includes the factor $e^{2\pi i\,q\cdot w}$, and the phase is then $e^{2\pi i\,(q-W_g^{\mathsf T}q)\cdot w_h}$.
+The matrices multiply like the operations only up to a phase. Such a representation is called **projective**.
 
-A representation up to phases is called **projective**. On the zone boundary the phases can rule out all ordinary irreps. The commutation relation, Schur's lemma and the counting still hold, provided that the atom-dependent vectors $L_\kappa$ are kept on every leg. The package decomposes the matrices $\Gamma_q(g)$ directly and needs no tables of irreps, so both kinds of group follow the same path.
+The phases can force degeneracies. Suppose that two operations of the little group commute except for a lattice translation with the phase $-1$. Then
 
-At X in diamond all irreps are two-dimensional and every branch is doubly degenerate. In a symmorphic crystal with the same point group, X has one-dimensional irreps as well, as in the rocksalt example.
+$$
+\Gamma_q(g)\,\Gamma_q(h)=-\Gamma_q(h)\,\Gamma_q(g).
+$$
+
+Two ordinary numbers other than zero cannot satisfy $ab=-ba$, so no irrep of dimension one exists. Every level is at least doubly degenerate. This happens at X in diamond:
 
 ```python
-report = symmetry_report(crystal, [0.5, 0.5, 0])
+x = np.array([0.5, 0.5, 0])
+little = []
+for g in operations:
+    difference = np.linalg.inv(g.rotation).T @ x - x
+    if np.allclose(difference, difference.round()):
+        little.append(mechanical_matrix(crystal, g, x, translation_phase="cell"))
+anticommute = any(np.allclose(m @ n, -n @ m) for m in little for n in little)
+print(len(little), "operations, some anticommute:", anticommute)
+
+report = symmetry_report(crystal, x)
 print([(d, m) for _, d, m in report["irreps"]], report["n_irreducible_derivatives"])
-print(model.frequencies([0.5, 0.5, 0]).round(3))
+print(model.frequencies(x).round(3))
 ```
 
 ```text
+16 operations, some anticommute: True
 [(2, 1), (2, 1), (2, 1)] 3
 [25.517 25.517 32.943 32.943 38.978 38.978]
 ```
 
+All irreps are two-dimensional and every branch is doubly degenerate, as seen in [chapter 1](1-lattice-dynamics.md#example-diamond-with-springs). Rocksalt has the same rotations and reflections, but its irreps at $X$ include one-dimensional ones.
+
+<div class="lab" data-lab="nonsymmorphic">
+<img src="../_static/nonsymmorphic.svg" alt="Glide-protected band sticking at the zone boundary versus a gap opened when glide symmetry is broken, alongside the complex phase circle of glide eigenvalues.">
+</div>
+
+*A one-dimensional zigzag chain with glide symmetry $g=\{m_y\mid\tfrac{1}{2}\}$. Top: animated atomic wave along the glide plane. Bottom left: phonon dispersion $f(q)$. Bottom right: glide eigenvalues $\lambda_\pm(q)=\pm e^{-i\pi q}$ and their square $\Gamma_q(g)^2 = e^{-2\pi i q}\mathbf{1}$ on the complex unit circle.*
+
+**Try it.** With exact glide symmetry ($\Delta K = 0$), drag $q$ from $0$ to $\frac{1}{2}$ and watch the two glide eigenvalues $\lambda_\pm(q) = \pm e^{-i\pi q}$ rotate to $\mp i$ while $g^2$ rotates to $-1$: at $q = \frac{1}{2}$, $\Gamma(g)$ and bond-centre inversion $\Gamma(\mathcal{I})$ anticommute, forcing the two bands to stick together. Then increase $\Delta K$ to alternate strong and weak bonds, breaking the glide plane, and watch the degeneracy split open at $q = \frac{1}{2}$.
+
+The commutation relation, Schur's lemma and the counting still hold for nonsymmorphic groups, provided that the atom-dependent vectors $L_\kappa$ are kept on every leg. The package decomposes the matrices $\Gamma_q(g)$ directly and needs no tables of irreps, so both kinds of group follow the same path. The product rule above holds for $\Gamma_q$ as defined in this chapter, which `mechanical_matrix` returns with `translation_phase="cell"`. Its default includes the factor $e^{2\pi i\,q\cdot w}$, and the phase is then $e^{2\pi i\,(q-W_g^{\mathsf T}q)\cdot w_h}$.
+
 ## Requirements on the mesh
 
-The mesh must map onto itself under the space group. An equal multiple of the three primitive vectors always qualifies. For other shapes the code checks and raises an error. The symmetry that is found depends on the tolerance `symprec` in Å. Coordinates rounded to a few decimals can hide symmetry, and the mesh classes warn when a ten times larger tolerance finds more operations.
+The mesh must map onto itself under the space group. An equal multiple of the three primitive vectors always qualifies. For other shapes the code checks and raises an error.
+
+The symmetry that is found depends on the tolerance `symprec` in Å. Coordinates rounded to a few decimals can hide symmetry, and the mesh classes warn when a ten times larger tolerance finds more operations.
+
+## Summary
+
+* Patterns of atomic motion are sorted by irreps. Patterns of different type do not mix, and partners share one frequency.
+* Irreducible derivatives are the coefficients of the products that symmetry allows. Characters count them.
+* In a crystal, operations either move $q$ (star) or keep it (little group). The irreps of the little group classify the phonons at $q$.
+
+## Exercises
+
+1. Three equal atoms at the corners of an equilateral triangle may also move *out of the plane*. Find the irreps of these three displacements under $C_{3v}$. How many of them are vibrations?
+2. A two-dimensional irrep occurs three times at some $q$. How many second-order irreducible derivatives belong to it if its block is real, and how many if it is complex? How many different frequencies does it give?
+3. In the triangle, why is there no cubic term $b\,xy$?
+4. Show that $ab=-ba$ for invertible matrices $a,b$ requires an even dimension.
+
+<details>
+<summary>Solutions</summary>
+
+**1.** Arrows out of the plane are not turned by any of the six operations, so the character counts the atoms that stay in place: 3, 0, 1. This gives $m_{A_1}=(3+0+3)/6=1$, $m_{A_2}=(3+0-3)/6=0$ and $m_E=(6+0+0)/6=1$. The $A_1$ pattern is a translation. The $E$ pair consists of two rotations about axes in the plane. None is a vibration, as expected for three atoms.
+
+**2.** Real: $3\cdot4/2=6$. Complex: $3^2=9$. There are three frequencies, each occurring twice.
+
+**3.** The mirror reverses $x$ and keeps $b$ and $y$, so $b\,xy$ changes sign.
+
+**4.** Take determinants: $\det a\det b=(-1)^d\det b\det a$. This requires $(-1)^d=1$.
+
+</details>
+
+**Further reading.** Eckold's chapter, Sec. 2.1.3, applies the same tools to phonons and works out the selection rules for scattering experiments. J. L. Birman, *Theory of Crystal Space Groups and Lattice Dynamics* (Springer, 1984), is the comprehensive source: Secs. 27–51 for irreps of space groups, Sec. 109 for invariants of any order, and Appendix C for the X point of diamond. M. S. Dresselhaus, G. Dresselhaus and A. Jorio, *Group Theory* (Springer, 2008), is a good first course.

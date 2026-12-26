@@ -1,12 +1,28 @@
 # irrephon
 
-Phonons and phonon interactions from first principles, computed with space-group irreducible derivatives. The package implements the method of L. Fu, M. Kornbluth, Z. Cheng and C. A. Marianetti, [Phys. Rev. B **100**, 014303 (2019)](https://doi.org/10.1103/PhysRevB.100.014303). Symmorphic and nonsymmorphic space groups are supported.
+Displace one atom in a crystal. Which other atoms feel a force? How fast will the crystal vibrate when you let go? How much heat can those vibrations carry?
 
-New here? Install the package as described in the [README](../README.md), then follow the [tutorial](tutorial.md). It goes from forces to thermal conductivity in a few seconds, without an electronic-structure code.
+**irrephon** starts from forces and uses the symmetry of the crystal to find the independent derivatives of its energy. You can supply forces from an electronic-structure calculation or from a model you can solve by hand. The method follows L. Fu, M. Kornbluth, Z. Cheng and C. A. Marianetti, [Phys. Rev. B **100**, 014303 (2019)](https://doi.org/10.1103/PhysRevB.100.014303).
 
-* **[Theory](theory/index.md)** defines the concepts and derives the main equations, starting from the crystal lattice.
+For a first calculation, you need Python and NumPy for the [chain](theory/0-chain.md). The [tutorial](tutorial.md) then uses irrephon on a three-dimensional crystal. Both examples run on a laptop.
+
+## Where to start
+
+| You | Start with |
+|---|---|
+| are new to phonons or to this method | [Warm-up: the method on a chain](theory/0-chain.md), then the [theory chapters](theory/index.md) in order |
+| know phonons and want to see the package at work | the [tutorial](tutorial.md), from forces to thermal conductivity in a few seconds, without an electronic-structure code |
+| are trying to read Fu's paper or thesis | the [reading companion](reading-fu.md) |
+| have a task and need the right function | the [task table](api.md#which-function-do-i-need) |
+
+Installation is described in the [README](../README.md).
+
+## What is in this manual
+
+* **[Theory](theory/index.md)** teaches the method step by step, with worked examples and exercises.
+* **[Reading Fu](reading-fu.md)** translates the notation of the original paper and thesis and explains difficult passages.
 * **[Glossary](glossary.md)** lists symbols, units and terms.
-* **Guides** cover single topics in depth: options, conventions, checks and limits.
+* **Guides** cover single topics in depth: options, conventions, checks and limits. Each begins with what it is for and the shortest way to a result.
 * **[Public API](api.md)** has a table that leads from a task to the right function.
 
 ```{toctree}
@@ -15,6 +31,7 @@ New here? Install the package as described in the [README](../README.md), then f
 
 tutorial
 theory/index
+reading-fu
 glossary
 ```
 

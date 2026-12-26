@@ -1,2 +1,31 @@
 /* Wrap table text, so that wide tables fit the page. */
 .wy-table-responsive table td, .wy-table-responsive table th { white-space: normal; }
+
+/* Folded solutions. */
+details { margin-bottom: 24px; }
+summary { cursor: pointer; font-weight: bold; margin-bottom: 12px; }
+
+/* Interactive figures, drawn by labs.js. */
+.lab { border: 1px solid #dcdcdc; border-radius: 8px; padding: 16px; margin-bottom: 14px; background: white; color: #191919; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04); }
+.lab-title { font-weight: 700; font-size: 16px; margin-bottom: 10px; line-height: 1.35; }
+.lab-controls { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; margin-bottom: 10px; }
+.lab .lab-slider { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 14px; font-weight: normal; color: inherit; }
+.lab-slider input[type="range"] { width: 135px; padding: 0; accent-color: #257de0; }
+.lab-slider output { min-width: 3.6em; font-variant-numeric: tabular-nums; }
+.lab-choice { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 14px; }
+.lab button { font: inherit; font-size: 14px; padding: 4px 10px; border: 1px solid #999999; border-radius: 4px; background: white; color: #191919; cursor: pointer; }
+.lab button:hover { background: #f1f5fa; }
+.lab button[aria-pressed="true"] { background: #1c62b2; border-color: #1c62b2; color: white; }
+.lab button:focus-visible, .lab input:focus-visible, .lab circle:focus-visible { outline: 3px solid #f47230; outline-offset: 2px; }
+.lab-frame { overflow-x: auto; }
+.lab-stage { position: relative; min-width: 560px; width: 100%; }
+.lab-frame svg { display: block; width: 100%; height: auto; user-select: none; -webkit-user-select: none; }
+.lab-overlay { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
+.lab-tag { position: absolute; width: max-content; font-size: 13px; line-height: 1.2; white-space: nowrap; color: #191919; transform: translate(-50%, -50%); }
+.lab-tag.left { transform: translate(0, -50%); }
+.lab-tag.right { transform: translate(0, -50%); text-align: right; }
+.lab-tag.muted { color: #666666; font-size: 12px; }
+.lab-tag.bold { font-weight: 700; }
+.lab-eq { margin-top: 8px; padding: 8px 12px; border-radius: 6px; background: #f6f9fc; border: 1px solid #e3ebf3; font-size: 14px; line-height: 1.5; overflow-x: auto; }
+.lab-output { min-height: 2.8em; margin-top: 8px; font-size: 15px; line-height: 1.45; }
+.lab .mjx-container { margin: 0 !important; display: inline-block !important; }

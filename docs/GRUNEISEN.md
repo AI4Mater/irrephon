@@ -1,5 +1,13 @@
 # Cubic interpolation and mode Grüneisen parameters
 
+This guide shows how to use fitted cubic derivatives at wavevectors outside the mesh, and how to get the change of phonon frequencies with volume from them.
+
+**Before you start.** You need a harmonic model and a cubic fit. [Interpolation and strain](theory/4-interpolation-strain.md) explains why cubic terms determine Grüneisen parameters. [Step 6 of the tutorial](tutorial.md) computes them and checks them against a direct calculation.
+
+**In short.** `CubicInterpolator(model, x)` evaluates the cubic tensor anywhere. `StrainResponse` combines it with the harmonic model and returns $\gamma$ for each mode. For non-cubic crystals decide whether internal coordinates relax. For polar crystals read the section on [other strains and polar crystals](#other-strains-and-polar-crystals) first. As an independent test, [direct strain calculations](#direct-strain-calculations) give the same quantity from phonons at two volumes.
+
+## How it works
+
 The two stages are local. The first transforms a fitted cubic tensor on a full finite translation group to a real-space representation. The second contracts it with the atomic displacements produced by a homogeneous dilation. See Fu et al., PRB 100, 014303 (2019), Sec. II H, Eqs. (25)–(30), (50)–(51), and Fu's thesis §§3.2 and 5.1.
 
 ## Usage

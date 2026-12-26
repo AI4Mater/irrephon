@@ -1,5 +1,13 @@
 # Harmonic model and density of states
 
+This guide is about phonon frequencies: how to build a model from force constants, how to include the electric field in polar crystals, and how to compute a density of states.
+
+**Before you start.** [Harmonic phonons](theory/1-lattice-dynamics.md#harmonic-phonons) defines the dynamical matrix. For insulators with charged ions read [Polar crystals](theory/4-interpolation-strain.md#polar-crystals) as well.
+
+**In short.** Use `HarmonicModel(crystal, pairs)` for a nonpolar crystal or a metal, and `HarmonicModel.from_full(...)` with Born charges and the dielectric tensor for a polar insulator. Call `frequencies(q)` for the phonons. Negative values stand for imaginary frequencies.
+
+## Usage
+
 `HarmonicModel` joins short-range force constants to the nonanalytic correction that was removed from them. It can replace a pair list in `SelfEnergy`, `StrainResponse` and `density_of_states`. Plain pair lists still work.
 
 ```python

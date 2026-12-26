@@ -45,40 +45,78 @@ Arrays over displacements have the shape (cells, atoms, 3). Matrices and tensor 
 
 ## Terms
 
-**Acoustic sum rule.** Force constants summed over all atoms on one leg vanish, because a uniform translation costs no energy.
+**Acoustic branch.** One of the three branches whose frequency goes to zero at Γ. For long waves they are sound.
+
+**Acoustic sum rule.** Force constants summed over all atoms on one leg vanish, because a uniform translation costs no energy. See [chapter 1](theory/1-lattice-dynamics.md#energy-expansion).
 
 **Anchor.** The first atom of a real-space force constant, from which images of the other atoms are measured.
 
+**Anharmonic.** Coming from the terms of the energy beyond second order.
+
+**Born effective charge.** Dipole moment created per unit displacement of an ion, as a tensor.
+
+**Born–Oppenheimer energy.** Energy of the electrons and nuclei as a function of the nuclear positions. A density functional code computes it.
+
+**Branch.** One of the $3n_a$ phonon frequencies at each wavevector, followed through the Brillouin zone.
+
+**Brillouin zone.** The set of all different wavevectors.
+
 **Bundled measurement (BID).** A displacement that probes many irreducible derivatives together. A linear system separates them.
 
+**Character.** Trace of a representation matrix. Characters count irreps without a choice of basis.
+
 **Condition number.** Ratio of the largest to the smallest singular value of the design matrix. It limits how much relative errors can grow in the fit.
+
+**Degeneracy.** Number of modes that share one frequency. Symmetry forces it to be at least the dimension of the irrep.
+
+**Design matrix.** Matrix $C$ in $y=Cd$, which leads from irreducible derivatives to forces.
 
 **Dynamical tensor.** Fourier transform of the force constants for a tuple of wavevectors.
 
 **Error tail.** Dependence of a finite-difference result on the amplitude, quadratic for central differences.
 
+**Force constant.** Derivative of the energy with respect to displacements. At second order it is the stiffness of a spring between two atoms.
+
+**Grüneisen parameter.** Relative decrease of a frequency per relative increase of the volume.
+
 **Holdout.** A measurement that is left out of the fit and then predicted.
 
-**Irreducible derivative.** One of the independent real numbers that remain in the dynamical tensors after all symmetries are used.
+**Irreducible derivative.** One of the independent real numbers that remain in the dynamical tensors after all symmetries are used. For the chain in [chapter 0](theory/0-chain.md#symmetry-removes-most-of-the-unknowns) there are three.
 
-**Irrep.** Irreducible representation, the smallest set of displacements that transform among themselves under a group.
+**Irrep.** Irreducible representation, a type of behaviour under the operations of a group. Its partners are the smallest set of patterns that transform among themselves. The triangle in [chapter 2](theory/2-symmetry.md#part-i-a-triangle) shows examples.
+
+**LBTE.** Linearized Boltzmann transport equation. It includes the phonons that collisions put back into the heat flow.
 
 **Leg.** One index of a force constant or dynamical tensor, with its wavevector.
 
-**Little group.** Operations that leave a wavevector unchanged up to a reciprocal vector.
+**Little group.** Operations that leave a wavevector unchanged up to a reciprocal vector. A larger little group means more degeneracy and fewer free numbers.
+
+**LO–TO splitting.** Difference between longitudinal and transverse optical frequencies near Γ, caused by the electric field in polar crystals.
+
+**Measurement.** One estimate of a directional derivative, often assembled from several force calculations. For example, a central difference uses two calculations for one pattern at one step size. A calculation at the equilibrium geometry can be shared between several measurements.
 
 **Lone measurement (LID).** A displacement that probes as few irreducible derivatives as possible.
 
-**Mesh.** The wavevectors that fit in a supercell. PRB speaks of the finite translation group $\hat S_{BZ}$.
+**Mesh.** The wavevectors that fit in a supercell. PRB speaks of the finite translation group (FTG) of $\hat S_{BZ}$.
 
 **Multiplicity.** How often an irrep occurs in the displacements at a wavevector.
 
 **Nonsymmorphic.** A space group with fractional translations that no choice of origin removes.
 
+**Normal process.** A collision whose wavevectors add up without a reciprocal lattice vector.
+
+**Optical branch.** A branch with a nonzero frequency at Γ, where the atoms of a cell move against each other.
+
 **Orbit.** Wavevector tuples connected by symmetry. A star is the orbit of a single wavevector.
 
 **Partner.** One basis vector of an irrep with dimension above one.
 
+**RTA.** Relaxation-time approximation. Every collision counts as a loss of heat flow.
+
 **Stabilizer.** Operations that return a wavevector tuple to itself.
+
+**Star.** All wavevectors that symmetry operations generate from one.
+
+**Symmorphic.** A space group whose operations need no fractional translations if the origin is chosen well.
 
 **Umklapp.** A process whose wavevectors add up to a nonzero reciprocal vector.

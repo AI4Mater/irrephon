@@ -1,5 +1,13 @@
 # Lattice thermal conductivity
 
+This guide shows how to compute the heat that phonons carry through a crystal.
+
+**Before you start.** You need everything that a [linewidth calculation](SELF_ENERGY.md) needs. [Thermal conductivity](theory/5-interactions-transport.md#thermal-conductivity) introduces the relaxation-time approximation (RTA) and the full Boltzmann equation (LBTE).
+
+**In short.** `Transport(calc).solve(temperature)` gives the RTA conductivity in W/(m K). Add `lbte=True` for the full solution. Start with the RTA on a coarse mesh and refine the mesh until the result no longer changes. Compare both solutions at the end. In crystals with strong bonds the difference is large.
+
+## What it computes
+
 `Transport` implements the relaxation-time approximation (RTA) and direct linearized Boltzmann transport equation (LBTE) in Fu's thesis §5.4. It uses the same cubic vertices, frequency cutoff and energy integration as [SelfEnergy](SELF_ENERGY.md).
 
 ## Example
