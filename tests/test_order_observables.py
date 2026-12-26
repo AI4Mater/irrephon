@@ -306,6 +306,12 @@ class FileTests(unittest.TestCase):
         result = fit_order_manifest(plan, root, STEPS, select=False, force_atol=1e-8)
         np.testing.assert_allclose(result.fit.coefficients, target(plan.model, SHIFTS), atol=2e-3)
 
+        # An unknown unit would scale training and holdout alike and pass unnoticed.
+        for path in root.glob("*/vasprun.xml"):
+            path.write_text(path.read_text().replace("THz^2", "THz²"))
+        with self.assertRaisesRegex(ValueError, "unknown unit"):
+            fit_order_manifest(plan, root, STEPS, select=False, force_atol=1e-8)
+
     def test_bad_files(self):
         plan, root = self.prepare(3, 0)
         path = next(root.glob("train*/OUTCAR"))

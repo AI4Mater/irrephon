@@ -84,3 +84,10 @@ Some results can differ between two correct programs, or between two versions of
 | Global phase of the matrix $\Gamma_q(g)$ | $\Gamma_q(g)\,\Phi(q)\,\Gamma_q(g)^\dagger$ |
 
 The [recipes](recipes.md#compare-with-phonopy) show such a comparison.
+
+**Two kinds of characters.** An operation $\{W|w\}$ can contain a fraction $w$ of a lattice vector, and the package offers its character with and without the phase of this fraction:
+
+* `symmetry_report(...)["characters"]` belongs to the operation $\{W|w\}$ itself. Use it to compare with other programs.
+* `phonon_spectrum(...)[i].derivatives[j].character` belongs to the matrices $\Gamma_q(g)$ of the theory chapters and is $e^{2\pi i\,q\cdot w}$ times the other one.
+
+The two agree at $\Gamma$ and for operations without a fraction.

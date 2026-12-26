@@ -15,7 +15,7 @@ Start from a spring. A small change in length produces a restoring force. For ma
 
 For chapters 0–4 you need derivatives, matrix multiplication, eigenvectors and complex exponentials. Chapter 5 uses the quantum harmonic oscillator. You can work through the force calculations before studying quantization.
 
-The chapters contain twenty-five interactive figures, which work in the built manual. Move the sliders before you read the explanation, and try to predict what will happen.
+The chapters contain interactive figures, which work in the built manual. Move the sliders before you read the explanation, and try to predict what will happen.
 
 ![The steps of a calculation](../_static/workflow.svg)
 

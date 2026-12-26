@@ -112,23 +112,27 @@ If the frequencies differ at every wavevector, check the transpose of the lattic
 
 ## Compare irreps with spgrep
 
-[spgrep](https://spglib.github.io/spgrep/) constructs the irreps of a space group without knowing the displacements. It is therefore an independent test of the symmetry analysis. The comparison is ready to run in a copy of the repository and covers all 230 space groups:
+[spgrep](https://spglib.github.io/spgrep/) constructs all irreps of a little group from its operations alone. irrephon goes the other way and finds only those that occur in the displacements. The comparison tests whether both lists agree. It is ready to run in a copy of the repository and covers all 230 space groups:
 
 ```bash
 pip install spgrep
 python -m benchmarks.check_spgrep
 ```
 
-To test your own crystal, call `compare(crystal, q)` from `benchmarks.check_spgrep`. It returns the dimension and number of copies of each irrep and raises an error if the two programs disagree.
+To test your own crystal, call `compare(crystal, q)` from `benchmarks.check_spgrep`. It returns two things: a list with the dimension and the number of copies of every irrep, and the largest difference between the projectors of both programs. A projector fixes the displacements that belong to an irrep, so this checks more than the counts. Disagreement raises an error.
+
+**What the test does not cover.** Both sides use the symmetry operations and the displacement matrices of irrephon. An error in those would not show up here. They are tested separately, for example by checking that the [dynamical matrix](theory/2-symmetry.md) commutes with them.
 
 ## Find what an unstable mode leads to
 
 A calculated branch has a negative frequency. Which structure does the crystal want to adopt? Our stand-in is a cubic perovskite with springs that make the tilts of the octahedra unstable:
 
 ```python
-from irrephon import distortions, mode_patterns
+import numpy as np
+from irrephon import HarmonicModel, distortions, mode_patterns
 from irrephon.dynamical import central_force_model
 from irrephon.structure import perovskite
+from irrephon.interpolate import mesh_points
 
 a = 5.763
 cubic = perovskite(a)

@@ -38,7 +38,9 @@ class DerivativeBlock:
     is orthogonal to the three uniform translations. `matrix` is the
     multiplicity × multiplicity Hermitian block of Φ (eV/Å²). `label` and
     `character` are those of the matching irrep of the full mechanical
-    representation, not a separately numbered optical reduction.
+    representation, not a separately numbered optical reduction. The characters
+    contain the phase exp(2πi q·w) of the translation w of each operation.
+    Those of `symmetry_report` do not.
     """
 
     label: str

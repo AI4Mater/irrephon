@@ -233,6 +233,9 @@ def symmetry_report(crystal: Crystal, q: np.ndarray, symprec: float = 1e-5) -> d
     m(m + 1)/2 real parameters if it can be chosen real. At Γ
     the uniform translations are removed first.
 
+    The characters are those of the operations {W|w} themselves. The characters
+    in `phonon_spectrum(...)[i].derivatives` contain the additional phase exp(2πi q·w).
+
     Examples
     --------
     >>> import numpy as np

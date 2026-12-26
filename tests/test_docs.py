@@ -40,21 +40,24 @@ def same(printed, expected):
     return True
 
 
-def run(path):
+def run(text, name="manual"):
     """Yield the output and expected text of every example in one namespace."""
     space = {"__name__": "manual"}
-    for code, expected in blocks(path.read_text()):
+    for code, expected in blocks(text):
         out = io.StringIO()
         with contextlib.redirect_stdout(out), np.printoptions(linewidth=100):
-            exec(compile(code, str(path), "exec"), space)  # noqa: S102 - run repository examples as tests
+            exec(compile(code, name, "exec"), space)  # noqa: S102 - run repository examples as tests
         yield code, out.getvalue(), expected
 
 
 class ManualTests(unittest.TestCase):
     def check(self, name):
         text = (DOCS / name).read_text()
-        if "from phonopy" in text and not importlib.util.find_spec("phonopy"):
-            self.skipTest("needs phonopy")
+        if not importlib.util.find_spec("phonopy"):
+            # Leave out the recipes that need phonopy and run the others.
+            text = "".join(s for s in re.split(r"^(?=## )", text, flags=re.MULTILINE)
+                           if "phonopy" not in s.partition("\n")[0])
+            self.assertNotIn("from phonopy", text)
         fences = re.findall(r"^```(.*)$", text, re.MULTILINE)
         self.assertEqual(set(fences[1::2]), {""})
         self.assertLessEqual(set(fences[::2]), {"python", "text", "bash"})
@@ -65,7 +68,7 @@ class ManualTests(unittest.TestCase):
         count = 0
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
-            for code, printed, expected in run(DOCS / name):
+            for code, printed, expected in run(text, name):
                 self.assertEqual(expected is None, not printed, code)
                 if expected is not None:
                     self.assertTrue(same(printed, expected), f"{code}\nprinted:\n{printed}\nexpected:\n{expected}")

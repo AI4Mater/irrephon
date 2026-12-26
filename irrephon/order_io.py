@@ -267,7 +267,9 @@ def _read_hessian(path, host, permutation, shift):
     size = 3 * len(masses)
     if len(hessians[0]) != size or any(len(row) != size for row in hessians[0]):
         raise ValueError(f"{path}: incomplete force constants")
-    # VASP stores -Φ / sqrt(m m'), since version 6 divided by (2π)² and in THz².
+    # VASP stores -Φ / sqrt(m m'). Version 5 writes eV/(Å² amu) and names no unit, version 6 writes THz².
+    if units not in ("", "THz^2"):
+        raise ValueError(f"{path}: unknown unit {units!r} of the Hessian")
     root = np.sqrt(np.repeat(masses, 3))
     result = -np.array(hessians[0], float) * np.outer(root, root)
     if units == "THz^2":

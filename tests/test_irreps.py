@@ -6,7 +6,8 @@ import unittest
 import numpy as np
 
 from benchmarks.check_spgrep import compare, compare_time_reversal, general_crystal, named_crystals
-from irrephon import Crystal, symmetry_report
+from irrephon import Crystal, phonon_spectrum, symmetry_report
+from irrephon.dynamical import central_force_model
 
 RUTILE = named_crystals()[0][1]
 
@@ -47,6 +48,19 @@ class IrrepTests(unittest.TestCase):
             for q in ([0, 0, 0], [0, 0, 0.5], [0.5, 0.5, 0.5]):
                 checked += compare_time_reversal(crystal, q)
         self.assertGreater(checked, 10)
+
+
+class CharacterConventionTests(unittest.TestCase):
+    def test_reported_characters_differ_by_the_translation_phase(self):
+        """Rutile between Γ and X, where the fractions of a lattice vector matter."""
+        q = np.array([0.2, 0.0, 0.0])
+        report = symmetry_report(RUTILE, q)
+        phase = np.exp(2j * np.pi * np.array([op.translation for op in report["operations"]]) @ q)
+        self.assertGreater(np.abs(phase - 1).max(), 0.1)
+        blocks = phonon_spectrum(RUTILE, central_force_model(RUTILE, 1.95, 10.0), [q])[0].derivatives
+        self.assertEqual({b.label for b in blocks}, set(report["characters"]))
+        for block in blocks:
+            np.testing.assert_allclose(block.character, phase * report["characters"][block.label], atol=1e-10)
 
 
 if __name__ == "__main__":

@@ -271,13 +271,21 @@ $$
 P_\alpha=\frac{d_\alpha}{|G|}\sum_g\chi_\alpha(g)^*\,\Gamma(g)
 $$
 
-keeps the part of a displacement that belongs to irrep $\alpha$ and removes everything else. It is a **projector**: applying it twice is the same as applying it once. [Chapter 2](2-symmetry.md#counting-with-characters) uses characters to count, and [Modes that light can see](2-symmetry.md#modes-that-light-can-see) uses a projector.
+keeps the part of a displacement that belongs to irrep $\alpha$ and removes everything else. It is a **projector**: applying it twice is the same as applying it once. [Chapter 2](2-symmetry.md#counting-with-characters) uses characters to count, and [a crystal by hand](2-symmetry.md#example-a-crystal-by-hand) uses a projector to find the patterns.
 
 ## From a supercell to small blocks
 
 A crystal has two kinds of symmetry, and each produces blocks of its own.
 
-**First the translations.** They commute with one another, so one basis makes all of them diagonal. A translation $R$ has the eigenvalue $e^{2\pi i\,q\cdot R}$, and the patterns are the waves of the chain. Waves with different $q$ have different eigenvalues, and by the argument [above](#why-symmetry-produces-zeros) they do not couple. This is Bloch's theorem, seen as linear algebra. The result is one block of size $3n_a$ per wavevector.
+**First the translations.** They commute with one another, so one basis makes all of them diagonal. The patterns are waves $u(R)=e^{2\pi i\,q\cdot R}$. Shift such a wave by a lattice vector $T$. The value now found in cell $R$ is the one that was in cell $R-T$, so
+
+$$
+u(R-T)=e^{-2\pi i\,q\cdot T}\,u(R) .
+$$
+
+The wave is an eigenvector of the translation with the eigenvalue $e^{-2\pi i\,q\cdot T}$. For example, a wave with $q=\frac14$ has the values $1,i,-1,-i$ in successive cells. Shifted by one cell to the right they read $-i,1,i,-1$, which is $-i$ times the original.
+
+Waves with different $q$ have different eigenvalues for some $T$, and by the argument [above](#why-symmetry-produces-zeros) they do not couple. This is Bloch's theorem, seen as linear algebra. The result is one block of size $3n_a$ per wavevector.
 
 **Then the rotations and mirrors.** Those that keep $q$ sort the patterns inside each block by irrep.
 

@@ -37,7 +37,7 @@ class Distortion:
         Number of free amplitudes.
     variants
         Number of equivalent distorted crystals that the parent operations
-        generate, counting shifts by a lattice vector.
+        generate from the given patterns, counting shifts by a lattice vector.
     patterns
         Array (dimension, cells, atoms, 3) of orthonormal displacement patterns.
     supercell
@@ -46,6 +46,9 @@ class Distortion:
         Primitive cells of the supercell, in the order used by `patterns`.
     crystal
         Undistorted primitive cell.
+    weights
+        Mixture of the patterns that lies far from every direction of higher
+        symmetry, the default of `structure`.
     """
 
     number: int
@@ -56,6 +59,7 @@ class Distortion:
     supercell: np.ndarray = field(repr=False)
     cells: np.ndarray = field(repr=False)
     crystal: Crystal = field(repr=False)
+    weights: np.ndarray = field(repr=False)
 
     def structure(self, amplitude=0.1, weights=None):
         """Distorted supercell as a `Crystal`, atoms running fastest.
@@ -65,10 +69,10 @@ class Distortion:
         amplitude
             Largest displacement of any atom in Å.
         weights
-            Relative size of each pattern. The default is a general mixture,
-            which has the symmetry `number` and no more.
+            Relative size of each pattern. The default `self.weights` is a
+            general mixture, which has the symmetry `number` and no more.
         """
-        weights = np.sqrt(np.arange(self.dimension) + 1.0) if weights is None else np.asarray(weights, float)
+        weights = self.weights if weights is None else np.asarray(weights, float)
         if weights.shape != (self.dimension,) or not np.any(weights):
             raise ValueError(f"weights must be {self.dimension} numbers that are not all zero")
         shift = np.tensordot(weights, self.patterns, axes=1)
@@ -123,7 +127,8 @@ def distortions(crystal, waves, *, star=True, symprec=1e-5, max_cells=64):
         array (3 atoms, degeneracy) of displacements in cell 0. The columns must
         be a complete degenerate set, as returned by `mode_patterns`.
     star
-        Combine all wavevectors of each star. False keeps q and -q only.
+        Combine all wavevectors of each star. False uses only the given
+        wavevectors and their negatives.
     symprec
         Symmetry tolerance in Å.
     max_cells
@@ -147,48 +152,54 @@ def distortions(crystal, waves, *, star=True, symprec=1e-5, max_cells=64):
     if not waves:
         raise ValueError("give at least one wave")
     parent = space_group_operations(crystal, symprec)
-    images = [[np.linalg.solve(op.rotation.T.astype(float), q) for q, _ in waves] for op in parent]
-    if not star:
-        keep = [all(min(_distance(p, q), _distance(p, -q)) < 1e-6 for p, (q, _) in zip(row, waves, strict=True))
-                for row in images]
-        parent = [op for op, good in zip(parent, keep, strict=True) if good]
-        images = [row for row, good in zip(images, keep, strict=True) if good]
-    supercell = minimum_supercell_waves([q for row in images for q in row])
+    if sum(np.array_equal(op.rotation, np.eye(3)) for op in parent) > 1:
+        raise ValueError("the cell is not primitive, a fraction of a lattice vector maps the crystal onto itself")
+    images = [np.linalg.solve(op.rotation.T.astype(float), np.transpose([q for q, _ in waves])).T for op in parent]
+    supercell = minimum_supercell_waves([q for row in images for q in row] if star else [q for q, _ in waves])
     size = round(abs(np.linalg.det(supercell)))
     if size > max_cells:
         raise ValueError(f"the modes need {size} cells, more than max_cells={max_cells}")
     cells = cells_in_supercell(supercell)
-    actions = [_Action(crystal, op, supercell, cells, symprec) for op in parent]
+    actions = [_Action(crystal, op, symprec) for op in parent]
 
-    basis = np.zeros((0, len(cells) * crystal.n_atoms * 3))
-    for q, columns in waves:
+    # Real patterns of the supercell. Real and imaginary part contain q and -q.
+    def real_patterns(q, columns):
         wave = np.einsum("c,ij->jci", np.exp(2j * np.pi * cells @ q), columns).reshape(columns.shape[1], -1)
-        real = _orthonormal(np.vstack([wave.real, wave.imag]))
-        own = [a for a, row in zip(actions, images, strict=True)
-               if min(_distance(np.linalg.solve(a.rotation.T, q), s * q) for s in (1, -1)) < 1e-6]
-        if any(np.linalg.norm(m - m @ real.T @ real) > 1e-4 for m in (a(real, 0) for a in own)):
+        return np.vstack([wave.real, wave.imag])
+
+    rows = []
+    for i, (q, columns) in enumerate(waves):
+        own = [a for a, row in zip(actions, images, strict=True) if min(_distance(row[i], q), _distance(row[i], -q)) < 1e-6]
+        real = _orthonormal(real_patterns(q, columns))
+        overlap = _overlaps(real, own, [q], cells)
+        if np.max(np.abs(overlap @ overlap.transpose(0, 2, 1) - np.eye(len(real)))) > 1e-4:
             raise ValueError(f"the patterns at {q} are not a complete degenerate set of this crystal")
-        basis = np.vstack([basis, real])
-    if star:
-        basis = np.vstack([a(_orthonormal(basis), 0) for a in actions])
-    basis = _orthonormal(basis)
-    uniform = np.tile(np.eye(3), len(cells) * crystal.n_atoms) / np.sqrt(len(cells) * crystal.n_atoms)
-    if np.linalg.norm(uniform @ basis.T) > 1e-4:
+        if star:
+            rows += [real_patterns(row[i], a.phases(row[i])[:, None] * (a.matrix @ columns))
+                     for a, row in zip(actions, images, strict=True)]
+        else:
+            rows.append(real)
+    basis = _orthonormal(np.vstack(rows))
+    # Polar modes displace the atoms on average. Only a rigid shift is excluded.
+    uniform = np.tile(np.eye(3), size * crystal.n_atoms) / np.sqrt(size * crystal.n_atoms)
+    if np.linalg.svd(uniform @ basis.T, compute_uv=False)[0] > 1 - 1e-6:
         raise ValueError("the patterns contain a uniform translation, which does not distort the crystal")
 
     # Every parent operation, including shifts by one cell, as a matrix on the patterns.
-    group = np.array([a(basis, t) @ basis.T for a in actions for t in range(len(cells))])
-    listed = [(a, t) for a in actions for t in range(len(cells))]
+    points = [q for row in images for q in row] if star else [q for q, _ in waves]
+    group = _overlaps(basis, actions, points, cells)
+    listed = [(a, t) for a in actions for t in range(size)]
     _, first = np.unique(np.round(group.reshape(len(group), -1), 4) + 0.0, axis=0, return_index=True)
     distinct = group[first]
     result = []
     for space in _isotropy_spaces(distinct):
-        fixed = np.linalg.norm(np.einsum("gij,kj->gki", group, space) - space, axis=(1, 2)) < 1e-4
+        inside, moved = _images(space, group)
+        fixed = moved < 1e-6
         kept = [item for item, good in zip(listed, fixed, strict=True) if good]
         kind = _space_group(crystal, supercell, cells, kept, symprec)
-        result.append(Distortion(kind.number, kind.international_short, len(space), len(group) // len(kept),
-                                 (space @ basis).reshape(len(space), len(cells), crystal.n_atoms, 3),
-                                 supercell, cells, crystal))
+        result.append(Distortion(kind.number, kind.international_short, len(space), int(np.count_nonzero(inside)) // len(kept),
+                                 (space @ basis).reshape(len(space), size, crystal.n_atoms, 3),
+                                 supercell, cells, crystal, _general_weights(space, group[~fixed])))
     return sorted(result, key=lambda d: (d.dimension, d.variants, -d.number))
 
 
@@ -203,37 +214,71 @@ def _orthonormal(rows, tol=1e-6):
 
 
 class _Action:
-    """One operation acting on real displacements of the supercell."""
+    """One operation acting on displacement waves."""
 
-    def __init__(self, crystal, operation, supercell, cells, symprec):
+    def __init__(self, crystal, operation, symprec):
         self.rotation = operation.rotation.astype(float)
         self.translation = operation.translation
+        atoms, self.lattices = atom_map(crystal, operation, tol=symprec)
+        self.atoms = np.asarray(atoms)
         self.cartesian = cartesian_rotation(crystal, operation)
-        atoms, lattices = atom_map(crystal, operation, tol=symprec)
-        self.cells, self.supercell = cells, supercell
-        self.keys = {tuple(self._reduce(c)): i for i, c in enumerate(cells)}
-        self.targets = np.empty((len(cells), len(cells), crystal.n_atoms), int)
-        moved = np.rint(cells @ self.rotation.T).astype(int)
-        for t, shift in enumerate(cells):
-            for kappa in range(crystal.n_atoms):
-                where = moved + shift + lattices[kappa].astype(int)
-                self.targets[t, :, kappa] = [self.keys[tuple(self._reduce(c))] * crystal.n_atoms + atoms[kappa] for c in where]
+        # The turned arrows at the new atoms. `phases` adds the cells the atoms move to.
+        self.matrix = np.zeros((3 * crystal.n_atoms, 3 * crystal.n_atoms))
+        for old, new in enumerate(self.atoms):
+            self.matrix[3 * new:3 * new + 3, 3 * old:3 * old + 3] = self.cartesian
 
-    def _reduce(self, cell):
-        local = np.linalg.solve(self.supercell.astype(float), cell)
-        return np.rint(cell - self.supercell @ np.floor(local + 1e-8)).astype(int)
-
-    def __call__(self, rows, shift):
-        """Rows of displacements after the operation followed by a shift by cell number `shift`."""
-        field_ = rows.reshape(len(rows), -1, 3) @ self.cartesian.T
-        moved = np.empty_like(field_)
-        moved[:, self.targets[shift].ravel()] = field_
-        return moved.reshape(len(rows), -1)
+    def phases(self, q):
+        """Factor of each component of a moved wave that arrives at wavevector q."""
+        factor = np.empty(len(self.atoms), dtype=complex)
+        factor[self.atoms] = np.exp(-2j * np.pi * np.asarray(self.lattices) @ q)
+        return np.repeat(factor, 3)
 
 
-def _null_space(matrix, tol=1e-4):
-    _, values, vectors = np.linalg.svd(matrix)
-    return vectors[np.count_nonzero(values > tol):]
+def _overlaps(basis, actions, points, cells):
+    """Overlap of every moved pattern with every pattern, for all actions and all shifts by one cell.
+
+    Entry [g, i, j] is the content of pattern j in the image of pattern i. The
+    matrix is orthogonal if the operation maps the patterns among themselves. An
+    operation can also move a pattern to other wavevectors, which then do not
+    contribute. The result has one block of len(cells) shifts per action.
+    """
+    waves = []
+    for q in points:
+        for p in (q, -np.asarray(q)):
+            if all(_distance(p, other) > 1e-6 for other in waves):
+                waves.append(p)
+    waves = np.array(waves)
+    table = basis.reshape(len(basis), len(cells), -1)
+    amplitude = np.einsum("qc,bcx->qbx", np.exp(-2j * np.pi * waves @ cells.T), table) / len(cells)
+    shifts = np.exp(-2j * np.pi * cells @ waves.T)
+    result = np.zeros((len(actions), len(cells), len(basis), len(basis)))
+    for g, action in enumerate(actions):
+        moved = np.linalg.solve(action.rotation.T, waves.T).T
+        for old, q in enumerate(moved):
+            new = next((k for k, p in enumerate(waves) if _distance(p, q) < 1e-6), None)
+            if new is None:
+                continue
+            image = amplitude[old] @ action.matrix.T * action.phases(waves[new])
+            part = len(cells) * image @ amplitude[new].conj().T
+            result[g] += (shifts[:, new, None, None] * part).real
+    return result.reshape(-1, len(basis), len(basis))
+
+
+def _null_space(matrix, tol=1e-6):
+    """Orthonormal rows that a positive semidefinite matrix maps to zero."""
+    values, vectors = np.linalg.eigh(matrix)
+    return vectors[:, values < tol].T
+
+
+def _images(space, group):
+    """Whether each operation keeps the space among the patterns, and how far it moves the space.
+
+    A moved pattern x G has squared length |x G|² inside the patterns, and
+    |x G - x|² = 2 - 2 x G xᵀ in total, because the operation keeps lengths.
+    """
+    moved = np.einsum("ai,gij->gaj", space, group)
+    inside = len(space) - np.sum(moved**2, axis=(1, 2)) < 1e-6
+    return inside, 2 * (len(space) - np.einsum("gaj,aj->g", moved, space))
 
 
 def _isotropy_spaces(group):
@@ -245,7 +290,7 @@ def _isotropy_spaces(group):
 
     fixed = {}
     for matrix in group:
-        space = _null_space(matrix - np.eye(size))
+        space = _null_space(2 * np.eye(size) - matrix - matrix.T)
         if len(space):
             fixed.setdefault(key(space.T @ space), space)
     outside = [np.eye(size) - space.T @ space for space in fixed.values()]
@@ -256,19 +301,32 @@ def _isotropy_spaces(group):
         if key(projector) in seen:
             continue
         # Mark every equivalent space, so that only one of them is kept.
-        seen.update(key(p) for p in group @ projector @ group.transpose(0, 2, 1))
+        inside, _ = _images(space, group)
+        seen.update(key(p) for p in group[inside].transpose(0, 2, 1) @ projector @ group[inside])
         found.append(space)
         for other in outside:
-            smaller = _null_space(np.vstack([np.eye(size) - projector, other]))
+            smaller = _null_space(np.eye(size) - projector + other)
             if 0 < len(smaller) < len(space):
                 queue.append(smaller)
     return found
 
 
+def _general_weights(space, others):
+    """Mixture of the rows of `space` that all `others` move as far as possible."""
+    if len(space) == 1 or not len(others):
+        return np.ones(len(space))
+    trial = np.random.default_rng(0).normal(size=(200, len(space)))
+    trial /= np.linalg.norm(trial, axis=1)[:, None]
+    # Squared distance between x and its image, for every operation and trial.
+    restricted = np.einsum("ai,gij,bj->gab", space, others, space)
+    distance = 2 - 2 * np.einsum("ta,gab,tb->gt", trial, restricted, trial)
+    return trial[np.argmax(distance.min(axis=0))]
+
+
 def _space_group(crystal, supercell, cells, kept, symprec):
     """Space-group type of the operations (action, cell shift) that survive."""
     # The kept pure translations may form a finer lattice than the supercell.
-    pure = [cells[t] for a, t in kept if np.array_equal(a.rotation, np.eye(3)) and not np.any(a.translation)]
+    pure = [cells[t] for a, t in kept if np.array_equal(a.rotation, np.eye(3))]
     vectors = np.vstack([np.array(pure), supercell.T])
     lattice = _integer_basis(vectors)
     if np.linalg.det(crystal.lattice @ lattice) < 0:

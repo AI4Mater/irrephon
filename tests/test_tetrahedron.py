@@ -2,6 +2,7 @@
 
 import importlib.util
 import unittest
+from unittest import mock
 
 import numpy as np
 import spglib
@@ -96,6 +97,16 @@ class TetrahedronTests(unittest.TestCase):
                 weights = tetrahedron_weights(corners, [-1.0, 2.0], levels(mesh), step=True)
                 np.testing.assert_allclose(weights[:, 0], 0)
                 np.testing.assert_allclose(weights[:, 1], 1)
+
+    def test_small_batches_give_the_same_weights(self):
+        mesh = [4, 3, 5]
+        corners, energies = tetrahedra(mesh, cell(*BRAVAIS["aP"][0])), levels(mesh)
+        x = [0.4, 0.1, 0.8]
+        for step in (False, True):
+            expected = tetrahedron_weights(corners, x, energies, step=step)
+            for size in (1, 100, corners.size - 1, corners.size, 3 * corners.size):
+                with mock.patch("irrephon.tetrahedron._CHUNK", max(size, 16)):
+                    np.testing.assert_allclose(tetrahedron_weights(corners, x, energies, step=step), expected, atol=1e-13)
 
     def test_lattices_cover_every_case(self):
         for name, shapes in BRAVAIS.items():

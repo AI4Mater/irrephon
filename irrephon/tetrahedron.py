@@ -85,6 +85,47 @@ def _middle(x, e, power):
     ) / 4
 
 
+def _add_weights(result, corners, part, samples, energies, step):
+    """Add the weights of some tetrahedra and bands to `result`, shape (samples, points * bands)."""
+    points, bands = energies.shape
+    table = energies[:, part][corners].reshape(4, -1)
+    index = (corners[..., None] * bands + part).reshape(4, -1)
+    order = np.argsort(table, axis=0)
+    e = np.take_along_axis(table, order, axis=0)
+    index = np.take_along_axis(index, order, axis=0)
+    # Sorted by the lowest corner, a sample cuts tetrahedra of a short window
+    # only. Everything before the window lies below the sample.
+    rank = np.argsort(e[0])
+    e, index = e[:, rank], index[:, rank]
+    span = np.max(e[3] - e[0])
+    below_all, done = np.zeros(points * bands), 0
+    for i in np.argsort(samples):
+        row, x = result[i], samples[i]
+        begin = np.searchsorted(e[0], x - span)
+        stop = np.searchsorted(e[0], x, side="right")
+        window, inside = e[:, begin:stop], index[:, begin:stop]
+        is_cut = window[3] > x
+        v = window[:, is_cut]
+        below = np.sum(v <= x, axis=0)
+        weight = np.empty_like(v)
+        for count in (1, 2, 3):
+            chosen = below == count
+            u = v[:, chosen]
+            if count == 1:
+                weight[:, chosen] = _low(x, u, step)
+            elif count == 2:
+                weight[:, chosen] = _middle(x, u, step)
+            else:
+                # Upside down, this is the first case again.
+                top = _low(-x, -u[::-1], step)[::-1]
+                weight[:, chosen] = 0.25 - top if step else top
+        row += np.bincount(inside[:, is_cut].ravel(), weight.ravel(), len(row))
+        if step:
+            below_all += np.bincount(index[:, done:begin].ravel(), minlength=len(row))
+            done = begin
+            row += (below_all + np.bincount(inside[:, ~is_cut].ravel(), minlength=len(row))) / 4
+
+
 def tetrahedron_weights(corners, samples, energies, *, step=False):
     """Weights of the mesh points for an integral over the Brillouin zone.
 
@@ -110,42 +151,9 @@ def tetrahedron_weights(corners, samples, energies, *, step=False):
     samples = np.asarray(samples, float)
     points, bands = energies.shape
     result = np.zeros((len(samples), points * bands))
-    for part in np.array_split(np.arange(bands), max(1, corners.size * bands // _CHUNK)):
-        table = energies[:, part][corners].reshape(4, -1)
-        index = (corners[..., None] * bands + part).reshape(4, -1)
-        order = np.argsort(table, axis=0)
-        e = np.take_along_axis(table, order, axis=0)
-        index = np.take_along_axis(index, order, axis=0)
-        # Sorted by the lowest corner, a sample cuts tetrahedra of a short window
-        # only. Everything before the window lies below the sample.
-        rank = np.argsort(e[0])
-        e, index = e[:, rank], index[:, rank]
-        span = np.max(e[3] - e[0])
-        below_all, done = np.zeros(points * bands), 0
-        for i in np.argsort(samples):
-            row, x = result[i], samples[i]
-            begin = np.searchsorted(e[0], x - span)
-            stop = np.searchsorted(e[0], x, side="right")
-            window, inside = e[:, begin:stop], index[:, begin:stop]
-            is_cut = window[3] > x
-            v = window[:, is_cut]
-            below = np.sum(v <= x, axis=0)
-            weight = np.empty_like(v)
-            for count in (1, 2, 3):
-                chosen = below == count
-                u = v[:, chosen]
-                if count == 1:
-                    weight[:, chosen] = _low(x, u, step)
-                elif count == 2:
-                    weight[:, chosen] = _middle(x, u, step)
-                else:
-                    # Upside down, this is the first case again.
-                    top = _low(-x, -u[::-1], step)[::-1]
-                    weight[:, chosen] = 0.25 - top if step else top
-            row += np.bincount(inside[:, is_cut].ravel(), weight.ravel(), len(row))
-            if step:
-                below_all += np.bincount(index[:, done:begin].ravel(), minlength=len(row))
-                done = begin
-                row += (below_all + np.bincount(inside[:, ~is_cut].ravel(), minlength=len(row))) / 4
+    # Keep the arrays small, first by groups of tetrahedra and then by groups of bands.
+    for group in np.array_split(corners, -(-corners.size // _CHUNK), axis=1):
+        for part in np.array_split(np.arange(bands), min(bands, -(-group.size * bands // _CHUNK))):
+            _add_weights(result, group, part, samples, energies, step)
     # Six tetrahedra fill one mesh cell.
     return result.reshape(len(samples), points, bands).transpose(1, 0, 2) / 6

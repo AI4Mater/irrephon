@@ -568,7 +568,7 @@ On the tilted path the longitudinal mode and one transverse mode are both even, 
 The next figure shows the $2\times2$ matrix itself. Its coupling $C$ measures how far the path is tilted.
 
 <div class="lab" data-lab="crossing">
-<p>This interactive figure needs JavaScript.</p>
+Interactive figure. Build the manual and open this page in a browser to use it.
 </div>
 
 **Try it.** Set $C=0$ and move $q$ through the crossing. The longitudinal mode (blue) stays longitudinal. Then choose $C=8$ and repeat. The branches no longer meet, and the upper one turns gradually from transverse (orange) to longitudinal. The two modes exchange their patterns.

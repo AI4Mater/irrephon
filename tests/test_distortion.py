@@ -56,6 +56,33 @@ class DistortionTests(unittest.TestCase):
         self.assertEqual((single.number, single.dimension, single.variants), (127, 1, 2))
         self.assertEqual(len(single.cells), 2)
 
+    def test_two_arms_without_the_rest_of_the_star(self):
+        """Operations that exchange the arms, or leave the arm that is present, count."""
+        self.check(distortions(PEROVSKITE, [(M, tilts([2])), ([0.5, 0, 0.5], tilts([1]))], star=False),
+                   {(139, 1, 4), (127, 1, 4), (71, 2, 8)})
+
+    def test_polar_modes_of_unequal_masses(self):
+        """Isotropy subgroups of the vector irrep: one entry for each kind of direction."""
+        a = 2.83
+        nacl = Crystal(a * np.array([[0, 1, 1], [1, 0, 1], [1, 1, 0]]), ["Na", "Cl"], [[0, 0, 0], [0.5, 0.5, 0.5]], [22.99, 35.45])
+        springs = {"P": [(A / 2, 8.0), (A / 2**0.5, 1.0), (A * 3**0.5 / 2, 1.0)], "F": [(a, 2.0)]}
+        for crystal, bonds, expected in (
+            (nacl, springs["F"], [107, 160, 44, 8, 8, 1]),
+            (PEROVSKITE, springs["P"], [99, 160, 38, 8, 6, 1]),
+        ):
+            model = HarmonicModel(crystal, [p for bond, k in bonds for p in central_force_model(crystal, bond, k)])
+            result = distortions(crystal, [([0, 0, 0], mode_patterns(crystal, model, [0, 0, 0], 3))])
+            self.assertEqual([d.number for d in result], expected)
+            for d in result:
+                self.assertEqual(found_by_spglib(d), d.number)
+
+    def test_default_mixture_is_general_in_every_basis(self):
+        generator = np.random.default_rng(1)
+        for _ in range(12):
+            turn = np.linalg.qr(generator.normal(size=(3, 3)))[0]
+            for d in distortions(PEROVSKITE, [(R, tilts([0, 1, 2]) @ turn)]):
+                self.assertEqual(found_by_spglib(d), d.number)
+
     def test_nonsymmorphic_boundary_modes(self):
         """The pairs at X of diamond split into chiral, centred and general structures."""
         crystal = diamond(3.57)
@@ -106,6 +133,9 @@ class DistortionTests(unittest.TestCase):
             distortions(PEROVSKITE, [(R, tilts([0]))])
         with self.assertRaisesRegex(ValueError, "uniform translation"):
             distortions(PEROVSKITE, [([0, 0, 0], np.tile(np.eye(3), (5, 1)))])
+        with self.assertRaisesRegex(ValueError, "not primitive"):
+            double = Crystal(A * np.diag([1, 1, 2]), ["C", "C"], [[0, 0, 0], [0, 0, 0.5]], [12.0, 12.0])
+            distortions(double, [([0, 0, 0], np.vstack([np.eye(3), -np.eye(3)]))])
         with self.assertRaisesRegex(ValueError, "max_cells"):
             distortions(PEROVSKITE, [([1 / 7, 0, 0], tilts([0]))])
         with self.assertRaisesRegex(ValueError, "weights"):
