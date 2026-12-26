@@ -1,4 +1,4 @@
-# 0. Warm-up: the whole method on a chain
+# 0. The method on a chain
 
 Consider a line of alternating light and heavy atoms joined by springs. We can solve its vibrations directly. We can also pretend that the springs are unknown and infer their stiffnesses from a few measured forces. Do the two routes give the same frequencies?
 

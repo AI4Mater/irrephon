@@ -4,7 +4,12 @@
 
 In the [chain](0-chain.md), a mirror took each of our patterns into itself or its negative. Only even products survived in the energy. A rotation can instead turn one pattern into a mixture of several. To use symmetry in that case, we need to identify which patterns transform together.
 
-The chapter has two halves. The first treats a triangle of three atoms, where every step can be drawn. The second adds what is special about crystals: wavevectors.
+The chapter has four parts.
+
+1. A **triangle** of three atoms, where every step can be drawn.
+2. A **crystal**, which adds wavevectors. This part covers the phonons at one $q$.
+3. **Several waves together**: anharmonic terms of any order, and distortions of unstable crystals.
+4. **Nonsymmorphic groups**, whose operations contain fractions of a lattice vector.
 
 ## Part I: a triangle
 
@@ -642,7 +647,11 @@ Rocksalt absorbs infrared light: the two ions carry opposite charges and move ag
 
 Symmetry gives permission and says nothing about strength. An allowed line can be too weak to see. In a polar crystal, the infrared modes also split into transverse and longitudinal ones, see [chapter 4](4-interpolation-strain.md#polar-crystals).
 
-## Any order
+## Part III: several waves together
+
+Anharmonic terms couple two or more waves, and an unstable crystal can distort along several modes at once. The tools of Part II carry over.
+
+### Any order
 
 At order $N$ the operation acts on every leg of the tensor $D$ at once,
 
@@ -696,9 +705,61 @@ The real numbers $d_i$ are the coefficients that the package fits. Their *number
 
 `OrderMesh` uses an orthonormal basis that is convenient for computing but otherwise arbitrary. A single coefficient has no physical meaning by itself, while the tensor built from all of them does. To print values that can be compared with a paper, name the partners and use [`SymmetryCoordinates`](../IRREDUCIBLE.md). Signs and rotations of the partners are still a convention that both sides have to share.
 
-## Nonsymmorphic groups
+### Requirements on the mesh
 
-*This section can be skipped on first reading.*
+The mesh must map onto itself under the space group. An equal multiple of the three primitive vectors always qualifies. For other shapes the code checks and raises an error.
+
+The symmetry that is found depends on the tolerance `symprec` in $\mathrm{Å}$. Coordinates rounded to a few decimals can hide symmetry, and the mesh classes warn when a ten times larger tolerance finds more operations.
+
+### Freezing in a mode
+
+A mode with $\omega^2<0$ lowers the energy when the crystal is displaced along it. The structure is unstable and distorts until higher-order terms stop the motion. Which structure comes out? Symmetry cannot say how far the atoms go, but it gives a short list of candidates.
+
+A single mode offers no choice except the sign. A degenerate set does, since any mixture of its partners is also a mode. Take a cubic perovskite $ABX_3$. The octahedra around the $B$ atoms can tilt about $x$, $y$ or $z$, alternating from cell to cell. At $R=(\frac12,\frac12,\frac12)$ these three tilts are partners of one irrep, so the tilt axis can point anywhere.
+
+![A layer of alternately tilted octahedra, and special directions of the tilt axis on a cube](../_static/tilt.svg)
+
+*Left: one layer of octahedra seen along the tilt axis. In the layers above and below, the tilts are reversed. Right: the special directions of the axis. They point to the faces, edges and corners of a cube.*
+
+The operations that leave the distorted crystal unchanged form the **isotropy subgroup** of the pattern. For a general direction few operations survive. Special directions keep more of them. We can find these directions with the tools we have:
+
+1. Each operation $g$, including shifts by a lattice vector, acts as a matrix on the possible patterns.
+2. The patterns that $g$ leaves unchanged form a line, a plane or a larger space, the solutions of $(\Gamma(g)-1)\,v=0$.
+3. Intersect these spaces in all possible ways. Every space that appears has its own isotropy subgroup.
+
+`distortions` does this. In the model below, stiff springs hold the octahedra together and weak ones resist the tilts, so the tilts are the softest modes at $R$. In an unstable crystal they would have $\omega^2<0$, which the package prints as a negative frequency. The analysis is the same:
+
+```python
+from irrephon import distortions, mode_patterns
+
+a, cubic = 5.763, perovskite(5.763)
+soft = HarmonicModel(cubic, central_force_model(cubic, a / 2, 10.0) + central_force_model(cubic, 0.87 * a, 0.05))
+R = [0.5, 0.5, 0.5]
+print(soft.frequencies(R)[:4].round(2))
+tilts = mode_patterns(cubic, soft, R)  # the lowest mode and its partners
+for d in distortions(cubic, [(R, tilts)]):
+    print(d.number, d.symbol, "free amplitudes:", d.dimension, "variants:", d.variants)
+```
+
+```text
+[0.44 0.44 0.44 0.57]
+140 I4/mcm free amplitudes: 1 variants: 6
+167 R-3c free amplitudes: 1 variants: 8
+74 Imma free amplitudes: 1 variants: 12
+15 C2/c free amplitudes: 2 variants: 24
+12 C2/m free amplitudes: 2 variants: 24
+2 P-1 free amplitudes: 3 variants: 48
+```
+
+The first three lines are the special directions of the figure. The number of variants counts equivalent choices: 6 faces, 8 corners and 12 edges of the cube. In a real crystal they appear as domains. In the next two lines the axis may point anywhere within a certain plane, and the last line is a general direction.
+
+`d.structure(0.1)` returns the distorted supercell, with a largest displacement of $0.1\ \mathrm{Å}$, as input for a relaxation. Only such a calculation can tell which candidate has the lowest energy.
+
+**Several wavevectors.** A mode at $q$ has equal partners at all points of its star, and they can freeze in together. `distortions` includes them unless `star=False`. Different modes can also be combined by listing them. The tilts at $R$ and those at $M=(\frac12,\frac12,0)$, where neighbouring layers tilt alike, together give the structure $Pnma$ of many real perovskites, with a tilt of the second kind about one axis and of the first kind about the other two.
+
+## Part IV: nonsymmorphic groups
+
+*This part can be skipped on first reading.*
 
 A space group is **symmorphic** if, for some choice of origin, every translation $w$ is a lattice vector. In a nonsymmorphic group some operations contain a fractional translation that no choice of origin removes, as in a screw axis or a glide plane. Rocksalt is symmorphic and diamond is not.
 
@@ -740,6 +801,23 @@ print(model.frequencies(x).round(3))
 ```
 
 All irreps are two-dimensional and every branch is doubly degenerate, as seen in [chapter 1](1-lattice-dynamics.md#example-diamond-with-springs). Rocksalt has the same rotations and reflections, but its irreps at $X$ include one-dimensional ones.
+
+### Seeing the sign change
+
+<div class="lab" data-lab="nonsymmorphic">
+<img src="../_static/nonsymmorphic.svg" alt="Glide-protected band sticking at the zone boundary versus a gap opened when glide symmetry is broken, alongside the complex phase circle of glide eigenvalues.">
+</div>
+
+*A zigzag chain with the glide $g=\{m_y\mid\frac12\}$, which reflects the chain in the dashed line and shifts it by half a cell. Top: a wave on the chain. Grey arrows show the wave before the glide, coloured arrows after it, and the ring follows one atom. Bottom left: the two branches. Bottom right: the factors of the wave in the complex plane.*
+
+**Try it.**
+
+1. Set $q=0$ and apply the glide once, then twice. The lower branch does not change at all.
+2. Set $q=\frac12$ and apply the glide twice. The ring has moved by one cell, to an equivalent atom, and every arrow points the other way. This is the factor $e^{-2\pi i q}=-1$. A single glide gives $-i$ or $+i$, a shift by a quarter of a period.
+3. Look at the two branches at $q=\frac12$. They touch, because the glide and the inversion about the middle of a bond anticommute there.
+4. Raise $\Delta K$. Strong and weak bonds now alternate, and the glide exchanges them. It is no longer a symmetry, and the branches separate.
+
+The commutation relation, Schur's lemma and the counting still hold for nonsymmorphic groups, provided that the atom-dependent vectors $L_\kappa$ are kept on every leg.
 
 ### Example: why rutile has only doublets at $X$
 
@@ -799,26 +877,24 @@ Each line of the first part shows the signs of $x$, $y$ and $z$ and the translat
 
 This also saves calculations. In-plane motion and motion along $z$ never mix at $X$. The force constants consist of a $6\times6$ block with 21 numbers and a $3\times3$ block with 6.
 
-### Seeing the sign change
+### Unfolding a screw axis
 
-<div class="lab" data-lab="nonsymmorphic">
-<img src="../_static/nonsymmorphic.svg" alt="Glide-protected band sticking at the zone boundary versus a gap opened when glide symmetry is broken, alongside the complex phase circle of glide eigenvalues.">
-</div>
+A threefold screw axis turns the crystal by $120^\circ$ and moves it by $c/3$ along the axis. Tellurium has such chains. A cell holds three atoms, but they are copies of one another under the screw. Seen from the screw, the repeating unit is one atom and its period is $c/3$, not $c$. A period three times shorter means a Brillouin zone three times longer.
 
-*A zigzag chain with the glide $g=\{m_y\mid\frac12\}$, which reflects the chain in the dashed line and shifts it by half a cell. Top: a wave on the chain. Grey arrows show the wave before the glide, coloured arrows after it, and the ring follows one atom. Bottom left: the two branches. Bottom right: the factors of the wave in the complex plane.*
+![Nine branches along a screw axis unfold into three smooth curves in a zone three times as long](../_static/screw.svg)
 
-**Try it.**
+*Springs between the atoms of threefold helices. Wavevectors lie along the axis, with $\Gamma=0$ and $A=\frac12$. Left: the ordinary zone. Colours mark the three irreps. Right: the same branches drawn one irrep after the other.*
 
-1. Set $q=0$ and apply the glide once, then twice. The lower branch does not change at all.
-2. Set $q=\frac12$ and apply the glide twice. The ring has moved by one cell, to an equivalent atom, and every arrow points the other way. This is the factor $e^{-2\pi i q}=-1$. A single glide gives $-i$ or $+i$, a shift by a quarter of a period.
-3. Look at the two branches at $q=\frac12$. They touch, because the glide and the inversion about the middle of a bond anticommute there.
-4. Raise $\Delta K$. Strong and weak bonds now alternate, and the glide exchanges them. It is no longer a symmetry, and the branches separate.
+Along the axis there are three one-dimensional irreps, one for each of the three phases that the screw can give. Drawn one behind the other they join into *three* smooth curves instead of nine. This is an **extended zone scheme**. It is the easiest way to see which branches belong together, and it explains two features of the left panel.
 
-The commutation relation, Schur's lemma and the counting still hold for nonsymmorphic groups, provided that the atom-dependent vectors $L_\kappa$ are kept on every leg.
+* **At $A$ the blue and orange branches meet,** with slopes that are not zero. In the unfolded picture nothing happens there. A single curve passes through, and the meeting point is only the place where we chose to fold it.
+* **At $\Gamma$ the orange and green branches meet.** They have the characters $1,\varepsilon,\varepsilon^*$ and $1,\varepsilon^*,\varepsilon$ with $\varepsilon=e^{2\pi i/3}$. One is the complex conjugate of the other: one pattern turns clockwise along the helix, the other anticlockwise. No operation of this crystal turns one into the other. Running the film backwards does, because it exchanges the irreps and maps $\Gamma$ onto itself. This is **time-reversal degeneracy**. Away from $\Gamma$ time reversal also changes $q$ to $-q$, and the two branches separate.
+
+The same idea explains the neutron intensities of [chapter 1](1-lattice-dynamics.md#seeing-phonons-with-neutrons). Along $(h,0,0)$, diamond scatters as if its zone were twice as long.
 
 ### Multiplier representations and corepresentations
 
-*This part connects the chapter to the older literature. It can be skipped on first reading.*
+*This section connects the chapter to the older literature. It can be skipped on first reading.*
 
 Maradudin and Vosko, Warren and Worlton, and Eckold describe nonsymmorphic crystals with **irreducible multiplier representations**. This is the same theory as ours. Only one phase is placed differently. Their matrix of an operation $g=\{W\vert w\}$ contains the fractional translation $w$ in an additional factor. In our notation it is
 
@@ -868,81 +944,15 @@ at X: (16, [-1, 1])
 
 **What differs in practice.** The classical programs first determine the irreducible multiplier representations of the group and then project displacements onto them. irrephon starts from the matrices of the displacements and splits these numerically. It therefore finds only irreps that occur in the crystal, and it gives them serial numbers instead of the names in published tables. The subspaces are the same. A [comparison with spgrep](../recipes.md#compare-irreps-with-spgrep), which also determines the irreps first, agrees for all 230 space groups.
 
-### Unfolding a screw axis
-
-A threefold screw axis turns the crystal by $120^\circ$ and moves it by $c/3$ along the axis. Tellurium has such chains. A cell holds three atoms, but they are copies of one another under the screw. Seen from the screw, the repeating unit is one atom and its period is $c/3$, not $c$. A period three times shorter means a Brillouin zone three times longer.
-
-![Nine branches along a screw axis unfold into three smooth curves in a zone three times as long](../_static/screw.svg)
-
-*Springs between the atoms of threefold helices. Wavevectors lie along the axis, with $\Gamma=0$ and $A=\frac12$. Left: the ordinary zone. Colours mark the three irreps. Right: the same branches drawn one irrep after the other.*
-
-Along the axis there are three one-dimensional irreps, one for each of the three phases that the screw can give. Drawn one behind the other they join into *three* smooth curves instead of nine. This is an **extended zone scheme**. It is the easiest way to see which branches belong together, and it explains two features of the left panel.
-
-* **At $A$ the blue and orange branches meet,** with slopes that are not zero. In the unfolded picture nothing happens there. A single curve passes through, and the meeting point is only the place where we chose to fold it.
-* **At $\Gamma$ the orange and green branches meet.** They have the characters $1,\varepsilon,\varepsilon^*$ and $1,\varepsilon^*,\varepsilon$ with $\varepsilon=e^{2\pi i/3}$. One is the complex conjugate of the other: one pattern turns clockwise along the helix, the other anticlockwise. No operation of this crystal turns one into the other. Running the film backwards does, because it exchanges the irreps and maps $\Gamma$ onto itself. This is **time-reversal degeneracy**. Away from $\Gamma$ time reversal also changes $q$ to $-q$, and the two branches separate.
-
-The same idea explains the neutron intensities of [chapter 1](1-lattice-dynamics.md#seeing-phonons-with-neutrons). Along $(h,0,0)$, diamond scatters as if its zone were twice as long.
-
-## Freezing in a mode
-
-A mode with $\omega^2<0$ lowers the energy when the crystal is displaced along it. The structure is unstable and distorts until higher-order terms stop the motion. Which structure comes out? Symmetry cannot say how far the atoms go, but it gives a short list of candidates.
-
-A single mode offers no choice except the sign. A degenerate set does, since any mixture of its partners is also a mode. Take a cubic perovskite $ABX_3$. The octahedra around the $B$ atoms can tilt about $x$, $y$ or $z$, alternating from cell to cell. At $R=(\frac12,\frac12,\frac12)$ these three tilts are partners of one irrep, so the tilt axis can point anywhere.
-
-![A layer of alternately tilted octahedra, and special directions of the tilt axis on a cube](../_static/tilt.svg)
-
-*Left: one layer of octahedra seen along the tilt axis. In the layers above and below, the tilts are reversed. Right: the special directions of the axis. They point to the faces, edges and corners of a cube.*
-
-The operations that leave the distorted crystal unchanged form the **isotropy subgroup** of the pattern. For a general direction few operations survive. Special directions keep more of them. We can find these directions with the tools we have:
-
-1. Each operation $g$, including shifts by a lattice vector, acts as a matrix on the possible patterns.
-2. The patterns that $g$ leaves unchanged form a line, a plane or a larger space, the solutions of $(\Gamma(g)-1)\,v=0$.
-3. Intersect these spaces in all possible ways. Every space that appears has its own isotropy subgroup.
-
-`distortions` does this. In the model below, stiff springs hold the octahedra together and weak ones resist the tilts, so the tilts are the softest modes at $R$. In an unstable crystal they would have $\omega^2<0$, which the package prints as a negative frequency. The analysis is the same:
-
-```python
-from irrephon import distortions, mode_patterns
-
-a, cubic = 5.763, perovskite(5.763)
-soft = HarmonicModel(cubic, central_force_model(cubic, a / 2, 10.0) + central_force_model(cubic, 0.87 * a, 0.05))
-R = [0.5, 0.5, 0.5]
-print(soft.frequencies(R)[:4].round(2))
-tilts = mode_patterns(cubic, soft, R)  # the lowest mode and its partners
-for d in distortions(cubic, [(R, tilts)]):
-    print(d.number, d.symbol, "free amplitudes:", d.dimension, "variants:", d.variants)
-```
-
-```text
-[0.44 0.44 0.44 0.57]
-140 I4/mcm free amplitudes: 1 variants: 6
-167 R-3c free amplitudes: 1 variants: 8
-74 Imma free amplitudes: 1 variants: 12
-15 C2/c free amplitudes: 2 variants: 24
-12 C2/m free amplitudes: 2 variants: 24
-2 P-1 free amplitudes: 3 variants: 48
-```
-
-The first three lines are the special directions of the figure. The number of variants counts equivalent choices: 6 faces, 8 corners and 12 edges of the cube. In a real crystal they appear as domains. In the next two lines the axis may point anywhere within a certain plane, and the last line is a general direction.
-
-`d.structure(0.1)` returns the distorted supercell, with a largest displacement of $0.1\ \mathrm{Å}$, as input for a relaxation. Only such a calculation can tell which candidate has the lowest energy.
-
-**Several wavevectors.** A mode at $q$ has equal partners at all points of its star, and they can freeze in together. `distortions` includes them unless `star=False`. Different modes can also be combined by listing them. The tilts at $R$ and those at $M=(\frac12,\frac12,0)$, where neighbouring layers tilt alike, together give the structure $Pnma$ of many real perovskites, with a tilt of the second kind about one axis and of the first kind about the other two.
-
-## Requirements on the mesh
-
-The mesh must map onto itself under the space group. An equal multiple of the three primitive vectors always qualifies. For other shapes the code checks and raises an error.
-
-The symmetry that is found depends on the tolerance `symprec` in $\mathrm{Å}$. Coordinates rounded to a few decimals can hide symmetry, and the mesh classes warn when a ten times larger tolerance finds more operations.
-
 ## Summary
 
 * Patterns of atomic motion are sorted by irreps. Patterns of different type do not mix, and partners share one frequency.
-* Irreducible derivatives are the coefficients of the products that symmetry allows. Characters count them.
+* In a crystal, operations either move $q$ (star) or keep it (little group). The irreps of the little group classify the phonons at $q$.
 * Branches with different irreps can cross. Branches with the same irrep usually repel.
 * The frequencies at $q$, at $-q$ and at all points of the star are equal.
+* Irreducible derivatives are the coefficients of the products that symmetry allows. Characters count them.
 * Freezing in a mode lowers the symmetry. For a degenerate mode the remaining space group depends on the direction chosen among the partners.
-* In a crystal, operations either move $q$ (star) or keep it (little group). The irreps of the little group classify the phonons at $q$.
+* In a nonsymmorphic group, fractional translations can force degeneracies on the zone boundary.
 
 ## Exercises
 

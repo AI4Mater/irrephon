@@ -59,14 +59,14 @@ For a calculation with VASP forces, start from [measurement design and fitting](
 | Topic | Guide |
 |---|---|
 | First steps, from forces to conductivity | [Tutorial](docs/tutorial.md) |
-| New to the method? The whole idea on a chain | [Warm-up chapter](docs/theory/0-chain.md) |
+| New to the method? Start with a chain of atoms | [The method on a chain](docs/theory/0-chain.md) |
 | Theory with worked examples and exercises | [Theory](docs/theory/index.md) |
 | Companion to Fu's paper and thesis | [Reading Fu](docs/reading-fu.md) |
 | Symbols, units and terms | [Glossary](docs/glossary.md) |
 | Displacement designs, VASP files, fits | [ORDER](docs/ORDER.md) |
-| Interpolation of higher orders | [ORDER_INTERPOLATION](docs/ORDER_INTERPOLATION.md) |
-| Harmonic model, polar crystals, branches along a path, rotational invariance, density of states, thermal properties, neutron intensities | [HARMONIC](docs/HARMONIC.md) |
 | Named derivatives | [IRREDUCIBLE](docs/IRREDUCIBLE.md) |
+| Harmonic model, polar crystals, branches along a path, rotational invariance, density of states, thermal properties, neutron intensities | [HARMONIC](docs/HARMONIC.md) |
+| Interpolation of higher orders | [ORDER_INTERPOLATION](docs/ORDER_INTERPOLATION.md) |
 | Strain derivatives and Grüneisen parameters | [GRUNEISEN](docs/GRUNEISEN.md) |
 | Second and third strain derivatives | [HIGHER_STRAIN](docs/HIGHER_STRAIN.md) |
 | Linewidths and frequency shifts | [SELF_ENERGY](docs/SELF_ENERGY.md) |

@@ -30,10 +30,6 @@ Use `SelfEnergy(cubic, pairs, mesh)` with an existing `CubicInterpolator`, harmo
 
 A sequence of temperatures returns a list, `calc.linewidth(q, [100, 200, 300])`, and computes the vertices once.
 
-## Polar crystals
-
-Pass a [`HarmonicModel`](HARMONIC.md) with a nonanalytic correction in place of `pairs`. All external and internal modes then include the dipole term. For an external $\Gamma$ point, `linewidth(q, T, q_direction=[1, 1, 0])` and `shifts(..., q_direction=...)` select the reduced approach direction and hence the LO branch. The direction is ignored at other points. A direction must be nonzero and requires a nonanalytic correction. In the linewidth and the bubble shift, internal legs that land on $\Gamma$ share the direction of an external $\Gamma$ point. The thermal pairs in the loop and tadpole do not depend on the external momentum, so they use zero-field modes at $\Gamma$, as does the tadpole's static $\Gamma$ propagator. The cubic vertex has no separate nonanalytic term.
-
 ## Normalization
 
 With $N$ integration points and $r$ incoming legs, the energy vertex is
@@ -62,6 +58,10 @@ $$
 This restores the difference-frequency denominator and the opposite signs of the two sum-frequency poles. The test integrates the odd Lorentzian spectral function independently using a Cauchy principal value. The chosen regularization matches phono3py's real bubble. It differs from the thesis's principal-value tetrahedron integration. Converge both $\epsilon$ and mesh density. A Gaussian-broadened width and this Lorentzian-regularized shift have different broadening kernels.
 
 The loop sums $12\Psi_4(2n+1)/h$ for paired opposite momenta. The positive vacuum term comes from the harmonic displacement variance. The tadpole sums the product of the two cubic vertices joined by a $\Gamma$ optical mode, conjugating one vertex, with factor $-36(2n+1)/(h^2 f_{\Gamma})$. Uniform translations are removed explicitly. For a single oscillator at zero temperature, direct number-state perturbation theory gives $+12\Psi_4/h$ and $-60\Psi_3^2/(h^2 f)$, split into bubble $-24$ and tadpole $-36$.
+
+## Polar crystals
+
+Pass a [`HarmonicModel`](HARMONIC.md) with a nonanalytic correction in place of `pairs`. All external and internal modes then include the dipole term. For an external $\Gamma$ point, `linewidth(q, T, q_direction=[1, 1, 0])` and `shifts(..., q_direction=...)` select the reduced approach direction and hence the LO branch. The direction is ignored at other points. A direction must be nonzero and requires a nonanalytic correction. In the linewidth and the bubble shift, internal legs that land on $\Gamma$ share the direction of an external $\Gamma$ point. The thermal pairs in the loop and tadpole do not depend on the external momentum, so they use zero-field modes at $\Gamma$, as does the tadpole's static $\Gamma$ propagator. The cubic vertex has no separate nonanalytic term.
 
 ## Validation and limits
 

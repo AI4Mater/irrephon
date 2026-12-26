@@ -1,10 +1,10 @@
-# Tutorial: from forces to thermal conductivity
+# Tutorial
 
 We will calculate forces in a crystal whose energy we know, then use only those forces and the crystal symmetry to recover its vibrations. We can then compare the frequencies predicted from cubic derivatives under strain with frequencies calculated directly in the strained crystal. The example uses a spring model and runs without electronic-structure software. With DFT you would supply calculated forces, check their numerical convergence and repeat the calculation on larger supercells before interpreting the results.
 
 **Before you start.** From the repository root, install the package with `python -m pip install .` in a Python environment that meets the [installation requirements](../README.md). Open a fresh Python session or notebook in that environment. Run each block once, in order. The blocks marked as output show what to expect.
 
-The code blocks run in order. Each step links to the theory behind it. If words such as *irreducible derivative* or *supercell* are new to you, read the [warm-up chapter](theory/0-chain.md) first. It does the same calculation on a chain, by hand.
+The code blocks run in order. Each step links to the theory behind it. If words such as *irreducible derivative* or *supercell* are new to you, read [the method on a chain](theory/0-chain.md) first. It does the same calculation on a chain, by hand.
 
 ## 1. A crystal and its forces
 

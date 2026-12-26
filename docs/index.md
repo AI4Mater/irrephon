@@ -10,7 +10,7 @@ For a first calculation, you need Python and NumPy for the [chain](theory/0-chai
 
 | You | Start with |
 |---|---|
-| are new to phonons or to this method | [Warm-up: the method on a chain](theory/0-chain.md), then the [theory chapters](theory/index.md) in order |
+| are new to phonons or to this method | [The method on a chain](theory/0-chain.md), then the [theory chapters](theory/index.md) in order |
 | know phonons and want to see the package at work | the [tutorial](tutorial.md), from forces to thermal conductivity in a few seconds, without an electronic-structure code |
 | are trying to read Fu's paper or thesis | the [reading companion](reading-fu.md) |
 | want to see how symmetry makes a matrix block diagonal | the [linear algebra toolbox](theory/linear-algebra.md) |
@@ -22,6 +22,7 @@ Installation is described in the [README](../README.md).
 
 ## What is in this manual
 
+* **[Tutorial](tutorial.md)** goes from forces to thermal conductivity on a small model.
 * **[Theory](theory/index.md)** teaches the method step by step, with worked examples and exercises.
 * **[Reading Fu](reading-fu.md)** translates the notation of the original paper and thesis and explains difficult passages.
 * **[Recipes](recipes.md)** solve single tasks from beginning to end, such as starting from a phonopy calculation.
@@ -29,6 +30,7 @@ Installation is described in the [README](../README.md).
 * **[Glossary](glossary.md)** lists symbols, units and terms.
 * **Guides** cover single topics in depth: options, conventions, checks and limits. Each begins with what it is for and the shortest way to a result.
 * **[Public API](api.md)** has a table that leads from a task to the right function.
+* **[Fu reproduction audit](FU_COVERAGE.md)** lists every figure and table of the paper and thesis with the evidence available here.
 
 ```{toctree}
 :caption: Learn
@@ -36,9 +38,9 @@ Installation is described in the [README](../README.md).
 
 tutorial
 theory/index
+reading-fu
 recipes
 conventions
-reading-fu
 glossary
 ```
 
@@ -47,14 +49,13 @@ glossary
 :maxdepth: 1
 
 ORDER
-ORDER_INTERPOLATION
-HARMONIC
 IRREDUCIBLE
+HARMONIC
+ORDER_INTERPOLATION
 GRUNEISEN
 HIGHER_STRAIN
 SELF_ENERGY
 TRANSPORT
-FU_COVERAGE
 ```
 
 ```{toctree}
@@ -63,4 +64,5 @@ FU_COVERAGE
 
 api
 modules
+FU_COVERAGE
 ```

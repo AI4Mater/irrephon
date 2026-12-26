@@ -90,45 +90,6 @@ Following PRB Sec. III C, `quadratic_tail` fits $a+b h^2$ per real response comp
 
 Pass `force_atol` to `measure` as an absolute uncertainty per raw force component in $\mathrm{eV}/\mathrm{Å}$ (default zero). Each differentiated component gets an allowance equal to this tolerance times the sum of the absolute stencil and extrapolation coefficients, combining signed contributions from each shared geometry first. Per-pattern relative thresholds apply only when the residual norm also exceeds the norm of these allowances. `fit.pattern_residuals` retains the ratios, including noisy zero channels. For already differentiated data, pass `response_atol` directly to `fit` in $\mathrm{eV}/\mathrm{Å}^N$. The allowance gates diagnostics and leaves the least-squares solution unchanged.
 
-## Validation and limits
-
-Independent real-space and reciprocal counts on graphene agree.
-
-| Mesh | 2 | 3 | 4 | 5 |
-|---|---:|---:|---:|---:|
-| Primitive | $2$ | $1$ | $3$ | $2$ |
-| $K$ | $6$ | $12$ | $61$ | $175$ |
-| $2\times2$ | $8$ | $21$ | $152$ | $570$ |
-| $3\times3$ | $15$ | $121$ | $1{,}617$ | $16{,}355$ |
-| Twice the in-plane $K$ cell vectors | $20$ | $215$ | $3{,}845$ | $52{,}727$ |
-
-The $2\times2$ synthetic benchmark mixes bond energies of orders $N-2,N,N+2$ and uses the five steps above. Calls include shared equilibrium evaluations. All six fits recover the target within $10^{-12}$ in coefficient units on the development machine.
-
-| Order | Method | Patterns | Calls | Condition | RMS noise gain |
-|---|---|---:|---:|---:|---:|
-| $4$ | SS-BID | $10$ | $200$ | $65.0$ | $9.75\times10^{5}$ |
-| $4$ | HS-BID | $18$ | $360$ | $50.7$ | $6.14\times10^{5}$ |
-| $4$ | LID | $123$ | $3{,}860$ | $6.93$ | $3.80\times10^{4}$ |
-| $5$ | SS-BID | $35$ | $631$ | $76.6$ | $3.53\times10^{7}$ |
-| $5$ | HS-BID | $45$ | $813$ | $75.2$ | $3.79\times10^{7}$ |
-| $5$ | LID | $462$ | $28{,}543$ | $15.47$ | $1.72\times10^{6}$ |
-
-Multiply `fit.noise_gain` by the standard deviation of independent raw force errors to estimate each coefficient's standard deviation. This accounts for shared geometries, conditional on the selected subsets. It excludes selection uncertainty, correlated electronic errors and truncation bias. These steps illustrate numerical recovery. Choose production amplitudes using force precision, conditioning and independent holdouts.
-
-The number of subsets grows exponentially with the number of steps. Mixed stencils may need $2^r$ corners. Symmetric-power matrices, bases and the joint least-squares matrix are dense. Large-mesh counts alone do not establish practical fit cost. The callback and VASP paths share stencil evaluation and uncertainty propagation.
-
-### Diagnosing an accepted fit
-
-When `force_atol` is positive, `fit.coefficient_noise_ratio` reports
-
-$$
-\rho=\frac{\|\mathtt{noise\_gain}\|_2\,\mathtt{force\_atol}}{\|\mathtt{coefficients}\|_2}.
-$$
-
-A value above $0.1$ emits a warning independently of the residual check. A zero coefficient norm gives infinity for a nonempty design. With no noise scale the ratio is undefined (`None`). The ratio estimates relative RMS noise if the supplied scale is a raw component standard deviation. A larger tolerance used to bound individual errors gives a more conservative diagnostic. The ratio is conditional on the selected steps and does not capture systematic force errors. Check independent held-out forces as well.
-
-For higher strain derivatives, see [Higher strain response](HIGHER_STRAIN.md).
-
 ## Static VASP workflow
 
 Use the same plan, amplitude grid and holdout seed when exporting and fitting. Each design contains a separate repeated-direction probe on the full mesh cell, including for hierarchical and mixed LID training. The full cell can dominate the DFT cost. Inspect the manifest before running any jobs.
@@ -160,3 +121,42 @@ At three or more fitted steps, `step_residuals` checks each pattern over the sel
 See the [graphene pilot](../dft/graphene/QUARTIC_GAMMA.md) for a complete example with settings and an independent analytic force model.
 
 See [order-$N$ interpolation](ORDER_INTERPOLATION.md) for off-mesh tensor evaluation and compact real-space packing.
+
+## Validation and limits
+
+Independent real-space and reciprocal counts on graphene agree.
+
+| Mesh | 2 | 3 | 4 | 5 |
+|---|---:|---:|---:|---:|
+| Primitive | $2$ | $1$ | $3$ | $2$ |
+| $K$ | $6$ | $12$ | $61$ | $175$ |
+| $2\times2$ | $8$ | $21$ | $152$ | $570$ |
+| $3\times3$ | $15$ | $121$ | $1{,}617$ | $16{,}355$ |
+| Twice the in-plane $K$ cell vectors | $20$ | $215$ | $3{,}845$ | $52{,}727$ |
+
+The $2\times2$ synthetic benchmark mixes bond energies of orders $N-2,N,N+2$ and uses the five steps of the [first example](#force-measurements). Calls include shared equilibrium evaluations. All six fits recover the target within $10^{-12}$ in coefficient units on the development machine.
+
+| Order | Method | Patterns | Calls | Condition | RMS noise gain |
+|---|---|---:|---:|---:|---:|
+| $4$ | SS-BID | $10$ | $200$ | $65.0$ | $9.75\times10^{5}$ |
+| $4$ | HS-BID | $18$ | $360$ | $50.7$ | $6.14\times10^{5}$ |
+| $4$ | LID | $123$ | $3{,}860$ | $6.93$ | $3.80\times10^{4}$ |
+| $5$ | SS-BID | $35$ | $631$ | $76.6$ | $3.53\times10^{7}$ |
+| $5$ | HS-BID | $45$ | $813$ | $75.2$ | $3.79\times10^{7}$ |
+| $5$ | LID | $462$ | $28{,}543$ | $15.47$ | $1.72\times10^{6}$ |
+
+Multiply `fit.noise_gain` by the standard deviation of independent raw force errors to estimate each coefficient's standard deviation. This accounts for shared geometries, conditional on the selected subsets. It excludes selection uncertainty, correlated electronic errors and truncation bias. These steps illustrate numerical recovery. Choose production amplitudes using force precision, conditioning and independent holdouts.
+
+The number of subsets grows exponentially with the number of steps. Mixed stencils may need $2^r$ corners. Symmetric-power matrices, bases and the joint least-squares matrix are dense. Large-mesh counts alone do not establish practical fit cost. The callback and VASP paths share stencil evaluation and uncertainty propagation.
+
+### Diagnosing an accepted fit
+
+When `force_atol` is positive, `fit.coefficient_noise_ratio` reports
+
+$$
+\rho=\frac{\|\mathtt{noise\_gain}\|_2\,\mathtt{force\_atol}}{\|\mathtt{coefficients}\|_2}.
+$$
+
+A value above $0.1$ emits a warning independently of the residual check. A zero coefficient norm gives infinity for a nonempty design. With no noise scale the ratio is undefined (`None`). The ratio estimates relative RMS noise if the supplied scale is a raw component standard deviation. A larger tolerance used to bound individual errors gives a more conservative diagnostic. The ratio is conditional on the selected steps and does not capture systematic force errors. Check independent held-out forces as well.
+
+For higher strain derivatives, see [Higher strain response](HIGHER_STRAIN.md).

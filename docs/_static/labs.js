@@ -1535,7 +1535,7 @@ if (typeof document !== "undefined") (() => {
   };
 
   labs.schur = (root) => {
-    const lab = new Lab(root, "Schur's lemma: block-diagonalizing \\(\\Phi(q)\\) in rocksalt", [720, 355]);
+    const lab = new Lab(root, "Block-diagonalize \\(\\Phi(q)\\) in rocksalt", [720, 355]);
     lab.choice("point", "Wavevector", ["Gamma", "L", "X"], "X", ["\\(\\Gamma\\)", "\\(L\\)", "\\(X\\)"]);
     lab.slider("d1", "\\(d_1\\) (\\(\\mathrm{eV/Å^2}\\))", [1, 10, 0.1], 5.5, (v) => fixed(v, 1));
     lab.slider("d2", "\\(d_2\\) (\\(\\mathrm{eV/Å^2}\\))", [1, 10, 0.1], 4.5, (v) => fixed(v, 1));
@@ -1884,7 +1884,7 @@ if (typeof document !== "undefined") (() => {
 
   // Chapter 4: Internal atomic relaxation under strain (dimerized chain K1 != K2)
   labs.relaxation = (root) => {
-    const lab = new Lab(root, "Internal relaxation under strain: clamped vs. relaxed", [720, 360]);
+    const lab = new Lab(root, "Internal relaxation under strain", [720, 360]);
     lab.slider("strain", "Strain \\(s\\)", [-3, 3, 0.2], 2.0, (v) => fixed(v, 1) + "%");
     lab.slider("ratio", "Stiffness ratio \\(K_1/K_2\\)", [1, 5, 0.1], 3.5, (v) => fixed(v, 1));
     lab.slider("z", "Internal shift \\(z\\) (\\(\\mathrm{Å}\\))", [-0.08, 0.08, 0.002], 0, (v) => fixed(v, 3));
@@ -2039,7 +2039,7 @@ if (typeof document !== "undefined") (() => {
 
   // Chapter 5: RTA vs full LBTE collective phonon flow
   labs.lbte = (root) => {
-    const lab = new Lab(root, "Normal vs. Umklapp collisions: why full LBTE exceeds RTA", [720, 345]);
+    const lab = new Lab(root, "Normal and Umklapp collisions", [720, 345]);
     lab.slider("gn", "Normal rate \\(\\gamma_N\\) (\\(\\mathrm{ps}^{-1}\\))", [0, 12, 0.2], 4.0, (v) => fixed(v, 1));
     lab.slider("gu", "Umklapp rate \\(\\gamma_U\\) (\\(\\mathrm{ps}^{-1}\\))", [0.2, 4, 0.1], 0.5, (v) => fixed(v, 1));
     lab.slider("vr", "Velocity ratio \\(v_2/v_1\\)", [0, 1, 0.05], 0.5, (v) => fixed(v, 2));

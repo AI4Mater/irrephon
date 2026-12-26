@@ -1,10 +1,20 @@
 # Theory
 
+```{toctree}
+:hidden:
+
+0-chain
+1-lattice-dynamics
+2-symmetry
+3-measurement
+4-interpolation-strain
+5-interactions-transport
+linear-algebra
+```
+
 How can a few force calculations predict the vibrations of a macroscopic crystal? Start with a chain you can solve by hand. By the end you should be able to turn a table of forces into a phonon dispersion, identify which measurements determine it and design an independent check.
 
-## What you already know
-
-Start from a spring. A small change in length produces a restoring force. For many atoms the stiffness becomes a matrix, and a vibration is a pattern that repeats in time at a single frequency. Several courses introduce this same calculation under different names.
+**What you already know.** Start from a spring. A small change in length produces a restoring force. For many atoms the stiffness becomes a matrix, and a vibration is a pattern that repeats in time at a single frequency. Several courses introduce this same calculation under different names.
 
 | If you have studied | Start from this familiar object | What changes in a crystal |
 |---|---|---|
@@ -23,7 +33,7 @@ The chapters contain interactive figures, which work in the built manual. Move t
 
 | Chapter | Question it answers |
 |---|---|
-| [0. Warm-up: a chain](0-chain.md) | How does the whole method work in one dimension, by hand? |
+| [0. The method on a chain](0-chain.md) | How does the whole method work in one dimension, by hand? |
 | [1. Lattice dynamics](1-lattice-dynamics.md) | What are force constants, dynamical matrices and phonons? |
 | [2. Symmetry](2-symmetry.md) | Which force constants are independent? |
 | [3. Measurement](3-measurement.md) | How do displaced supercells determine them? |
@@ -35,16 +45,4 @@ The chapters contain interactive figures, which work in the built manual. Move t
 
 The Python examples of a chapter run in order as printed. Type them in and change the numbers. The test suite executes them and compares the output. Symbols, code names and units are collected in the [glossary](../glossary.md).
 
-The method is that of Fu, Kornbluth, Cheng and Marianetti, [Phys. Rev. B **100**, 014303 (2019)](https://doi.org/10.1103/PhysRevB.100.014303), called PRB in this manual, and of [Fu's Columbia dissertation](https://doi.org/10.7916/d8-wkbr-m336). The package extends it to [nonsymmorphic groups](2-symmetry.md#nonsymmorphic-groups).
-
-```{toctree}
-:hidden:
-
-0-chain
-1-lattice-dynamics
-linear-algebra
-2-symmetry
-3-measurement
-4-interpolation-strain
-5-interactions-transport
-```
+The method is that of Fu, Kornbluth, Cheng and Marianetti, [Phys. Rev. B **100**, 014303 (2019)](https://doi.org/10.1103/PhysRevB.100.014303), called PRB in this manual, and of [Fu's Columbia dissertation](https://doi.org/10.7916/d8-wkbr-m336). The package extends it to [nonsymmorphic groups](2-symmetry.md#part-iv-nonsymmorphic-groups).

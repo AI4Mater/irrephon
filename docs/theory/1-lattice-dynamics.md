@@ -210,7 +210,7 @@ True
 [25.517 25.517 32.943 32.943 38.978 38.978]
 ```
 
-The factor $15.633302$ converts $\sqrt{\mathrm{eV/(Å^2\,amu)}}$ to cyclic $\mathrm{THz}$. The frequencies come in pairs. This is no accident of the springs. [Chapter 2](2-symmetry.md#nonsymmorphic-groups) shows that symmetry forces it for any crystal with the diamond structure.
+The factor $15.633302$ converts $\sqrt{\mathrm{eV/(Å^2\,amu)}}$ to cyclic $\mathrm{THz}$. The frequencies come in pairs. This is no accident of the springs. [Chapter 2](2-symmetry.md#part-iv-nonsymmorphic-groups) shows that symmetry forces it for any crystal with the diamond structure.
 
 ### Reading a dispersion plot
 

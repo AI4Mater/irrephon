@@ -25,6 +25,10 @@ shift = engine.shifts(q, 300, epsilon=0.1, quartic=fc4)
 
 Here `u` is a Cartesian vector of length three times the number of atoms. The contraction consumes the first $k$ vectors in order and leaves the other axes free. All products are bilinear. Choose any needed conjugations explicitly. The example's `engine` is a compatible `SelfEnergy` object. The exact mesh tuple interface remains available for larger models.
 
+## Unfolded force constants
+
+Use `fc4.real_space([0,1,0,1], [[0,0,0],[1,0,0],[0,0,0],[1,0,0]])` for the Cartesian block on a particular four-site cluster. Atom indices are zero-based. Cell indices are signed primitive translations. The result has shape $(3,3,3,3)$ and contains the image weights. A common lattice translation leaves the block unchanged. For one selected cluster this evaluates the filter by convolving differences of image lists on demand, so the calculation is independent of any reciprocal sampling grid used to query the interpolator. Each extra filter leg can move its original site by a difference of two shortest images. The explicit cluster lookup prioritizes low memory over throughput.
+
 ## Real-space representation
 
 For $m$ mesh points, fix the first leg at cell zero. Fourier invert the $N-1$ free legs with one factor of $1/m$ each. The resulting real `blocks` have alternating site and Cartesian axes. The anchor site ranges over the primitive basis. Every free site index is cell index times atom count plus basis index. The `cells` array uses integer translations. Each pair shares a shortest-image list in `images`, starting at `offsets` with length `counts`. Ties share equal weight. This factorization avoids expanding the Cartesian product of tied positions.
@@ -47,10 +51,6 @@ At nonzero mesh points the characters sum to zero. At $\Gamma$ the weights are a
 
 Averaging the anchors preserves exchange of incoming legs and their Cartesian axes. Averaging over reference sites preserves the symmetry of the crystal compatible with the measurement supercell. Choosing a different primitive basis or wrapping atoms requires transforming reduced momenta and the corresponding cell phases. Image ties use physical Cartesian distances.
 
-## Unfolded force constants
-
-Use `fc4.real_space([0,1,0,1], [[0,0,0],[1,0,0],[0,0,0],[1,0,0]])` for the Cartesian block on a particular four-site cluster. Atom indices are zero-based. Cell indices are signed primitive translations. The result has shape $(3,3,3,3)$ and contains the image weights. A common lattice translation leaves the block unchanged. For one selected cluster this evaluates the filter by convolving differences of image lists on demand, so the calculation is independent of any reciprocal sampling grid used to query the interpolator. Each extra filter leg can move its original site by a difference of two shortest images. The explicit cluster lookup prioritizes low memory over throughput.
-
 ## Scope and cost
 
 The symmetric correction is a package extension. Off-mesh values depend on image assignments when the supercell folds multiple interactions together. Compare supercells to establish convergence. This construction enforces translations and permutations. Rotational sum rules and long-range electrostatic derivatives require separate treatment.
@@ -58,21 +58,6 @@ The symmetric correction is a package extension. Off-mesh values depend on image
 For $m$ mesh points and $d$ Cartesian coordinates the dense inverse uses $m^{N-1}d^N$ entries per grid. The default ceiling is 50 million entries per transform array. The blocked algorithm described below takes over automatically at this threshold. Allow additional memory for complex work arrays and the symmetry basis. For two-atom graphene on the three-point $K$ mesh the stored quintic real array occupies $5{,}038{,}848$ bytes. Large meshes can exceed the limit even if their irreducible derivative count is modest. Use `OrderInterpolator.from_tensors(model, data)` for a mapping containing every ordered momentum tuple. The reader checks the momentum grid, permutation symmetry, time reversal and acoustic sum rule. Imported tensors are assumed to obey space-group covariance.
 
 Run `python -m unittest tests.test_order_interpolate tests.test_self_energy`. These tests include a skew cell, exact bond models, nonsymmorphic operations, Cartesian tensor contractions and a direct real-space symmetry check by Fourier inversion.
-
-## Numerical checks
-
-Using independent nearest-neighbour bond polynomials on graphene's three-point $K$ mesh, the off-mesh maximum absolute errors in the fourth and fifth derivatives were $4.4\times10^{-15}$ and $8.0\times10^{-15}$. These are analytic tests.
-
-For a deliberately image-aliased allowed tensor (NumPy seed 1, standard normal coordinates, momentum seed 528 as in the tests), the following are maximum absolute component errors. Permutation cycles change both $q$ and output axes. The acoustic column sums over sites on the first leg at $\Gamma$.
-
-| Order | Packing | Permutation | Acoustic |
-|---|---|---:|---:|
-| $4$ | First | $0.1313$ | $0.2197$ |
-| $4$ | Symmetric | $3.11\times10^{-17}$ | $7.0\times10^{-18}$ |
-| $5$ | First | $0.2698$ | $0.2056$ |
-| $5$ | Symmetric | $3.11\times10^{-17}$ | $7.0\times10^{-18}$ |
-
-Replaying all ordered mesh tuples on those two models gave maximum errors of $6.70\times10^{-16}$ for quartic and $1.50\times10^{-14}$ for quintic. The aliased test checks identities. The bond and three-site tests use explicit analytic tensors and check absolute off-mesh accuracy for resolved interactions.
 
 ## Bounded inverse for large arrays
 
@@ -85,7 +70,7 @@ With $m$ momenta, $d$ Cartesian coordinates and $N$ legs, the old dense grid has
 
 The blocked coefficient path requests `OrderMesh.tensors(..., cache_basis=False)`. It releases newly built QR bases between orbits. Previously cached bases remain owned by the caller. For a separate projection use `model.project(representatives, cache_basis=False)`. Rebuilding a discarded basis costs time. Large orbit QR workspaces, dense measurement designs, existing caller-owned tensors and full Cartesian output can independently dominate memory.
 
-### Measurements
+### Memory and time
 
 Separate local Python processes on macOS, reported by getrusage, including interpreter, model, input generation and queries. The analytic source generates ordered arrays as views of unique blocks from a graphene bond polynomial. Each probe checks one representative from every space-group orbit and one random momentum-conserving point away from the grid. Timings below cover construction of the interpolator only.
 
@@ -108,3 +93,18 @@ python -m benchmarks.check_order_memory --mesh 2K
 python -m benchmarks.check_order_memory --source model
 python -m benchmarks.check_order_memory --source random
 ```
+
+## Numerical checks
+
+Using independent nearest-neighbour bond polynomials on graphene's three-point $K$ mesh, the off-mesh maximum absolute errors in the fourth and fifth derivatives were $4.4\times10^{-15}$ and $8.0\times10^{-15}$. These are analytic tests.
+
+For a deliberately image-aliased allowed tensor (NumPy seed 1, standard normal coordinates, momentum seed 528 as in the tests), the following are maximum absolute component errors. Permutation cycles change both $q$ and output axes. The acoustic column sums over sites on the first leg at $\Gamma$.
+
+| Order | Packing | Permutation | Acoustic |
+|---|---|---:|---:|
+| $4$ | First | $0.1313$ | $0.2197$ |
+| $4$ | Symmetric | $3.11\times10^{-17}$ | $7.0\times10^{-18}$ |
+| $5$ | First | $0.2698$ | $0.2056$ |
+| $5$ | Symmetric | $3.11\times10^{-17}$ | $7.0\times10^{-18}$ |
+
+Replaying all ordered mesh tuples on those two models gave maximum errors of $6.70\times10^{-16}$ for quartic and $1.50\times10^{-14}$ for quintic. The aliased test checks identities. The bond and three-site tests use explicit analytic tensors and check absolute off-mesh accuracy for resolved interactions.
