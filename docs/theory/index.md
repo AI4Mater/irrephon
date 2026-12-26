@@ -1,6 +1,6 @@
 # Theory
 
-By the end you should be able to turn a table of forces into a phonon dispersion, explain which data determine it, and design a calculation that could reveal an error.
+How can a few force calculations predict the vibrations of a macroscopic crystal? Start with a chain you can solve by hand. By the end you should be able to turn a table of forces into a phonon dispersion, identify which measurements determine it and design an independent check.
 
 ## What you already know
 

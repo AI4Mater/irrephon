@@ -1,6 +1,6 @@
 # irrephon
 
-Displace one atom in a crystal. Which other atoms feel a force? How fast will the crystal vibrate when you let go? How much heat can those vibrations carry?
+Displace one atom in a crystal. Which other atoms feel a force? Which frequencies make up the resulting motion? How much heat can those vibrations carry?
 
 **irrephon** starts from forces and uses the symmetry of the crystal to find the independent derivatives of its energy. You can supply forces from an electronic-structure calculation or from a model you can solve by hand. The method follows L. Fu, M. Kornbluth, Z. Cheng and C. A. Marianetti, [Phys. Rev. B **100**, 014303 (2019)](https://doi.org/10.1103/PhysRevB.100.014303).
 

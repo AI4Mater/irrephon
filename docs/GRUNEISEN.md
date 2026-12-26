@@ -4,11 +4,11 @@ This guide shows how to use fitted cubic derivatives at wavevectors outside the 
 
 **Before you start.** You need a harmonic model and a cubic fit. [Interpolation and strain](theory/4-interpolation-strain.md) explains why cubic terms determine Grüneisen parameters. [Step 6 of the tutorial](tutorial.md) computes them and checks them against a direct calculation.
 
-**In short.** `CubicInterpolator(model, x)` evaluates the cubic tensor anywhere. `StrainResponse` combines it with the harmonic model and returns $\gamma$ for each mode. For non-cubic crystals decide whether internal coordinates relax. For polar crystals read the section on [other strains and polar crystals](#other-strains-and-polar-crystals) first. As an independent test, [direct strain calculations](#direct-strain-calculations) give the same quantity from phonons at two volumes.
+**In short.** `CubicInterpolator(model, x)` evaluates the cubic tensor anywhere. `StrainResponse` combines it with the harmonic model and returns $\gamma$ for each mode. If the strained crystal allows internal motion by symmetry, decide whether to hold fractional coordinates fixed or let the atoms relax. For polar crystals read the section on [other strains and polar crystals](#other-strains-and-polar-crystals) first. As an independent test, [direct strain calculations](#direct-strain-calculations) give the same quantity from phonons at two volumes.
 
 ## How it works
 
-The two stages are local. The first transforms a fitted cubic tensor on a full finite translation group to a real-space representation. The second contracts it with the atomic displacements produced by a homogeneous dilation. See Fu et al., PRB 100, 014303 (2019), Sec. II H, Eqs. (25)–(30), (50)–(51), and [Fu's thesis](https://doi.org/10.7916/d8-wkbr-m336) §§3.2 and 5.1.
+First transform the fitted cubic tensor from the wavevector mesh to real space. Then contract one of its three displacement indices with the motion of each atom under a uniform dilation. The two remaining indices describe the change in harmonic force constants. See Fu et al., PRB 100, 014303 (2019), Sec. II H, Eqs. (25)–(30), (50)–(51), and [Fu's thesis](https://doi.org/10.7916/d8-wkbr-m336) §§3.2 and 5.1.
 
 ## Usage
 
@@ -25,7 +25,7 @@ modes = response.modes([1/3, 1/3, 0])
 print(modes.frequencies, modes.gamma)
 ```
 
-Use the fitted coefficients in `model.orbits` order. The printed graphene invariants use a different basis, see [named derivatives](IRREDUCIBLE.md). For an external Cartesian tensor use `CubicInterpolator.from_tensors(model, blocks)`, where keys are ordered triples of indices into `model.points`. The complete tensor must obey permutation, time reversal and the acoustic sum rule.
+Use the fitted coefficients in `model.orbits` order. The printed graphene invariants use a different basis. See [named derivatives](IRREDUCIBLE.md). For an external Cartesian tensor use `CubicInterpolator.from_tensors(model, blocks)`, where keys are ordered triples of indices into `model.points`. The complete tensor must obey permutation, time reversal and the acoustic sum rule.
 
 ## Fourier convention
 
@@ -35,7 +35,7 @@ Each of the three legs is an incoming reduced wavevector. Their sum must be reci
 
 The default `tensor(Q)` uses Fu's first-atom construction (`average=False`). It has finite real-space support. When the mesh aliases interactions, changing the anchor can change an off-mesh result even after permuting tensor indices back.
 
-To retain cyclic averaging, request `tensor(Q, average=True)`. The weight for leg $i$ is proportional to $\sum_R\sin^2(\pi q_i\cdot R)$. We use all shortest translations in each of the seven nonzero parity classes of the direct lattice modulo twice that lattice. A unimodular basis change permutes these classes. Including all ties retains point symmetry, and the classes span even a highly anisotropic lattice.
+To average over the three choices of anchor with momentum-dependent weights, request `tensor(Q, average=True)`. The weight for leg $i$ is proportional to $\sum_R\sin^2(\pi q_i\cdot R)$. We use all shortest translations in each of the seven nonzero parity classes of the direct lattice modulo twice that lattice. A unimodular basis change permutes these classes. Including all ties retains point symmetry, and the classes span even a highly anisotropic lattice.
 
 This optional average preserves leg permutations and suppresses a $\Gamma$ anchor so that translations on that leg sum to zero. Both methods agree on the mesh. The weights can depend on the approach direction at simultaneous $\Gamma$, where the interpolated tensor may lack a linear derivative. Avoid using the average as a compact real-space model or for long-wavelength three-acoustic scattering.
 
@@ -65,17 +65,17 @@ With `repair_asr=True` the code replaces the Hermitian $\Gamma$ derivative by $P
 
 `StrainResponse(..., strain=E)` replaces the isotropic choice by a symmetric Cartesian tensor per unit $s$, such as `np.diag([0, 0, 1])` for an axial strain.
 
-For a polar crystal pass a [`HarmonicModel`](HARMONIC.md) as `pairs`. Its dipole term enters the frequencies and eigenvectors. The strain derivative of that term needs Born charges and dielectric tensors from two strained cells.
+For a polar crystal pass a [`HarmonicModel`](HARMONIC.md) as `pairs`. We call this model `harmonic` below. Its dipole term enters the frequencies and eigenvectors. The strain derivative of that term needs Born charges and dielectric tensors from two strained cells.
 
 ```python
 from irrephon.nac import NacStrainDerivative
 
 dipole = NacStrainDerivative(nac_minus, nac_plus, step)
-response = StrainResponse(fc3, model, nac_strain=dipole)
+response = StrainResponse(fc3, harmonic, nac_strain=dipole)
 response.modes([0, 0, 0], q_direction=[1, 0, 0])
 ```
 
-The cubic tensor must be a fit to full forces, which contain the dipole. The code subtracts the dipole part of the mesh contraction and adds the exact derivative. For a tensor fitted after removing the dipole pass `full_tensors=False`. Without `nac_strain` the code warns and the dipole part stays as the mesh contraction gives it.
+By default the code assumes that the fitted forces include the dipole contribution. The code subtracts the dipole part of the mesh contraction and adds the exact derivative. For a tensor fitted after removing the dipole, pass `full_tensors=False`. Without `nac_strain` the code warns and the dipole part stays as the mesh contraction gives it.
 
 The subtraction changes values at mesh points too. A fit on a mesh sums all periodic images of a bond, and the contraction assigns them the shortest bond vector. A dipole force constant decays as $1/r^3$ and its gradient times the bond length does as well, so the misassigned images leave a contribution at $\Gamma$ that no mesh size removes. In a point-charge test it was $4$ to $5\%$ of the dynamical-matrix derivative on $2\times2\times2$ through $5\times5\times5$ meshes. The code evaluates the same contraction for the dipole alone and removes it. The far part needs only the measured Born charges and dielectric tensor. Strain dependence of these tensors is interpolated on the mesh and converges with it.
 
@@ -113,7 +113,7 @@ write_strain_inputs(crystal, mesh, "strain", steps=(0.01, 0.02), polar=True)
 direct = read_strain("strain", reference=model)
 direct.modes(q).gamma
 direct.step_derivatives(q)      # one central difference per amplitude
-response = StrainResponse(fc3, model, nac_strain=direct.nac_strain())
+response = StrainResponse(fc3, harmonic, nac_strain=direct.nac_strain())
 ```
 
 Each amplitude has the cells $e^{\pm sE}A$ at fixed reduced coordinates, and each cell has its own [joint harmonic design](../irrephon/joint_io.py). With `polar=True` every cell also gets `dielectric/POSCAR` for a `LEPSILON` run on the primitive cell. The reader needs full OUTCAR files, not bare force tables. It checks lattice vectors, positions and force residuals, and restores the site order used by VASP. The derivative is a central difference, extrapolated linearly in $s^2$ when there are several amplitudes. Without a reference the zero-strain matrix comes from the even part in the same way. A single amplitude requires a reference. `nac_strain()` is the central difference of one amplitude, by default the smallest, without extrapolation.

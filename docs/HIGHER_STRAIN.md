@@ -1,6 +1,6 @@
-# Identity strain derivatives through third order
+# Strain derivatives through third order
 
-A Grüneisen parameter is the first derivative of a frequency with respect to strain. This guide covers the second and third derivatives, which describe how phonons behave under larger strains.
+The volume Grüneisen parameter $\gamma=-\partial\ln\omega/\partial\ln V$ measures the fractional change in a mode frequency $\omega$ as the volume $V$ changes. How quickly does that slope change? This guide computes derivatives of $\omega$ and $\omega^2$ through third order and shows how to specify the strain path.
 
 **Before you start.** Read [Strain](theory/4-interpolation-strain.md#strain) and the guide on [Grüneisen parameters](GRUNEISEN.md). The $r$-th strain derivative needs the energy derivatives up to order $r+2$: cubic terms for the first, quartic for the second, quintic for the third.
 
@@ -33,6 +33,9 @@ Pass a symmetric Cartesian tensor $E$ as `strain=E` instead of `dimensions`. The
 * `variable="log"`: $F(s)=\exp(sE)$, the path of `strained_crystal(crystal, s, E)`.
 
 ```python
+import numpy as np
+from irrephon import HigherStrainResponse
+
 E = np.array([[0, 0, 0.5], [0, 0, 0], [0.5, 0, 0]])  # shear
 response = HigherStrainResponse(cubic, pairs, (model4, x4), (model5, x5), strain=E, relax=True)
 response.derivative(q, 2, variable="log")

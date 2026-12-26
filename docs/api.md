@@ -1,6 +1,6 @@
 # Public API
 
-Everything on this page can be imported directly from `irrephon`. Units are $\mathrm{Å}$, $\mathrm{eV}$, $\mathrm{amu}$, $\mathrm{THz}$ and $\mathrm{K}$, see the [glossary](glossary.md). Helper functions and all result classes are described under [modules](modules.md).
+Import the public classes and functions listed here from `irrephon`. Call methods on the indicated class or instance. Units are $\mathrm{Å}$, $\mathrm{eV}$, $\mathrm{amu}$, $\mathrm{THz}$ and $\mathrm{K}$. See the [glossary](glossary.md). Helper functions and all result classes are described under [modules](modules.md).
 
 ## Which function do I need?
 
@@ -16,19 +16,14 @@ Everything on this page can be imported directly from `irrephon`. Units are $\ma
 | Include LO–TO splitting | {py:meth}`HarmonicModel.from_full <irrephon.HarmonicModel.from_full>` | [Polar crystals](theory/4-interpolation-strain.md#polar-crystals) |
 | Compute a density of states | {py:func}`~irrephon.density_of_states` | [Phonons](theory/1-lattice-dynamics.md#harmonic-phonons) |
 | Get Grüneisen parameters | {py:class}`~irrephon.StrainResponse` | [Strain](theory/4-interpolation-strain.md#strain) |
-| Get linewidths and lifetimes | {py:meth}`SelfEnergy.linewidth <irrephon.SelfEnergy.linewidth>` | [Linewidth](theory/5-interactions-transport.md#linewidth) |
+| Get linewidths and lifetimes | {py:meth}`SelfEnergy.linewidth <irrephon.SelfEnergy.linewidth>`, then `.hwhm` and `.lifetime_ps` for one temperature | [Linewidth](theory/5-interactions-transport.md#linewidth) |
 | Get thermal conductivity | {py:meth}`Transport.solve <irrephon.Transport.solve>` | [Conductivity](theory/5-interactions-transport.md#thermal-conductivity) |
 
-A calculation passes objects along in this order:
+The [tutorial](tutorial.md) builds two models from the same force calculator.
 
-```text
-Crystal → OrderMesh → design_order → forces → fit
-fit → HarmonicModel → frequencies, density of states
-fit → CubicInterpolator + HarmonicModel → StrainResponse
-                                        → SelfEnergy → Transport
-```
-
-The [tutorial](tutorial.md) runs the whole chain.
+1. Fit harmonic force constants with `design_measurements` from `irrephon.joint`. Pass the fitted pairs to `HarmonicModel` for frequencies and the density of states.
+2. Fit cubic derivatives with `OrderMesh` and `design_order`. Pass the mesh and the fitted coefficients to `CubicInterpolator`.
+3. Combine the harmonic and cubic models in `StrainResponse` for Grüneisen parameters or in `SelfEnergy` for linewidths. Pass the latter to `Transport` for thermal conductivity.
 
 ## Crystals and symmetry
 

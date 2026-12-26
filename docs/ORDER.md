@@ -4,13 +4,13 @@ This guide is about steps 2 to 4 of a calculation: count the unknown derivatives
 
 **Before you start.** Read [Measurement](theory/3-measurement.md) for the ideas behind designs, amplitudes and error tails. The [tutorial](tutorial.md) shows the same steps on a small model.
 
-**In short.** Three calls are enough for most purposes:
+**In short.** The calculation has three stages.
 
 1. `model = OrderMesh(crystal, mesh, N)` finds the independent derivatives. `model.count` is their number.
 2. `plan = design_order(model, "HS-BID")` chooses the displacements. HS-BID is the recommended design for density functional calculations.
 3. With VASP, `write_order_inputs` writes the structures and `fit_order_manifest` reads the results. See the [VASP workflow](#static-vasp-workflow). With a force function in Python, call `plan.measure`.
 
-After a fit, look at four numbers: `relative_residual`, `condition`, `noise_gain` and the error of the holdout. [Diagnosing a fit](#diagnosing-an-accepted-fit) explains how to read them. The rest of this page is reference material on conventions, options and limits.
+Check `plan.condition` before running the calculations. After fitting, inspect `fit.relative_residual` and the noise gain for each coefficient, `fit.noise_gain`. If you reserved a displacement pattern, compare its measured forces with the prediction from the fit. [Diagnosing a fit](#diagnosing-an-accepted-fit) explains what these checks tell you.
 
 Run the independent count and nonlinear force examples from the project root.
 
@@ -150,7 +150,7 @@ The example steps are illustrative. A repeated order-$N$ stencil can move an ato
 
 The same two functions handle plans with `derivative=0` and `derivative=2`. `force_atol` then has the units of that quantity.
 
-* Energies come from the free energy `TOTEN`, whose derivatives are the VASP forces. The holdout uses four patterns because each gives one number. `TOTEN` has eight decimals, so check `fit.coefficient_noise_ratio` with `force_atol=5e-9` or larger.
+* Energies come from the free energy `TOTEN`, whose **negative** derivatives with respect to atomic positions give the VASP forces. The holdout uses four patterns because each gives one number. `TOTEN` has eight decimals, so check `fit.coefficient_noise_ratio` with `force_atol=5e-9` or larger.
 * Force constants come from the Hessian in `vasprun.xml`, read by phonopy, next to the `OUTCAR` that supplies the positions. The input structure in that file must match the displaced cell, and every electronic loop in the `OUTCAR` must converge. The reader also checks symmetry under exchange and the acoustic sum rule. It has been tested on synthetic files only, since no linear-response output is archived here.
 
 Fu subset selection is the default and requires at least four steps. Use `select=False, weight_by_step=True` for all-step weighting. Training and validation use separate extrapolations. Use `fit_steps=steps[:-1], select=False` to repeat the fit without the largest step on an ascending grid. Keep the complete original `steps` argument. The reader validates every file, including force balance, even for explicitly omitted amplitudes. `evaluations` counts archived geometries and `fit.evaluations` counts training geometries used by this fit.

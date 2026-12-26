@@ -1,5 +1,7 @@
 # Modules
 
+Use this index to look up a function by its source module. If you know the calculation you want to perform, start with the [public API](api.md#which-function-do-i-need).
+
 ```{eval-rst}
 .. autosummary::
    :toctree: generated

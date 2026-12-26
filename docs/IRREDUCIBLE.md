@@ -23,11 +23,11 @@ x = table.coefficients(d)                        # exact inverse
 
 Each derivative satisfies $D=\sum_j\theta_j d_j$ with $D=\partial^N V/\prod\partial u_{q}^{(\alpha,a)}$ per primitive cell. `table.couplings` stores $\theta_j$ for every irrep tuple that $d_j$ enters. An imaginary derivative has the value $i\,d$ and is marked in `table.derivatives`. The optional `listing` fixes the wavevector tuple and irrep order of a published table and raises when two listed entries are dependent. `write_table` saves a CSV.
 
-**Normalization.** Over all orderings of the irreps on symmetry-equivalent legs, the smallest nonzero $|\theta|$ is one. This reproduces the magnitudes in Fu's Table III, including the factor of two on entries with two independent $E$ derivatives. The first independent component of the reported ordering has $\theta>0$. Fu does not print his coupling signs. For partners in an arbitrary gauge whose coefficients spread by more than ten, the reported component has $\theta=1$ instead.
+**Normalization.** Over all orderings of the irreps on symmetry-equivalent legs, the smallest nonzero $|\theta|$ is one. This matches the normalization in Fu's Supplementary Table III, including the factor of two on entries with two independent $E$ derivatives. The first independent component of the reported ordering has $\theta>0$. Fu does not print his coupling signs. For partners in an arbitrary gauge whose coefficients spread by more than ten, the reported component has $\theta=1$ instead.
 
 ## Graphene Tables II and III
 
-[`fu_modes.py`](../dft/graphene/fu_modes.py) holds all partners of supplement Table II and all 324 values of Table III. The listed entries form a complete independent set on each of Fu's five meshes, with 1, 12, 21, 121 and 215 derivatives on $1\times1$, $K$, $2\times2$, $3\times3$ and $2K$. Every printed factor $i$ is reproduced.
+[`fu_modes.py`](../dft/graphene/fu_modes.py) holds the partner vectors of Supplementary Table II and all 324 values of Supplementary Table III. The listed entries form a complete independent set on each of Fu's five meshes, with 1, 12, 21, 121 and 215 derivatives on $1\times1$, $K$, $2\times2$, $3\times3$ and $2K$. Every printed factor $i$ is reproduced.
 
 ```sh
 python -B -m dft.graphene.compare_table_iii

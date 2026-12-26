@@ -1,6 +1,6 @@
 # Tutorial: from forces to thermal conductivity
 
-We will calculate forces in a crystal whose energy we know, then use only those forces and the crystal symmetry to recover its vibrations. Knowing the energy gives us an independent check. The example uses a spring model and runs without electronic-structure software. With DFT you would supply calculated forces, check their numerical convergence and repeat the calculation on larger supercells before interpreting the results.
+We will calculate forces in a crystal whose energy we know, then use only those forces and the crystal symmetry to recover its vibrations. We can then compare the frequencies predicted from cubic derivatives under strain with frequencies calculated directly in the strained crystal. The example uses a spring model and runs without electronic-structure software. With DFT you would supply calculated forces, check their numerical convergence and repeat the calculation on larger supercells before interpreting the results.
 
 **Before you start.** From the repository root, install the package with `python -m pip install .` in a Python environment that meets the [installation requirements](../README.md). Open a fresh Python session or notebook in that environment. Run each block once, in order. The blocks marked as output show what to expect.
 
@@ -293,6 +293,6 @@ Before trusting a result, check these points:
 
 - The residual forces of the undisplaced structure are small.
 - The $k$-point *density* is the same in all supercells.
-- The electronic convergence is tight. Forces are divided by $h^{N-1}$.
-- The holdout prediction is about as good as the fit.
+- The force noise is small enough for your displacement step $h$. An order-$N$ energy derivative estimated from forces amplifies the noise by a factor proportional to $1/h^{N-1}$.
+- The prediction for a displacement left out of the fit agrees with the measured forces to the accuracy you need.
 - The frequencies, widths and conductivity are stable when the force-constant mesh and the integration mesh grow.

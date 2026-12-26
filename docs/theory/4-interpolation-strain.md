@@ -1,6 +1,6 @@
 # 4. Interpolation and strain
 
-**Questions of this chapter:** we measured the crystal at a few wavevectors. What happens at all the others? And how do the frequencies change when the crystal is stretched?
+**What can measurements at a few wavevectors tell us about the waves in between? How do their frequencies change when we stretch the crystal?**
 
 ## From the mesh to real space
 
@@ -66,7 +66,7 @@ A practical test follows: compute the dispersion with two meshes and compare. Ag
 
 ### Third order and higher
 
-For three or more atoms "closest" needs a definition: closest to which atom? The package measures the images of each leg from the first atom, the *anchor*. If interactions are folded back at the supercell boundary, a different anchor gives a slightly different tensor between mesh points. There are three ways to combine the anchors.
+For a three-atom interaction, which atom should serve as the reference when we choose the nearest images of the other two? The package measures the images of each leg from the first atom, the *anchor*. If interactions are folded back at the supercell boundary, changing the anchor can change the tensor between mesh points. There are three ways to combine the anchors.
 
 | Combination | Exchange of legs | Acoustic sum rule | Remark |
 |---|---|---|---|
@@ -74,7 +74,7 @@ For three or more atoms "closest" needs a definition: closest to which atom? The
 | *Weighted* average | exact | exact | Weights depend on the wavevectors. A leg at $\Gamma$ gets no weight as anchor when another leg is away from $\Gamma$ |
 | *Symmetric* packing | exact | exact | Averages equally and then projects uniform translations out of every leg. This also changes long-wavelength acoustic terms |
 
-Prefer the weighted average for long-wavelength acoustic terms. The [cubic](../GRUNEISEN.md) and [general](../ORDER_INTERPOLATION.md) guides describe the options.
+When one acoustic wavevector approaches $\Gamma$ and the others stay finite, the weighted average preserves the leading coupling that the symmetric projection can remove. If all wavevectors approach $\Gamma$ together, the weights depend on the direction of approach. The [cubic](../GRUNEISEN.md) and [general](../ORDER_INTERPOLATION.md) guides describe the options.
 
 <div class="lab" data-lab="anchors">
 Interactive figure. Build the manual and open this page in a browser to use it.

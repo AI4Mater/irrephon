@@ -1,8 +1,8 @@
 # 2. Symmetry
 
-**Question of this chapter:** how many independent numbers does symmetry leave among the force constants, and what are they?
+**Which force constants does symmetry relate, and how many independent numbers remain?**
 
-In the [chain](0-chain.md) one mirror was enough to answer this. Every pattern was even or odd, and only even products survived. A crystal has more operations, and they do not commute with each other. "Even or odd" then becomes "belongs to an irreducible representation". The idea is the same.
+In the [chain](0-chain.md), a mirror took each of our patterns into itself or its negative. Only even products survived in the energy. A rotation can instead turn one pattern into a mixture of several. To use symmetry in that case, we need to identify which patterns transform together.
 
 The chapter has two halves. The first treats a triangle of three atoms, where every step can be drawn. The second adds what is special about crystals: wavevectors.
 

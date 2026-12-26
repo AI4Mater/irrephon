@@ -1,6 +1,6 @@
 # 5. Interactions and transport
 
-**Question of this chapter:** how long does a phonon live, and how well does the crystal conduct heat?
+**How long does a phonon live, and how well does the crystal conduct heat?**
 
 In a perfect harmonic crystal each normal mode keeps its energy. Anharmonic terms allow modes to exchange energy. Two questions follow. Can a particular phonon decay? And if it does, how much heat current survives in the modes it creates? The first question leads to a lifetime. The second leads to thermal conductivity.
 
@@ -205,7 +205,7 @@ At $300\ \mathrm{K}$ the thermal energy $k_BT$ corresponds to $6.25\ \mathrm{THz
 
 ### Beyond the RTA
 
-In reality a scattered phonon reappears in other modes. Normal processes conserve total crystal momentum. They can redistribute the heat current, but by themselves cannot relax a net crystal momentum. A finite lifetime for individual phonons therefore does not guarantee a finite conductivity. For example, Umklapp processes and boundaries can relax the momentum that normal collisions preserve. Treating every collision as a loss of current is one reason the RTA can underestimate conductivity.
+A collision changes several mode populations at once. Normal processes conserve total crystal momentum. They can redistribute the heat current, but by themselves cannot relax a net crystal momentum. A finite lifetime for individual phonons therefore does not guarantee a finite conductivity. For example, Umklapp processes and boundaries can relax the momentum that normal collisions preserve. Treating every collision as a loss of current is one reason the RTA can underestimate conductivity.
 
 The full solution of the linearized **Boltzmann equation** accounts for this. It balances the drift of phonons down the temperature gradient against collisions that scatter them out of *and into* each mode. With a symmetric **collision matrix** $M$ it reads
 
@@ -213,9 +213,9 @@ $$
 \kappa_{\alpha\beta}=\frac{1}{N_q\Omega}\sum_{\lambda\lambda'}B_{\lambda\alpha}\,(M^{+})_{\lambda\lambda'}\,B_{\lambda'\beta},\qquad B_\lambda=\sqrt{C_\lambda}\,v_\lambda ,\qquad M=\mathrm{diag}(4\pi\Gamma)+A .
 $$
 
-Without $A$ this is the RTA, since the inverse of $4\pi\Gamma_\lambda$ is $\tau_\lambda$. The symmetric matrix $A$ couples the modes and describes scattering into them. It can have diagonal elements of its own, because a mode also couples to itself when the third phonon has the wavevector $2q$. $M^+$ is the pseudoinverse. It leaves out modes without a scattering rate, and the code raises an error if one of them would carry heat.
+Without $A$ this is the RTA, since the inverse of $4\pi\Gamma_\lambda$ is $\tau_\lambda$. The symmetric matrix $A$ couples the modes and describes scattering into them. It can have diagonal elements of its own, because a mode also couples to itself when the third phonon has the wavevector $2q$. $M^+$ is the pseudoinverse. It omits combinations of population deviations that the collisions cannot relax. If one of these combinations carries heat, the code raises an error.
 
-The difference from the RTA is small in many crystals at room temperature and large in crystals with strong bonds, such as diamond and graphene. [Transport](../TRANSPORT.md) explains the treatment of degenerate branches, symmetry and boundaries.
+The two predictions can differ substantially when normal collisions rapidly redistribute momentum while the processes that relax it are slow. [Transport](../TRANSPORT.md) explains the treatment of degenerate branches, symmetry and boundaries.
 
 <div class="lab" data-lab="lbte">
 <img src="../_static/lbte.svg" alt="Full LBTE versus RTA thermal conductivity and collision-matrix eigenvalues as a function of the Normal-to-Umklapp scattering ratio.">
@@ -236,7 +236,7 @@ The difference from the RTA is small in many crystals at room temperature and la
 
 * Cubic terms let phonons decay and merge. The golden rule gives the half width $\Gamma$, and the lifetime is $1/(4\pi\Gamma)$.
 * Two cubic vertices and one quartic vertex shift the frequency at the same order.
-* The conductivity sums heat capacity, velocity squared and lifetime. The full Boltzmann equation adds the phonons that collisions put back.
+* In the RTA, each mode contributes in proportion to its heat capacity, squared velocity along the chosen direction and lifetime. The linearized Boltzmann equation also accounts for how collisions couple modes.
 
 ## Exercises
 

@@ -41,11 +41,11 @@
 | Scattering rate | $\mathrm{ps}^{-1}$ |
 | Conductivity | $\mathrm{W}/(\mathrm{m\,K})$ |
 
-Arrays over displacements have the shape (cells, atoms, 3). Matrices and tensor legs flatten it to atom and then $x,y,z$, so component `3*k + a` is atom `k` along axis `a`. Cells follow `cells_in_supercell(S)`.
+A supercell displacement array has shape `(cells, atoms, 3)`. Cells follow `cells_in_supercell(S)`. Within one cell, each tensor leg lists the three Cartesian components of atom 0, then those of atom 1, and so on. With zero-based indexing, component `3*k + a` refers to atom `k` and axis `a`, where `0, 1, 2` denote $x,y,z$.
 
 ## Terms
 
-**Acoustic branch.** One of the three branches whose frequency goes to zero at $\Gamma$. For long waves they are sound.
+**Acoustic branch.** A branch whose long-wavelength motion approaches a rigid translation. Its frequency vanishes at $\Gamma$. Ordinary sound waves have a linear dispersion near $\Gamma$. The bending mode of a free, tensionless sheet can have a quadratic dispersion.
 
 **Acoustic sum rule.** Force constants summed over all atoms on one leg vanish, because a uniform translation costs no energy. See [chapter 1](theory/1-lattice-dynamics.md#energy-expansion).
 
@@ -55,11 +55,11 @@ Arrays over displacements have the shape (cells, atoms, 3). Matrices and tensor 
 
 **Born effective charge.** Dipole moment created per unit displacement of an ion, as a tensor.
 
-**Born–Oppenheimer energy.** Energy of the electrons and nuclei as a function of the nuclear positions. A density functional code computes it.
+**Born–Oppenheimer energy.** The electronic ground-state energy for fixed nuclear positions, including the repulsion between nuclei. Changing those positions traces out the energy surface on which the nuclei move.
 
 **Branch.** One of the $3n_a$ phonon frequencies at each wavevector, followed through the Brillouin zone.
 
-**Brillouin zone.** The set of all different wavevectors.
+**Brillouin zone.** The first Brillouin zone consists of wavevectors as close to the reciprocal origin as to any other reciprocal lattice point, or closer. Points on its boundary that differ by a reciprocal lattice vector describe the same wave on the lattice.
 
 **Bundled measurement (BID).** A displacement that probes many irreducible derivatives together. A linear system separates them.
 
@@ -69,13 +69,13 @@ Arrays over displacements have the shape (cells, atoms, 3). Matrices and tensor 
 
 **Degeneracy.** Number of modes that share one frequency. Symmetry forces it to be at least the dimension of the irrep.
 
-**Design matrix.** Matrix $C$ in $y=Cd$, which leads from irreducible derivatives to forces.
+**Design matrix.** The matrix $C$ in $y=Cd$. Each column gives the predicted measurement responses when one independent derivative is set to unity and the others to zero.
 
 **Dynamical tensor.** Fourier transform of the force constants for a tuple of wavevectors.
 
 **Error tail.** Dependence of a finite-difference result on the amplitude, quadratic for central differences.
 
-**Force constant.** Derivative of the energy with respect to displacements. At second order it is the stiffness of a spring between two atoms.
+**Force constant.** A derivative of the energy with respect to atomic displacements. If $F_i$ is a force component, the harmonic force constant $\Phi_{ij}=-\partial F_i/\partial u_j$ tells how that force changes when component $j$ moves.
 
 **Grüneisen parameter.** Relative decrease of a frequency per relative increase of the volume.
 
@@ -85,11 +85,11 @@ Arrays over displacements have the shape (cells, atoms, 3). Matrices and tensor 
 
 **Irrep.** Irreducible representation, a type of behaviour under the operations of a group. Its partners are the smallest set of patterns that transform among themselves. The triangle in [chapter 2](theory/2-symmetry.md#part-i-a-triangle) shows examples.
 
-**LBTE.** Linearized Boltzmann transport equation. It includes the phonons that collisions put back into the heat flow.
+**LBTE.** Linearized Boltzmann transport equation. For a small temperature gradient, it relates the deviations of the phonon populations from equilibrium to the collisions that couple them.
 
 **Leg.** One index of a force constant or dynamical tensor, with its wavevector.
 
-**Little group.** Operations that leave a wavevector unchanged up to a reciprocal vector. A larger little group means more degeneracy and fewer free numbers.
+**Little group.** The symmetry operations that leave a wavevector unchanged up to a reciprocal lattice vector. Extra symmetries can impose additional relations between force constants or require modes to share a frequency.
 
 **Lone measurement (LID).** A displacement that probes as few irreducible derivatives as possible.
 
@@ -105,13 +105,13 @@ Arrays over displacements have the shape (cells, atoms, 3). Matrices and tensor 
 
 **Normal process.** A collision whose wavevectors add up without a reciprocal lattice vector.
 
-**Optical branch.** A branch with a nonzero frequency at $\Gamma$, where the atoms of a cell move against each other.
+**Optical branch.** A branch whose atoms move relative to one another at $\Gamma$. Its frequency there is usually nonzero, but it can soften to zero at a structural instability.
 
 **Orbit.** Wavevector tuples connected by symmetry. A star is the orbit of a single wavevector.
 
-**Partner.** One basis vector of an irrep with dimension above one.
+**Partner.** One of the basis patterns of an irreducible representation. A two-dimensional irrep has two partners that symmetry operations can mix.
 
-**RTA.** Relaxation-time approximation. Every collision counts as a loss of heat flow.
+**RTA.** Relaxation-time approximation. Each mode population returns to equilibrium at its own rate, independently of the deviations of the other populations.
 
 **Stabilizer.** Operations that return a wavevector tuple to itself.
 

@@ -1,8 +1,8 @@
 # 0. Warm-up: the whole method on a chain
 
-This chapter takes a crystal that you know from a first course, the chain with two kinds of atoms, and carries it through every step of the method. Each result can be checked with pencil and paper.
+Consider a line of alternating light and heavy atoms joined by springs. We can solve its vibrations directly. We can also pretend that the springs are unknown and infer their stiffnesses from a few measured forces. Do the two routes give the same frequencies?
 
-At the end you will have seen each of these ideas once: force constants, the dynamical matrix, supercells, irreducible derivatives, a design matrix, interpolation, and what cubic terms do. The later chapters repeat the same steps in three dimensions.
+The direct route introduces the force constants and the dynamical matrix. The inverse problem introduces supercells, irreducible derivatives and the design matrix. Finally we ask what happens between measured wavevectors and what changes when the springs become anharmonic.
 
 **Try this first.** If you double every mass but keep all the springs, which changes — the force on a displaced atom, the frequency of a vibration, or both? Keep this question in mind when we divide by the masses below.
 

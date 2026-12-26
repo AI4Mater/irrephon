@@ -36,7 +36,7 @@ from irrephon.structure import diamond
 crystal = diamond()
 pairs = central_force_model(crystal, bond=1.546, stiffness=20.0)
 
-# Number of independent second derivatives at X, a nonsymmorphic point
+# Number of independent second derivatives at X in the nonsymmorphic diamond structure
 print(symmetry_report(crystal, [0.5, 0.5, 0.0])["n_irreducible_derivatives"])
 
 for q in phonon_spectrum(crystal, pairs, np.array([[0, 0, 0], [0.5, 0.5, 0]])):
@@ -77,8 +77,8 @@ The [coverage table](docs/FU_COVERAGE.md) lists every figure and table of the pa
 
 - Harmonic zirconia and the first area derivative of graphene are compared with DFT.
 - Linewidths, shifts and conductivity are compared with phono3py on model crystals.
-- Second and third strain derivatives and polar strain responses are tested on synthetic crystals only. No real material has been checked yet.
-- One published sign convention and an overall factor of $0.92$ in the graphene cubic comparison remain unexplained.
+- The NaCl comparison includes polar strain derivatives, linewidths and conductivity. Second and third strain derivatives have been tested on model crystals. The graphene measurements for those orders remain incomplete.
+- The graphene cubic comparison with Supplementary Table III uses two inferred sign rules and an empirical scale factor of $0.919$. Their origin remains unresolved.
 
 ## Tests and data
 

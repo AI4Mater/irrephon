@@ -1,6 +1,6 @@
 # Fu reproduction audit
 
-**The strongest material-level comparisons are lead telluride and aluminium, from forces to conductivity, and the zirconia harmonic tables.** The new Fourier transform addresses an implementation limit for higher orders. The second and third strain curves still need spatially resolved fourth- and fifth-order VASP measurements. NaCl reproduces the thesis on its coarse cubic mesh, and a denser mesh lowers the conductivity by about $30\%$.
+The most complete comparisons cover the harmonic derivatives of zirconia and the path from forces to thermal conductivity for lead telluride and aluminium. For NaCl, the relaxation-time result at $300\ \mathrm{K}$ agrees with the thesis to within $1\%$ on the coarse cubic mesh. Doubling the mesh along each axis lowers it by about $30\%$. For graphene, the second and third strain derivatives still require spatially resolved fourth- and fifth-order forces.
 
 There are **73 distinct numbered targets** across the three works. The thesis contributes 44 figures and seven tables. The article contributes 10 figures and three tables, and its supplement contributes three figures and six tables. Several show the same calculations. This is a count of captions.
 
@@ -26,7 +26,7 @@ The symmetry and translation construction is implemented through [mechanical rep
 | Fig. 1 | 5 | Reference | Graphene translation cells and reciprocal labelling. [Mesh construction](../benchmarks/reproduce_prb.py) |
 | Fig. 2 | 10 | Reference | Basis, cells and $q$ sets. [Graphene convention audit](../dft/graphene/CUBIC_K.md) |
 | Table I | 8 | DFT | Graphene harmonic and cubic $\Gamma$ and $K$ comparisons. The archive gives $382.059$ versus $425.751\ \mathrm{eV}/\mathrm{Å}^3$ for the $\Gamma$ cubic invariant. Preserve partner conventions in comparisons. [Harmonic](../dft/graphene/compare_table_i.py) · [Cubic](../dft/graphene/CUBIC_K.md) |
-| Fig. 3 | 10 | Partial | Graphene dispersion from the available meshes. The complete 12-point force fit and direct checks along the path are outstanding. [Paths](../dft/graphene/fig6a/path_comparison.csv) |
+| Fig. 3 | 10 | Partial | Graphene dispersion from the available meshes. The full $12\times12$ force fit (144 wavevectors) and direct checks along the path are outstanding. [Paths](../dft/graphene/fig6a/path_comparison.csv) |
 | Fig. 4 | 13 | Partial | Actual cubic step extrapolations and a rejected quartic window. The selected fourth- and fifth-order derivative series are open. [Steps](../dft/graphene/CUBIC.md) · [Quartic audit](../dft/graphene/quartic_diagnostics/README.md) |
 | Fig. 5 | 15 | Count | SS-BID and HS-BID costs equal the plotted values at supercells 3–7. The HS-BID curve is a counting bound. At supercell 4 separate cells need 20,744 against 19,464. Recounts from the published algorithms give the phono3py and ShengBTE curves within one run. The AAPL curve is not recounted. [Rank tests](../benchmarks/reproduce_prb.py) |
 | Fig. 6(a) | 17 | Partial | The 45-job benchmark includes new $3\times3$ forces and direct strain at $\Gamma$ and $K$. The direct path between markers is interpolated. Additional meshes are required for the complete panel. [Comparison](../dft/graphene/fig6a/comparison.csv) |
@@ -115,7 +115,7 @@ The workflow diagrams specify operations. The benchmark plots require additional
 | Fig. 7.2 | 111 | DFT | Summed PbTe linewidths at $300\ \mathrm{K}$ within $2\%$, stable from a $12^3$ to a $16^3$ mesh. |
 | Fig. 7.3 | 112 | DFT | PbTe at $300\ \mathrm{K}$ on an $8^3$ mesh gives $3.55\ \mathrm{W}/(\mathrm{m\,K})$ against $3.62$ for RTA and 3.94 against $3.92$ for LBTE. RTA rises to $4.05$ at $16^3$. The thesis states no mesh. |
 | Table 7.2 | 113 | DFT | Graphene $\Gamma$ and $K$ harmonic and cubic derivatives. See [article Table I comparison](../dft/graphene/CUBIC_K.md). |
-| Fig. 7.4 | 115 | Partial | Graphene dispersion including 12-point mesh. Same missing mesh as article Fig. 3. [Data](../dft/graphene/fig6a/path_comparison.csv) |
+| Fig. 7.4 | 115 | Partial | The $12\times12$ graphene dispersion is still missing, as in PRB Fig. 3. [Data](../dft/graphene/fig6a/path_comparison.csv) |
 | Fig. 7.5 | 116 | Partial | Graphene area Grüneisen parameters. The article's direct references were digitized separately. [Our direct and predicted points](../dft/graphene/area_3x3/compare.txt) |
 | Fig. 7.6 | 116 | Partial | Graphene linewidths follow the drawn pattern except near $M$, but the drawn bands are about ten times wider. Mesh, broadening and the published cubic values do not explain it. |
 | Fig. 7.7 | 119 | DFT | Al phonons within $0.12\ \mathrm{THz}$ rms. The DOS correlates at $0.99$. |
@@ -142,7 +142,7 @@ The workflow diagrams specify operations. The benchmark plots require additional
 ## What would change the evidence
 
 1. **Graphene PRB Fig. 6(b–c)**. Require stable quartic and quintic extrapolations, independent displacements for both orders, at least two interaction ranges, and direct strain curvature and third derivatives. A rigid translation of one signed pair changes the fitted window comparison by only a few percent. The $\Gamma$ pilot alone cannot determine the strain moments. [Pilot](../dft/graphene/gamma_quartic_translation/README.md)
-2. **Thesis Chapter 5**. Recover a common NaCl dataset, verify dielectric and Born tensors, then compare strain, linewidth and conductivity at the original settings, including the distinction between half width and full width. Archive $q$ and temperature convergence and static force residuals. This would also cover the related Chapter 6 examples.
+2. **Thesis Chapter 5**. For NaCl, vary the cubic interaction range and the integration mesh independently. Report the convergence of linewidths and conductivity with both, and distinguish half widths from full widths when comparing spectra. The thesis leaves the integration mesh unspecified.
 3. **Convergence and finite differences**. Figures 7–9 of the article require per-derivative measurements at multiple amplitudes. Reusing one global fit to generate both sides would discard the independence of that test.
 4. **Published software scope**. Match Table I of the supplement and Appendix A as notation. Retain material properties and implementation-only checks as different evidence categories. Four-phonon scattering, grid-scalable iterative transport and isotopic extensions remain possible future work. The existence of these ideas elsewhere in the literature does not establish a missing numbered Fu figure.
 

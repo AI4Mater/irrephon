@@ -1,8 +1,8 @@
 # 1. Lattice dynamics
 
-**Question of this chapter:** given the energy of a crystal as a function of its atomic positions, how do the atoms vibrate?
+**How can we predict the vibrations of a crystal from its energy as a function of atomic positions?**
 
-The steps are the same as for the [chain](0-chain.md): expand the energy, use waves, diagonalize a small matrix for each wavevector. What is new is the bookkeeping in three dimensions. This chapter also fixes the conventions of the manual and the code. When a formula from a paper disagrees with a result here, suspect a convention first.
+As in the [chain](0-chain.md), we expand the energy, describe displacements as waves and diagonalize a small matrix for each wavevector. In three dimensions we must also specify the lattice basis, the order of the atomic coordinates and the phase of each wave. Check these conventions before comparing formulas from different sources.
 
 ## Crystal, supercell and wavevector
 

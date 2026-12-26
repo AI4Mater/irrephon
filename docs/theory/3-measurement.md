@@ -1,6 +1,6 @@
 # 3. Measurement
 
-**Question of this chapter:** which atoms should we displace, in which supercell and by how much, to find the irreducible derivatives reliably and at low cost?
+**Which atoms should we displace, in which supercell and by how much, to measure the independent derivatives reliably and at low cost?**
 
 A **pattern** tells us which way each atom moves and by what relative amount. A **force calculation** returns all the atomic forces for one arrangement. A **measurement** combines calculations to estimate one directional derivative of those forces. In the chain, one pattern measured at a positive and a negative amplitude gave two force calculations and one measurement. Repeating the pair at a smaller amplitude checks how close we are to the derivative at zero.
 
@@ -119,7 +119,7 @@ SS-BID 33 derivatives, (cells, patterns): [(8, 1)]
 HS-BID 33 derivatives, (cells, patterns): [(2, 1), (4, 2)]
 ```
 
-Both plans find all 33 cubic derivatives of rocksalt on the $2\times2\times2$ mesh. SS-BID needs a single pattern in the supercell of 8 cells. HS-BID needs three patterns, but its largest cell has only 4.
+Both plans find all 33 cubic derivatives of rocksalt on the $2\times2\times2$ mesh. SS-BID needs a single pattern in the supercell of 8 cells. The HS-BID plan shown here uses three patterns. Its largest supercell contains only four primitive cells. Which plan costs less depends on how the cost of a force calculation grows with the number of atoms.
 
 <div class="lab" data-lab="hierarchy">
 <img src="../_static/hierarchy.svg" alt="Minimum supercells of cubic ZrO2 in Fu Table II and relative DFT cost of SS-BID, HS-LID and overbundled HS-BID.">

@@ -8,7 +8,7 @@ A fit gives the energy derivatives at the wavevectors of a mesh. This guide show
 
 ## Usage
 
-Use fitted real coefficients with the same `OrderMesh` that defined their basis. Each of the $N$ legs has one incoming reduced wavevector. The sum must be integral. Cartesian indices run over $x,y,z$ within each atom. Values are energy derivatives per primitive cell in $\mathrm{eV}/\mathrm{Å}^N$ with the positive Fourier sign on displacements. Supply masses, normal-coordinate factors and energy factorials separately.
+Use fitted real coefficients with the same `OrderMesh` that defined their basis. Each of the $N$ legs has one incoming reduced wavevector. The sum must be integral. Cartesian indices run over $x,y,z$ within each atom. Values are energy derivatives per primitive cell in $\mathrm{eV}/\mathrm{Å}^N$ with the positive Fourier sign on displacements. Supply masses, normal-coordinate factors and energy factorials separately. The example specifies weighted anchors to match the default quartic loop in `SelfEnergy`. Here `u` is a displacement pattern at $q$ and `engine` is the [self-energy calculator](SELF_ENERGY.md).
 
 ```python
 import numpy as np
@@ -18,8 +18,8 @@ fc4 = OrderInterpolator(model4, coefficients4)
 q = np.array([0.13, -0.07, 0.0])
 p = np.array([0.21, 0.06, 0.0])
 incoming = [-q, q, -p, p]
-phi = fc4.tensor(incoming)
-block = fc4.contract(incoming, [u.conj(), u])
+phi = fc4.tensor(incoming, packing="weighted")
+block = fc4.contract(incoming, [u.conj(), u], packing="weighted")
 shift = engine.shifts(q, 300, epsilon=0.1, quartic=fc4)
 ```
 

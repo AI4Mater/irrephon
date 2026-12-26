@@ -1,6 +1,6 @@
 # Harmonic model and density of states
 
-This guide is about phonon frequencies: how to build a model from force constants, how to include the electric field in polar crystals, and how to compute a density of states.
+Start with the force constants, include the macroscopic electric field for a polar insulator, then use the phonon frequencies to count the modes in each frequency interval.
 
 **Before you start.** [Harmonic phonons](theory/1-lattice-dynamics.md#harmonic-phonons) defines the dynamical matrix. For insulators with charged ions read [Polar crystals](theory/4-interpolation-strain.md#polar-crystals) as well.
 
@@ -23,7 +23,7 @@ print(dos.frequencies, dos.total, dos.projected)
 
 The dipole term is the reciprocal part of the Ewald sum. The real-space part, which phonopy includes since version 4.16, is short ranged and stays in the interpolated remainder. On a $4\times4\times4$ supercell of rocksalt or fluorite the two programs agree to $10^{-9}\ \mathrm{eV}/(\mathrm{Å}^2\,\mathrm{amu})$ in the dynamical matrix. A supercell only a few $\mathrm{Å}$ wide needs a longer sum: pass `n_g=3000` to `from_full` or `phonon_spectrum`. In a triclinic $2\times1\times2$ test cell this lowered the difference from $10^{-3}$ to $5\times10^{-9}$.
 
-`gradient(q)` is the analytic derivative of the mass-weighted matrix with respect to the Cartesian angular wavevector. It differentiates the reciprocal dipole sum term by term. The direction matters only at $\Gamma$. Without one, the singular shell is omitted, which corresponds to zero macroscopic field.
+`gradient(q)` is the analytic derivative of the mass-weighted matrix with respect to the Cartesian angular wavevector. It differentiates the reciprocal dipole sum term by term. At $\Gamma$, `gradient(q)` omits the singular term and uses zero macroscopic field. For the **frequencies** in a directional limit, pass the approach direction in reciprocal coordinates to `frequencies(q, q_direction=...)`.
 
 ## Density of states
 
@@ -40,4 +40,4 @@ python -m unittest tests.test_polar tests.test_dos
 python -m benchmarks.check_polar    # requires phono3py
 ```
 
-The tests compare gradients with finite differences for rocksalt and wurtzite, and compare the site-projected DOS of wurtzite with a sum over the full grid. A one-dimensional chain checks the tetrahedron DOS against its analytic form. These are synthetic models. No polar material has been converged with this code.
+The tests compare gradients with finite differences for rocksalt and wurtzite, and compare the site-projected DOS of wurtzite with a sum over the full grid. A one-dimensional chain checks the tetrahedron DOS against its analytic form. These are synthetic models. For the NaCl calculations and their sensitivity to mesh size, see the [material comparisons](FU_COVERAGE.md).

@@ -2,9 +2,9 @@
 
 This guide shows how to compute the heat that phonons carry through a crystal.
 
-**Before you start.** You need everything that a [linewidth calculation](SELF_ENERGY.md) needs. [Thermal conductivity](theory/5-interactions-transport.md#thermal-conductivity) introduces the relaxation-time approximation (RTA) and the full Boltzmann equation (LBTE).
+**Before you start.** You need everything that a [linewidth calculation](SELF_ENERGY.md) needs. [Thermal conductivity](theory/5-interactions-transport.md#thermal-conductivity) introduces the relaxation-time approximation (RTA) and the linearized Boltzmann transport equation (LBTE).
 
-**In short.** `Transport(calc).solve(temperature)` gives the RTA conductivity in $\mathrm{W}/(\mathrm{m\,K})$. Add `lbte=True` for the full solution. Start with the RTA on a coarse mesh and refine the mesh until the result no longer changes. Compare both solutions at the end. In crystals with strong bonds the difference is large.
+**In short.** Start with `result = Transport(calc).solve(temperature)`. The tensor `result.rta` gives the RTA conductivity in $\mathrm{W}/(\mathrm{m\,K})$. Refine the integration mesh until the components of interest stabilize. Then repeat with `lbte=True` and compare `result.kappa` with `result.rta`. A large difference means that coupling between the deviations of different mode populations matters for heat flow.
 
 ## What it computes
 

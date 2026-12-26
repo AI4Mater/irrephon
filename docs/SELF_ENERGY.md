@@ -4,7 +4,7 @@ This guide shows how to compute how fast phonons decay and how much their freque
 
 **Before you start.** You need a harmonic model and a cubic fit, and a quartic fit for complete shifts. [Interactions and transport](theory/5-interactions-transport.md) explains the processes and the formulas.
 
-**In short.** `SelfEnergy.linewidth(q, temperature)` returns the half width at half maximum $\Gamma$ in $\mathrm{THz}$ for every branch at $q$. The lifetime is $1/(4\pi\Gamma)$ in $\mathrm{ps}$. Repeat the calculation on a finer integration mesh before you trust a number. When you compare with another code or with an experiment, check first whether it reports half or full widths.
+**In short.** `SelfEnergy.linewidth(q, temperature)` returns a `Widths` object for a single temperature. Its `hwhm` array gives the half width at half maximum $\Gamma$ in $\mathrm{THz}$ for each branch at $q$. The lifetime is $1/(4\pi\Gamma)$ in $\mathrm{ps}$. Repeat the calculation on a finer integration mesh before you trust a number. When you compare with another code or with an experiment, check first whether it reports half or full widths.
 
 ## What it computes
 
@@ -65,7 +65,7 @@ The loop sums $12\Psi_4(2n+1)/h$ for paired opposite momenta. The positive vacuu
 
 ## Validation and limits
 
-Run `python -m tests.test_self_energy`. For the optional external benchmark use `python -m benchmarks.check_self_energy` in an environment with phono3py 4.15.0, phonopy 4.15.0 and phonors 0.9.1. The normal tetrahedron tests also ran with phonopy 4.14.0.
+Run `python -m tests.test_self_energy` for the internal checks. Install the `benchmarks` extra to run `python -m benchmarks.check_self_energy`. The original comparison used phono3py 4.15.0, phonopy 4.15.0 and phonors 0.9.1.
 
 The comparison independently builds real-space supercell FC2 and FC3 for phono3py from the same Si bond potential. At $0$ and $300\ \mathrm{K}$ on a $5\times5\times5$ mesh, six branches each at $\Gamma$, $(0.2,0,0)$ and $(0.4,0.2,0)$ gave the following maximum absolute differences.
 
