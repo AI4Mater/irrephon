@@ -1,6 +1,6 @@
 # Fu reproduction audit
 
-**The strongest material-level comparisons are the zirconia harmonic tables and graphene’s first area derivative.** The new Fourier transform addresses an implementation limit for higher orders. The second and third strain curves still need spatially resolved fourth- and fifth-order VASP measurements. A second large gap is the NaCl sequence from measured cubic forces to conductivity.
+**The strongest material-level comparisons are lead telluride and aluminium, from forces to conductivity, and the zirconia harmonic tables.** The new Fourier transform addresses an implementation limit for higher orders. The second and third strain curves still need spatially resolved fourth- and fifth-order VASP measurements. NaCl reproduces the thesis on its coarse cubic mesh, and a denser mesh lowers the conductivity by about 30%.
 
 There are **73 distinct numbered targets** across the three works. The thesis contributes 44 figures and seven tables. The article contributes 10 figures and three tables, and its supplement contributes three figures and six tables. Several show the same calculations. This is a count of captions.
 
@@ -28,7 +28,7 @@ The symmetry and translation construction is implemented through [mechanical rep
 | Table I | 8 | DFT | Graphene harmonic and cubic Γ/K comparisons. The archive gives 382.059 versus 425.751 eV/Å³ for the Γ cubic invariant. Preserve partner conventions in comparisons. [Harmonic](../dft/graphene/compare_table_i.py) · [Cubic](../dft/graphene/CUBIC_K.md) |
 | Fig. 3 | 10 | Partial | Graphene dispersion from the available meshes. The complete 12-point force fit and direct checks along the path are outstanding. [Paths](../dft/graphene/fig6a/path_comparison.csv) |
 | Fig. 4 | 13 | Partial | Actual cubic step extrapolations and a rejected quartic window. The selected fourth- and fifth-order derivative series are open. [Steps](../dft/graphene/CUBIC.md) · [Quartic audit](../dft/graphene/quartic_diagnostics/README.md) |
-| Fig. 5 | 15 | Count | Rocksalt counting and rank tests. Reproduce each competing program's published settings and scaling curves. [Counting](../benchmarks/reproduce_prb.py) |
+| Fig. 5 | 15 | Count | SS-BID and HS-BID costs equal the plotted values at supercells 3–7. The HS-BID curve is a counting bound. At supercell 4 separate cells need 20,744 against 19,464. Recounts from the published algorithms give the phono3py and ShengBTE curves within one run. The AAPL curve is not recounted. [Rank tests](../benchmarks/reproduce_prb.py) |
 | Fig. 6(a) | 17 | Partial | The 45-job benchmark includes new 3×3 forces and direct strain at Γ and K. The direct path between markers is interpolated. Additional meshes are required for the complete panel. [Comparison](../dft/graphene/fig6a/comparison.csv) |
 | Fig. 6(b), 6(c) | 17 | Model | Analytic second and third derivatives including mode mixing. Missing converged graphene FC4 and FC5 meshes and independent higher strain slopes. [Derivatives](HIGHER_STRAIN.md) |
 | Fig. 7 | 18 | Partial | Finite-difference error analysis exists for individual series. The full N=2–5 distribution needs the corresponding SBB measurements. [Tail rule](../irrephon/differences.py) |
@@ -53,7 +53,7 @@ The symmetry and translation construction is implemented through [mechanical rep
 | Fig. 3 | 4 | Model | The identity strain curvature is implemented. Recreate CNO and SBB curves on the same quartic force data. [Higher strain](../irrephon/higher_strain.py) |
 | Table II | 5 | Model | All graphene partners at Γ, K, M, Δ and Σ, checked for completeness and little-group closure. [Partners](../dft/graphene/fu_modes.py) · [Method](IRREDUCIBLE.md) |
 | Table III | 8 | Partial | All 324 entries form complete sets on the five meshes. The 121 entries of the 3×3 mesh are compared with archived forces, 8.35% apart and 2.41% after one common scale. Two coupling-sign rules are inferred. The 2×2 and 2K forces are missing. [Rows](../dft/graphene/area_3x3/table_iii.csv) · [Comparison](IRREDUCIBLE.md) |
-| Table IV | 10 | Count | 2,589 fluorite cubic IDs and ten SS-BID patterns. Repeated-direction HS-BID needs 55 versus 54 printed. HS-LID gives 850 versus 900 with the current partners. [Counts](../dft/zirconia/cubic_counts.txt) |
+| Table IV | 10 | Count | 2,589 fluorite cubic IDs and ten SS-BID patterns. Repeated-direction HS-BID needs 55 patterns. The printed 54 is a counting bound, and those patterns fitted together reach rank 2,575. HS-LID needs 850 measurements versus 900 printed. The count depends on the order in which modes are tried, and a single order found by search gives the printed rows. [Counts](../dft/zirconia/cubic_counts.txt) |
 | Table V | 10 | Count | q labels and reciprocal signs used to construct triplets. [Labels](../benchmarks/reproduce_cubic.py) |
 | Table VI | 11 | Count | Hierarchical cells and rank verification. In the disputed cell, seven repeated probes have rank at most 364 for 378 parameters. Eight work. The bound applies to that stencil and separate-cell allocation. [Rank analysis](../dft/zirconia/CUBIC.md) |
 
@@ -76,16 +76,16 @@ The symmetry and translation construction is implemented through [mechanical rep
 | Target | PDF page | Evidence | Extent and remaining work |
 |---|---:|---|---|
 | Fig. 2.1 | 26 | Reference | Rocksalt cells and reciprocal stars. [Rocksalt model](../benchmarks/reproduce_prb.py) |
-| Table 2.1 | 34 | Count | Rocksalt invariant dimensions. Compare all harmonic and cubic values after a NaCl force fit. [Dual counts](../tests/test_order.py) |
-| Fig. 3.1 | 41 | Model | Site-centered Wigner–Seitz images and tied distances. [Images](../irrephon/interpolate.py) |
-| Fig. 3.2 | 41 | Open | NaCl three-cell dispersion and its mesh dependence. [Harmonic engine](../irrephon/spectra.py) |
-| Fig. 4.1 | 58 | Count | Related to article Fig. 5. Published competitor cost curves remain open. [Cost methods](../irrephon/order_design.py) |
+| Table 2.1 | 34 | DFT | NaCl forces give all 11 harmonic and 33 cubic magnitudes, 32 of the cubic ones within 5%. The basis is inferred, with one partner sign flipped at Γ. The same basis and sign pattern give 32 of 33 signs in Table B.1. [Dual counts](../tests/test_order.py) |
+| Fig. 3.1 | 41 | Model | Site-centered Wigner–Seitz images, tied distances and the 33 printed weights agree. [Images](../irrephon/interpolate.py) |
+| Fig. 3.2 | 41 | DFT | NaCl dispersion on three meshes within 0.06 THz of the drawn curves. [Harmonic engine](../irrephon/spectra.py) |
+| Fig. 4.1 | 58 | Count | Same curves as article Fig. 5, with half the signed runs in the bundled costs. The AAPL curve is not recounted. [Cost methods](../irrephon/order_design.py) |
 | Fig. 4.2 | 65 | Partial | Article Fig. 4. Archived lower-order series plus a quartic sensitivity study. [Pilot](../dft/graphene/QUARTIC_GAMMA.md) |
 | Fig. 4.3 | 66 | Partial | Article Fig. 7. Individual tail tests and incomplete distribution. [Selection](../irrephon/differences.py) |
 | Fig. 4.4 | 66 | Partial | Article Fig. 8. The single-amplitude comparison is pending. [Area fit](../dft/graphene/benchmark_3x3.py) |
-| Fig. 5.1 | 69 | Model | NaCl direct and predicted strain derivative. The agreement on analytic models needs the numerical NaCl counterpart. [Strain tests](../tests/test_gruneisen.py) |
-| Fig. 5.2 | 70 | Model | NaCl linewidths at 300 K. The phono3py scattering comparison uses synthetic Si and a synthetic polar rocksalt. [Linewidth check](../benchmarks/check_self_energy.py) · [Polar check](../benchmarks/check_polar.py) |
-| Fig. 5.3 | 73 | Model | NaCl conductivity versus temperature and experiment. The population comparison uses synthetic silicon and a synthetic polar rocksalt. [Conductivity check](../benchmarks/check_transport.py) · [Polar check](../benchmarks/check_polar.py) |
+| Fig. 5.1 | 69 | DFT | NaCl strain derivatives, direct and predicted from 2×2×2 cubic terms, have sums within 4% at the measured points. Single modes differ by up to 0.12 of a 0.75 range, and by 0.21 between points near X. The coarse mesh errs by 8% in both works, and 4×4×4 terms by under 1%. [Strain tests](../tests/test_gruneisen.py) |
+| Fig. 5.2 | 70 | DFT | Summed NaCl linewidths at 300 K within 3% for acoustic and 1% for optical branches with the 2×2×2 cubic terms of the thesis. [Linewidth check](../benchmarks/check_self_energy.py) · [Polar check](../benchmarks/check_polar.py) |
+| Fig. 5.3 | 73 | DFT | The 2×2×2 cubic terms with the first-site anchor on a 12³ mesh give 10.59 W/(m K) at 300 K against 10.64 for RTA and 11.67 against 12.60 for LBTE. The thesis states no integration mesh, and values fall on denser ones. Our 4×4×4 terms lower RTA to about 7.4. [Conductivity check](../benchmarks/check_transport.py) · [Polar check](../benchmarks/check_polar.py) |
 
 ### Chapter 6
 
@@ -94,15 +94,15 @@ The workflow diagrams specify operations. The benchmark plots require additional
 | Target | PDF page | Evidence | Extent and remaining work |
 |---|---:|---|---|
 | Fig. 6.1 | 75 | Reference | CO₂ molecular illustration. Periodic atomic structure and representation tools cover a subset of the example. [Crystal](../irrephon/structure.py) |
-| Fig. 6.2 | 88 | Open | One-dimensional Hubbard electronic DOS. The thesis includes an electronic model demonstration beyond the phonon implementation. |
-| Fig. 6.3 | 90 | Model | Square lattice model phonons. [Analytic harmonic checks](../tests/test_phonons.py) |
+| Fig. 6.2 | 88 | Model | The printed example is a one-dimensional chain without an interaction. A standalone calculation gives its DOS to four decimals inside the band. This lies outside the package. |
+| Fig. 6.3 | 90 | Model | Square lattice model phonons within 0.0003 THz of the drawn curve, with carbon mass inferred. [Analytic harmonic checks](../tests/test_phonons.py) |
 | Fig. 6.4 | 91 | Model | Finite displacements, amplitudes and force evaluation. [Finite differences](../irrephon/differences.py) |
-| Fig. 6.5 | 94 | Model | Quadratic strain-error tail. Recreate the particular electronic energy series. [Step tests](../tests/test_order_design.py) |
+| Fig. 6.5 | 94 | DFT | Second axial strain derivative 13.590 eV from VASP energies against 13.750 printed. The thesis fit allows three steps, ours needs four. [Step tests](../tests/test_order_design.py) |
 | Fig. 6.6 | 95 | Model | Phonon interaction symmetry analysis, orbit reduction and sum rules. [Symmetry](../tests/test_order.py) |
 | Fig. 6.7 | 100 | Model | LID generation and measurement. [Design](../irrephon/order_design.py) |
-| Fig. 6.8 | 102 | Open | NaCl 4×4×4 phonons and DOS with LO–TO splitting. The polar DOS is implemented. The material force constants, polar inputs and DOS comparison are missing. [Harmonic model](HARMONIC.md) |
+| Fig. 6.8 | 102 | DFT | NaCl 4×4×4 phonons with LO–TO splitting within 0.06 THz. The DOS correlates at 0.98 or better. [Harmonic model](HARMONIC.md) |
 | Fig. 6.9 | 103 | Model | BID rank selection, oversampling and force recovery. [Finite measurement benchmark](../benchmarks/reproduce_order.py) |
-| Fig. 6.10 | 107 | Open | NaCl optical and acoustic branches and DOS from two independent methods on the same force settings. [Harmonic design](../irrephon/joint.py) |
+| Fig. 6.10 | 107 | DFT | Two independent NaCl methods agree within 0.019 THz with each other and 0.06 THz with the drawn curves. [Harmonic design](../irrephon/joint.py) |
 | Fig. 6.11 | 108 | Model | ThO₂ linewidth. The corresponding material cubic forces and path are open. [Bubble code](../irrephon/self_energy.py) |
 | Fig. 6.12 | 108 | Model | ThO₂ thermal conductivity. The primitive heat-current and collision solvers are available. The material temperature sweep is open. [Solver](../irrephon/transport.py) |
 
@@ -111,33 +111,33 @@ The workflow diagrams specify operations. The benchmark plots require additional
 | Target | PDF page | Evidence | Extent and remaining work |
 |---|---:|---|---|
 | Table 7.1 | 109 | Reference | DFT settings by material. Local input archives document actual settings. See [graphene](../dft/graphene/AREA_3X3.md) and [zirconia](../dft/zirconia/README.md). |
-| Fig. 7.1 | 111 | Open | PbTe phonons and DOS. Need the material dataset and corresponding model choices. |
-| Fig. 7.2 | 111 | Open | PbTe linewidth at 300 K. |
-| Fig. 7.3 | 112 | Open | PbTe conductivity and comparison to experimental data. |
+| Fig. 7.1 | 111 | DFT | PbTe phonons within 0.005 THz rms. The DOS correlates at 0.999. |
+| Fig. 7.2 | 111 | DFT | Summed PbTe linewidths at 300 K within 2%, stable from a 12³ to a 16³ mesh. |
+| Fig. 7.3 | 112 | DFT | PbTe at 300 K on an 8³ mesh gives 3.55 W/(m K) against 3.62 for RTA and 3.94 against 3.92 for LBTE. RTA rises to 4.05 at 16³. The thesis states no mesh. |
 | Table 7.2 | 113 | DFT | Graphene Γ/K harmonic and cubic derivatives. See [article Table I comparison](../dft/graphene/CUBIC_K.md). |
 | Fig. 7.4 | 115 | Partial | Graphene dispersion including 12-point mesh. Same missing mesh as article Fig. 3. [Data](../dft/graphene/fig6a/path_comparison.csv) |
 | Fig. 7.5 | 116 | Partial | Graphene area Grüneisen parameters. The article's direct references were digitized separately. [Our direct and predicted points](../dft/graphene/area_3x3/compare.txt) |
-| Fig. 7.6 | 116 | Open | Graphene linewidths at 300 K. The archived cubic forces permit a first estimate. Show mesh, broadening and flexural-branch sensitivity. |
-| Fig. 7.7 | 119 | Open | Al phonons and DOS. |
-| Fig. 7.8 | 120 | Open | Al phonon derivatives with respect to volumetric strain. [Inputs](GRUNEISEN.md) |
-| Fig. 7.9 | 121 | Open | Al linewidths at 300 K. |
-| Fig. 7.10 | 121 | Open | Lattice thermal conductivity of Al. |
+| Fig. 7.6 | 116 | Partial | Graphene linewidths follow the drawn pattern except near M, but the drawn bands are about ten times wider. Mesh, broadening and the published cubic values do not explain it. |
+| Fig. 7.7 | 119 | DFT | Al phonons within 0.12 THz rms. The DOS correlates at 0.99. |
+| Fig. 7.8 | 120 | DFT | Direct Al strain derivatives within 0.07 rms of the drawn direct values. [Inputs](GRUNEISEN.md) |
+| Fig. 7.9 | 121 | DFT | Summed Al linewidths at 300 K within 0.5%. |
+| Fig. 7.10 | 121 | DFT | Al at 300 K gives 10.3 W/(m K) against 9.7 for RTA and 14.0 against 13.5 for LBTE. |
 | Table 7.3 | 124 | Count | Same harmonic fluorite cell accounting as article Table II. [Tables](../benchmarks/reproduce_prb.py) |
 | Table 7.4 | 125 | DFT | Same zirconia comparison as article Table III. [Fitted values](../dft/zirconia/hkp_results/table_iii.csv) |
 | Fig. 7.11 | 126 | DFT | Same zirconia dispersion as article Fig. 10. [Numerical paths](../dft/zirconia/hkp_results/dispersion.csv) |
-| Fig. 7.12 | 127 | Open | ThO₂ dispersion and DOS with experimental comparison. |
+| Fig. 7.12 | 127 | DFT | ThO₂ phonons for PBE, LDA and SCAN within 0.4 meV rms. The DOS correlates at 0.98 or better. |
 | Fig. 7.13 | 128 | Open | ThO₂ Grüneisen parameters under volumetric strain. This strain moves no internal coordinate in fluorite, so the clamped-ion polar response suffices. [Inputs](GRUNEISEN.md) |
 | Fig. 7.14 | 129 | Open | ThO₂ 300 K linewidth with the same integration conditions. |
 | Fig. 7.15 | 130 | Open | ThO₂ RTA and LBTE versus temperature. Reuse the inputs needed for Figs. 6.11–12. |
 | Fig. 7.16 | 130 | Open | NbSe₂ band structure and DOS. |
-| Fig. 7.17 | 131 | Open | AuZn functional comparison. The body caption names AuZn, while the contents list uses a different formula. |
+| Fig. 7.17 | 131 | Open | AuZn phonons with LDA and PBE. [Inputs](../dft/thesis/remaining.py) |
 | Fig. 7.18 | 132 | Open | α-Pu dispersion and experimental data. |
 | Fig. 7.19 | 133 | Open | α-Pu DOS. |
 | Fig. 7.20 | 134 | Open | α-U dispersion and DOS, including the dependence on U. |
 | Fig. 7.21 | 134 | Open | γ-U dispersion and DOS for two mesh sizes. |
 | Table A.1 | 147 | Reference | Glossary cross-reference. [Definitions](ORDER.md) |
-| Fig. B.1 | 149 | Open | GGA and SCAN rocksalt dispersion. Reuse the NaCl structure and sampling. |
-| Table B.1 | 150 | Open | Rocksalt SCAN harmonic and cubic values. Compare against Table 2.1 in the same partners. |
+| Fig. B.1 | 149 | DFT | NaCl phonons with SCAN and a doubled fine FFT grid within 0.082 THz rms of the drawn SCAN curves, up to 8 THz. |
+| Table B.1 | 150 | Partial | Harmonic values within 3% except three, up to 7.3% apart. Cubic magnitudes within 3.2% at Γ, with a median of 6.6% overall and up to 1.1 eV/Å³ apart. Our fit predicts independent forces within 1%. The remaining difference is unexplained. |
 
 ## What would change the evidence
 
