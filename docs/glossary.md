@@ -4,48 +4,48 @@
 
 | Symbol | Meaning | In the code |
 |---|---|---|
-| $A$ | Primitive vectors in columns, Å | `crystal.lattice` |
+| $A$ | Primitive vectors in columns, $\mathrm{Å}$ | `crystal.lattice` |
 | $x_\kappa$ | Fractional position of atom $\kappa$ | `crystal.frac[k]` |
 | $n_a$ | Atoms per primitive cell | `crystal.n_atoms` |
 | $S$ | Integer supercell matrix, vectors in columns | `mesh`, `supercell` |
 | $n$ | Primitive cells in the supercell, $\lvert\det S\rvert$ | `len(model.points)` |
 | $q$ | Reduced wavevector | `q`, rows of `model.points` |
-| $u$ | Displacement, Å | `u`, `pattern`, `directions` |
-| $h$ | Displacement amplitude that multiplies a pattern, Å | `step`, `steps` |
+| $u$ | Displacement, $\mathrm{Å}$ | `u`, `pattern`, `directions` |
+| $h$ | Displacement amplitude that multiplies a pattern, $\mathrm{Å}$ | `step`, `steps` |
 | $N$ | Order of the derivative | `model.order` |
-| $\Phi(q)$ | Harmonic force constants, eV/Å² | `model.force_constants(q)` |
-| $\mathcal D(q)$ | Dynamical matrix, eV/(Å² amu) | `model.dynamical(q)` |
-| $D_{q_1\cdots q_N}$ | Dynamical tensor of order $N$, eV/Å$^N$ | `interpolator.tensor(points)` |
-| $d_i$ | Irreducible derivatives, eV/Å$^N$ | `fit.coefficients` |
+| $\Phi(q)$ | Harmonic force constants, $\mathrm{eV}/\mathrm{Å}^2$ | `model.force_constants(q)` |
+| $\mathcal D(q)$ | Dynamical matrix, $\mathrm{eV}/(\mathrm{Å}^2\,\mathrm{amu})$ | `model.dynamical(q)` |
+| $D_{q_1\cdots q_N}$ | Dynamical tensor of order $N$, $\mathrm{eV}/\mathrm{Å}^N$ | `interpolator.tensor(points)` |
+| $d_i$ | Irreducible derivatives, $\mathrm{eV}/\mathrm{Å}^N$ | `fit.coefficients` |
 | $C$ | Design matrix | `plan.matrix` |
 | $\{W\vert w\}$ | Space-group operation | `Operation.rotation`, `.translation` |
 | $Z_\kappa$ | Born effective charge, units of $e$ | `born` |
 | $\varepsilon$ | High-frequency dielectric tensor | `dielectric` |
 | $s$, $E$ | Strain amplitude and strain direction | `s`, `strain` |
 | $\gamma$ | Mode Grüneisen parameter | `modes.gamma` |
-| $\Gamma$ | Half width at half maximum, THz. Also the zone centre | `widths.hwhm` |
-| $\Psi$ | Phonon interaction energy, eV | internal |
-| $\Omega$ | Volume of the primitive cell, Å³ | `transport.volume` |
+| $\Gamma$ | Half width at half maximum, $\mathrm{THz}$. Also the zone centre | `widths.hwhm` |
+| $\Psi$ | Phonon interaction energy, $\mathrm{eV}$ | `SelfEnergy` |
+| $\Omega$ | Volume of the primitive cell, $\mathrm{Å}^3$ | `transport.volume` |
 
 ## Units
 
 | Quantity | Unit |
 |---|---|
-| Length, displacement | Å |
-| Energy | eV |
-| Force | eV/Å |
-| Mass | amu |
-| Frequency, width, shift | cyclic THz. Multiply by 4.13567 for meV and by 33.3564 for cm⁻¹ |
-| Temperature | K |
-| Lifetime | ps |
-| Scattering rate | 1/ps |
-| Conductivity | W/(m K) |
+| Length, displacement | $\mathrm{Å}$ |
+| Energy | $\mathrm{eV}$ |
+| Force | $\mathrm{eV}/\mathrm{Å}$ |
+| Mass | $\mathrm{amu}$ |
+| Frequency, width, shift | cyclic $\mathrm{THz}$. Multiply by $4.13567$ for $\mathrm{meV}$ and by $33.3564$ for $\mathrm{cm}^{-1}$ |
+| Temperature | $\mathrm{K}$ |
+| Lifetime | $\mathrm{ps}$ |
+| Scattering rate | $\mathrm{ps}^{-1}$ |
+| Conductivity | $\mathrm{W}/(\mathrm{m\,K})$ |
 
 Arrays over displacements have the shape (cells, atoms, 3). Matrices and tensor legs flatten it to atom and then $x,y,z$, so component `3*k + a` is atom `k` along axis `a`. Cells follow `cells_in_supercell(S)`.
 
 ## Terms
 
-**Acoustic branch.** One of the three branches whose frequency goes to zero at Γ. For long waves they are sound.
+**Acoustic branch.** One of the three branches whose frequency goes to zero at $\Gamma$. For long waves they are sound.
 
 **Acoustic sum rule.** Force constants summed over all atoms on one leg vanish, because a uniform translation costs no energy. See [chapter 1](theory/1-lattice-dynamics.md#energy-expansion).
 
@@ -91,11 +91,11 @@ Arrays over displacements have the shape (cells, atoms, 3). Matrices and tensor 
 
 **Little group.** Operations that leave a wavevector unchanged up to a reciprocal vector. A larger little group means more degeneracy and fewer free numbers.
 
-**LO–TO splitting.** Difference between longitudinal and transverse optical frequencies near Γ, caused by the electric field in polar crystals.
+**Lone measurement (LID).** A displacement that probes as few irreducible derivatives as possible.
+
+**LO–TO splitting.** Difference between longitudinal and transverse optical frequencies near $\Gamma$, caused by the electric field in polar crystals.
 
 **Measurement.** One estimate of a directional derivative, often assembled from several force calculations. For example, a central difference uses two calculations for one pattern at one step size. A calculation at the equilibrium geometry can be shared between several measurements.
-
-**Lone measurement (LID).** A displacement that probes as few irreducible derivatives as possible.
 
 **Mesh.** The wavevectors that fit in a supercell. PRB speaks of the finite translation group (FTG) of $\hat S_{BZ}$.
 
@@ -105,7 +105,7 @@ Arrays over displacements have the shape (cells, atoms, 3). Matrices and tensor 
 
 **Normal process.** A collision whose wavevectors add up without a reciprocal lattice vector.
 
-**Optical branch.** A branch with a nonzero frequency at Γ, where the atoms of a cell move against each other.
+**Optical branch.** A branch with a nonzero frequency at $\Gamma$, where the atoms of a cell move against each other.
 
 **Orbit.** Wavevector tuples connected by symmetry. A star is the orbit of a single wavevector.
 

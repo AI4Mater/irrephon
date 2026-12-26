@@ -1,6 +1,6 @@
 # Public API
 
-Everything on this page can be imported directly from `irrephon`. Units are Å, eV, amu, THz and K, see the [glossary](glossary.md). Helper functions and all result classes are described under [modules](modules.md).
+Everything on this page can be imported directly from `irrephon`. Units are $\mathrm{Å}$, $\mathrm{eV}$, $\mathrm{amu}$, $\mathrm{THz}$ and $\mathrm{K}$, see the [glossary](glossary.md). Helper functions and all result classes are described under [modules](modules.md).
 
 ## Which function do I need?
 

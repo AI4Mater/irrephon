@@ -45,7 +45,7 @@ print(len(bonds), "bond ends per cell")
 
 A Morse spring with the well depth $D$ and the inverse range $a$, stretched by $\delta$, has the energy $D(1-z)^2$ with $z=e^{-a\delta}$, measured from the minimum. Its derivative with respect to the bond length is $2Da\,(1-z)\,z$. This is `pull` below. A stretched bond has $z<1$, so it pulls atom $i$ towards its neighbour. At the rest length $z=1$ and the force vanishes.
 
-The package asks for forces through a function `forces(S, u)`. `S` is the supercell matrix and `u` holds Cartesian displacements in Å with the shape (cells, atoms, 3). The cells follow the order of `cells_in_supercell(S)`. The function returns forces in eV/Å with the same shape.
+The package asks for forces through a function `forces(S, u)`. `S` is the supercell matrix and `u` holds Cartesian displacements in $\mathrm{Å}$ with the shape (cells, atoms, 3). The cells follow the order of `cells_in_supercell(S)`. The function returns forces in $\mathrm{eV}/\mathrm{Å}$ with the same shape.
 
 **Periodic neighbours.** A bond can cross the supercell boundary. The dictionary `index` finds the stored copy of its far end. In supercell coordinates, equivalent cells differ by integers. Multiplying by the cell count `n` makes the coordinates integers, and taking the remainder modulo `n` gives equivalent cells the same key. We wrap the index used to fetch a displacement while retaining the original bond vector for its direction and length.
 
@@ -96,7 +96,7 @@ order 3 : 14 orbits, 561 derivatives
 at Γ: [(3, 1), (3, 1)]
 ```
 
-A $3\times3\times3$ supercell has 54 atoms and $162^3\approx4\times10^6$ cubic force constants. Symmetry reduces them to a few hundred.
+A $3\times3\times3$ supercell has 54 atoms and $162^3=4.25\times10^6$ cubic force constants. Symmetry reduces them to a few hundred.
 
 ## 3. Harmonic force constants
 
@@ -131,7 +131,7 @@ X [ 5.01  5.01 11.09 11.09 13.06 13.06]
 L [ 3.54  3.54  9.3  12.57 12.57 12.62]
 ```
 
-Three patterns determine all harmonic derivatives. X and L are not on the $3\times3\times3$ mesh, so their values are interpolated. The springs reach only second neighbours and fit in the supercell. The interpolation can therefore be compared with a direct calculation in a $2\times2\times2$ supercell, whose mesh contains X.
+Three patterns determine all harmonic derivatives. $X$ and $L$ are not on the $3\times3\times3$ mesh, so their values are interpolated. The springs reach only second neighbours and fit in the supercell. The interpolation can therefore be compared with a direct calculation in a $2\times2\times2$ supercell, whose mesh contains $X$.
 
 ```python
 small = 2 * np.eye(3, dtype=int)

@@ -874,7 +874,7 @@ if (typeof document !== "undefined") (() => {
         ? "One displaced atom contains every type. The operation moves weight between partners, never between types."
         : Math.abs(own - 1) < 1e-9 ? "The pattern is unchanged."
           : Math.abs(own + 1) < 1e-9 ? "The pattern is reversed."
-            : `The result is a mixture: ${fixed(after["partner 1"], 2)} × partner 1 ${after["partner 2"] < 0 ? "−" : "+"} ${fixed(Math.abs(after["partner 2"]), 2)} × partner 2. The squares add up to 1.`;
+            : `The result is a mixture: ${fixed(after["partner 1"], 2)} \\(\\times\\) partner 1 ${after["partner 2"] < 0 ? "−" : "+"} ${fixed(Math.abs(after["partner 2"]), 2)} \\(\\times\\) partner 2. The squares add up to 1.`;
       const step = (now) => {
         if (id !== run) return;
         const t = still ? 1 : Math.min(1, Math.max(0, now - begin) / 900);
@@ -933,7 +933,7 @@ if (typeof document !== "undefined") (() => {
   labs.step = (root) => {
     const lab = new Lab(root, "How far should an atom be moved?", [720, 320]);
     const power = (v) => { const x = 10 ** v; return x < 0.001 ? x.toExponential(0).replace("e-", " × 10⁻").replace(/⁻(\d)/, (_, d) => "⁻" + "⁰¹²³⁴⁵⁶⁷⁸⁹"[d]) : x.toPrecision(2); };
-    lab.slider("h", "Displacement \\(h\\) (Å)", [-3, -0.3, 0.02], -1, power);
+    lab.slider("h", "Displacement \\(h\\) (\\(\\mathrm{Å}\\))", [-3, -0.3, 0.02], -1, power);
     lab.slider("noise", "Force error \\(\\sigma\\) (\\(\\mathrm{eV/Å}\\))", [-5, -1, 0.1], -2, power);
     const g = lab.layer();
     lab.update = () => {
@@ -1012,7 +1012,7 @@ if (typeof document !== "undefined") (() => {
       const need = 2 * reach + 1;
       lab.say(exactLow < -0.01 ? "The exact chain itself has imaginary frequencies for this set of springs. Increase the spring range to restore stability."
         : worst < 1e-6 ? `Every spring fits. The interpolation is exact, and ${need} cell${need > 1 ? "s are" : " is"} the minimum for this chain.`
-        : `Largest error between the dots: ${fixed(worst, 2)} THz. Springs that reach past half the supercell are added to shorter ones. ` + (lowest < -0.01 ? "Negative values stand for imaginary frequencies: a stable chain looks unstable. " : "") + `This chain needs ${need} cells.`);
+        : `Largest error between the dots: \\(${fixed(worst, 2)}\\ \\mathrm{THz}\\). Springs that reach past half the supercell are added to shorter ones. ` + (lowest < -0.01 ? "Negative values stand for imaginary frequencies: a stable chain looks unstable. " : "") + `This chain needs ${need} cells.`);
     };
     lab.update();
   };
@@ -1308,8 +1308,8 @@ if (typeof document !== "undefined") (() => {
     const lab = new Lab(root, "Which modes carry heat?", [700, 310]);
     lab.choice("branch","Branch",["acoustic","optical"],"acoustic");
     lab.slider("q","Wavevector \\(q\\)",[-0.5,0.5,0.01],0.25);
-    lab.slider("temp","Temperature \\(T\\) (K)",[20,600,10],300,String);
-    lab.slider("tau","Lifetime \\(\\tau\\) (ps)",[0.5,5,0.5],2,v => fixed(v,1));
+    lab.slider("temp","Temperature \\(T\\) (\\(\\mathrm{K}\\))",[20,600,10],300,String);
+    lab.slider("tau","Lifetime \\(\\tau\\) (\\(\\mathrm{ps}\\))",[0.5,5,0.5],2,v => fixed(v,1));
     const g = lab.layer();
     lab.update = () => {
       clear(g);
@@ -1690,7 +1690,7 @@ if (typeof document !== "undefined") (() => {
     const lab = new Lab(root, "Internal relaxation under strain: clamped vs. relaxed", [720, 360]);
     lab.slider("strain", "Strain \\(s\\)", [-3, 3, 0.2], 2.0, (v) => fixed(v, 1) + "%");
     lab.slider("ratio", "Stiffness ratio \\(K_1/K_2\\)", [1, 5, 0.1], 3.5, (v) => fixed(v, 1));
-    lab.slider("z", "Internal shift \\(z\\) (Å)", [-0.08, 0.08, 0.002], 0, (v) => fixed(v, 3));
+    lab.slider("z", "Internal shift \\(z\\) (\\(\\mathrm{Å}\\))", [-0.08, 0.08, 0.002], 0, (v) => fixed(v, 3));
     lab.button("Clamp (\\(z = 0\\))", () => { lab.setters.z(0); lab.update(); });
     lab.button("Relax (\\(F_{\\mathrm{int}} = 0\\))", () => {
       const r = P.relaxation(lab.values.strain, lab.values.ratio, 0);
@@ -1732,7 +1732,7 @@ if (typeof document !== "undefined") (() => {
       draw(g, "circle", { cx: x1(r.zEq), cy: y1(r.VRelaxed), r: 6, fill: AQUA, stroke: "white", "stroke-width": 2 });
       draw(g, "circle", { cx: x1(z), cy: y1(r.V), r: 7, fill: ORANGE, stroke: INK, "stroke-width": 1.5 });
       lab.tag(190, 114, "Elastic energy \\(V(s, z)\\)", "bold");
-      lab.tag(190, 342, "Internal shift \\(z\\) (Å)", "muted");
+      lab.tag(190, 342, "Internal shift \\(z\\) (\\(\\mathrm{Å}\\))", "muted");
       // Bottom right: optical frequency clamped vs relaxed
       const sGrid = Array.from({ length: 61 }, (_, i) => -0.03 + 0.06 * i / 60);
       const fCl = sGrid.map((ss) => r.freqClampedAt(ss)), fRx = sGrid.map((ss) => r.freqRelaxedAt(ss));
@@ -1742,7 +1742,7 @@ if (typeof document !== "undefined") (() => {
       curve(g, sGrid.map((ss, i) => [x2(100 * ss), y2(fCl[i])]), GREY, { "stroke-dasharray": "5 4", "stroke-width": 2.2 });
       curve(g, sGrid.map((ss, i) => [x2(100 * ss), y2(fRx[i])]), AQUA, { "stroke-width": 2.6 });
       draw(g, "circle", { cx: x2(strain), cy: y2(r.freq), r: 7, fill: ORANGE, stroke: INK, "stroke-width": 1.5 });
-      lab.tag(552, 114, "Optical frequency \\(f_{\\mathrm{opt}}(s)\\) (THz)", "bold");
+      lab.tag(552, 114, "Optical frequency \\(f_{\\mathrm{opt}}(s)\\) (\\(\\mathrm{THz}\\))", "bold");
       lab.tag(552, 342, "Strain \\(s\\) (\\(\\%\\))  ·  dashed: clamped, teal: relaxed", "muted");
       lab.renderTags();
       lab.eq(`\\(K_{\\mathrm{clamped}}=\\tfrac{K_1+K_2}{2}=${fixed(r.kMacroClamped, 2)},\\quad K_{\\mathrm{relaxed}}=\\tfrac{2K_1K_2}{K_1+K_2}=${fixed(r.kMacroRelaxed, 2)}\\ \\mathrm{eV/Å^2},\\quad \\gamma_{\\mathrm{clamped}}=${fixed(r.gammaClamped, 2)},\\quad \\gamma_{\\mathrm{relaxed}}=${fixed(r.gammaRelaxed, 2)}\\)`);
@@ -1757,7 +1757,7 @@ if (typeof document !== "undefined") (() => {
   // Chapter 5: Self-energy diagrams (bubble, tadpole, loop) and spectral peak
   labs.selfenergy = (root) => {
     const lab = new Lab(root, "Self-energy diagrams, bubble–loop cancellation and the spectral line", [720, 355]);
-    lab.slider("temp", "Temperature \\(T\\) (K)", [0, 800, 20], 300, String);
+    lab.slider("temp", "Temperature \\(T\\) (\\(\\mathrm{K}\\))", [0, 800, 20], 300, String);
     lab.slider("psi4", "Quartic \\(\\Psi_4\\) (\\(\\mu\\mathrm{eV}\\))", [-50, 150, 5], 50, String);
     lab.choice("tad", "Tadpole", ["off", "on"], "off", ["Off (no free coordinate)", "On (free coordinate)"]);
     const g = lab.layer();
@@ -1965,7 +1965,7 @@ if (typeof document !== "undefined") (() => {
 
   labs.widths = (root) => {
     const lab = new Lab(root, "Half width and the population lifetime", [720, 320]);
-    lab.slider("gamma", "Half width \\(\\Gamma\\) (THz)", [0.02, 0.2, 0.005], 0.05);
+    lab.slider("gamma", "Half width \\(\\Gamma\\) (\\(\\mathrm{THz}\\))", [0.02, 0.2, 0.005], 0.05);
     const g = lab.layer();
     lab.update = () => {
       clear(g);

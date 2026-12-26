@@ -11,12 +11,12 @@ Density functional calculations become expensive quickly. The time grows roughly
 A displacement with wavevector $q$ needs a supercell with $S^Tq\in\mathbb Z^3$. Write $q$ with a common denominator $\mathcal L$, the smallest integer that makes $\mathcal Lq$ integral. The smallest supercell has exactly
 
 $$
-|\det S|_{\min}=\mathcal L
+|\det S|
 $$
 
 cells. To see why, label each primitive cell by the phase of the wave there. Translations that preserve the phase form the smallest repeating lattice for the wave. A reduced wavevector with least common denominator $\mathcal L$ generates exactly $\mathcal L$ distinct phases. One representative of each phase is needed.
 
-At X, with reduced components $(\frac12,\frac12,0)$, the sign of the wave depends only on whether the sum of the first two cell indices is even or odd. The translations $(1,1,0)$, $(1,-1,0)$ and $(0,0,1)$ preserve this sign. Their determinant has magnitude 2. Thus two primitive cells suffice even though doubling all three axes would give eight.
+At $X$, with reduced components $(\frac12,\frac12,0)$, the sign of the wave depends only on whether the sum of the first two cell indices is even or odd. The translations $(1,1,0)$, $(1,-1,0)$ and $(0,0,1)$ preserve this sign. Their determinant has magnitude 2. Thus two primitive cells suffice even though doubling all three axes would give eight.
 
 For two waves, label each cell by a **pair** of phases. The waves $(\frac12,0,0)$ and $(0,\frac12,0)$ can independently change sign, so all four sign pairs occur. Taking only the largest denominator would give two cells and lose half the information.
 
@@ -31,7 +31,7 @@ For two waves, label each cell by a **pair** of phases. The waves $(\frac12,0,0)
 A cubic term involves two independent wavevectors, since the third follows from momentum conservation. Both must fit in the same cell. In general, a tuple of order $N$ has $N-1$ independent wavevectors. Stack the integers $\mathcal Lq$ as rows of a matrix and let $s_1,s_2,s_3$ be its invariant factors, the diagonal of its Smith normal form, with zeros for missing ones. Then
 
 $$
-|\det S|_{\min}=\prod_{i=1}^3\frac{\mathcal L}{\gcd(\mathcal L,s_i)} ,
+|\det S|
 $$
 
 where a missing factor contributes 1, because $\gcd(\mathcal L,0)=\mathcal L$. The Smith normal form is the integer version of diagonalizing a matrix. You do not have to compute it by hand:
@@ -218,7 +218,7 @@ One error is invisible in all of these diagnostics. A mesh determines the tensor
 
 ## Exercises
 
-1. How many cells does the smallest supercell for $q=(\frac13,\frac13,0)$ have? This is the point K of graphene. And for $q=(\frac12,\frac14,0)$?
+1. How many cells does the smallest supercell for $q=(\frac13,\frac13,0)$ have? This is the point $K$ of graphene. And for $q=(\frac12,\frac14,0)$?
 2. The error of a derivative is $bh^2+\sigma/h^r$. Find the amplitude with the smallest error. Take $r=2$, $b=40\ \mathrm{eV/Å^5}$ and $\sigma=10^{-4}\ \mathrm{eV/Å}$.
 3. How many force calculations does the HS-BID plan above need for five amplitudes? Each pattern stands for one repeated direction.
 4. A colleague fits a $2\times2\times2$ mesh with a residual of $10^{-6}$ and concludes that the dispersion is converged. What is missing?
@@ -228,7 +228,7 @@ One error is invisible in all of these diagnostics. A mesh determines the tensor
 
 **1.** Three cells, and four cells.
 
-**2.** Setting the derivative $2bh-r\sigma h^{-r-1}$ to zero gives $h=(r\sigma/2b)^{1/(r+2)}$. With the numbers, $h=(2.5\times10^{-6})^{1/4}=0.040$ Å. This is the case drawn in the figure.
+**2.** Setting the derivative $2bh-r\sigma h^{-r-1}$ to zero gives $h=(r\sigma/2b)^{1/(r+2)}$. With the numbers, $h=(2.5\times10^{-6})^{1/4}=0.040\ \mathrm{Å}$. This is the case drawn in the figure.
 
 **3.** A cubic term needs $r=2$ derivatives. A repeated direction has three distinct structures, $+2h$, $0$ and $-2h$, and the undisplaced one is shared by all amplitudes in the same cell. Three patterns with five amplitudes and two displaced structures give 30 calculations. The undisplaced crystal adds one for each of the two supercells, so the total is 32.
 

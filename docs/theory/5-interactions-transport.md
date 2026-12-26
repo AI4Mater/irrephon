@@ -17,15 +17,15 @@ u_{q\kappa\alpha}=\frac1{\sqrt{N_q}}\sum_j L_{\kappa\alpha,j}(q)\,\big(a_{qj}+a^
 L_{\kappa\alpha,j}(q)=\sqrt{\frac{\hbar}{2m_\kappa\,\omega_{qj}}}\;e_{\kappa\alpha,j}(q).
 $$
 
-$L$ is the zero-point displacement in Å, the familiar $\sqrt{\hbar/2m\omega}$ of a single oscillator. Inserting this in the energy expansion gives the interaction of $r$ phonons. Its strength is
+$L$ is the zero-point displacement in $\mathrm{Å}$, the familiar $\sqrt{\hbar/2m\omega}$ of a single oscillator. Inserting this in the energy expansion gives the interaction of $r$ phonons. Its strength is
 
 $$
 \Psi_{1\cdots r}=\frac{N_q^{1-r/2}}{r!}\;D_{q_1\cdots q_r}[L_1,\ldots,L_r],
 $$
 
-an energy in eV. It is the force-constant tensor evaluated for the zero-point displacements of the phonons involved. The number $1/r!$ is part of $\Psi$. Other texts place it elsewhere, which changes the prefactors below.
+an energy in $\mathrm{eV}$. It is the force-constant tensor evaluated for the zero-point displacements of the phonons involved. The number $1/r!$ is part of $\Psi$. Other texts place it elsewhere, which changes the prefactors below.
 
-**Check the volume dependence.** The energy in chapter 1 was per primitive cell. Multiplying by the number of cells gives the total interaction energy. Each quantized wave contributes one inverse square root of that number because a single quantum is spread over the crystal. Three waves therefore give an inverse square root overall and four waves give an inverse first power. For two waves the cell count cancels, as it must for a harmonic frequency.
+**Check the volume dependence.** The energy in chapter 1 was per primitive cell. Multiplying by the number of cells gives the total interaction energy. Each quantized wave contributes one inverse square root of that number because a single quantum is spread over the crystal. Three waves therefore contribute a factor $N_q^{-1/2}$ overall, and four waves a factor $N_q^{-1}$. For two waves the cell count cancels, as it must for a harmonic frequency.
 
 In thermal equilibrium the mean number of phonons in a mode is the Bose–Einstein function
 
@@ -70,7 +70,7 @@ Interactive figure. Build the manual and open this page in a browser to use it.
 
 ### Linewidth
 
-Fermi's golden rule gives the rate of all processes together. A state that decays has no sharp frequency, and its spectral line acquires a width. For the phonon $\lambda=(q,j)$ with frequency $f$ the half width at half maximum in cyclic THz is
+Fermi's golden rule gives the rate of all processes together. A state that decays has no sharp frequency, and its spectral line acquires a width. For the phonon $\lambda=(q,j)$ with frequency $f$ the half width at half maximum in cyclic $\mathrm{THz}$ is
 
 $$
 \begin{aligned}
@@ -89,7 +89,7 @@ Phonon $a$ has the wavevector $p$ and phonon $b$ has $q-p$. All legs of $\Psi$ p
 
 **Where does the decay factor come from?** Add a small excess population to the initial mode. The added forward decay rate is proportional to $(1+n_a)(1+n_b)$, since it creates two phonons. The reverse process removes one phonon from each of those modes and contributes $n_a n_b$ in the other direction. Subtracting leaves $1+n_a+n_b$. Even at zero temperature an excited phonon can decay if there is an allowed final state.
 
-**Check the units.** Use Planck's constant in eV ps and frequency in cycles per picosecond. The squared interaction energy divided by $h^2$ has the unit ps$^{-2}$. A delta function of frequency integrates to one over frequency, so it contributes one picosecond. The resulting width has units of inverse picoseconds, or THz.
+**Check the units.** Use Planck's constant in $\mathrm{eV\,ps}$ and frequency in cycles per picosecond. The squared interaction energy divided by $h^2$ has units of $\mathrm{ps}^{-2}$. A delta function of a frequency has units of time. Their product, the width, is in inverse picoseconds, or $\mathrm{THz}$.
 
 The delta functions are integrated with linear tetrahedra or replaced by Gaussians. A computed width must be converged with respect to the integration mesh, and with Gaussians also with respect to their width.
 
@@ -97,12 +97,12 @@ The delta functions are integrated with linear tetrahedra or replaced by Gaussia
 
 The word "linewidth" has several meanings. Before you compare with another code or an experiment, find out which one is used.
 
-| Quantity | In terms of $\Gamma$ (THz) |
+| Quantity | In terms of $\Gamma$ ($\mathrm{THz}$) |
 |---|---|
 | Full width at half maximum | $2\Gamma$ |
-| Half width in angular frequency | $2\pi\Gamma$ rad/ps |
-| Decay rate of the phonon *population* | $4\pi\Gamma$ in 1/ps |
-| Lifetime | $\tau=1/(4\pi\Gamma)$ in ps |
+| Half width in angular frequency | $2\pi\Gamma\ \mathrm{rad}/\mathrm{ps}$ |
+| Decay rate of the phonon *population* | $4\pi\Gamma$ in $\mathrm{ps}^{-1}$ |
+| Lifetime | $\tau=1/(4\pi\Gamma)$ in $\mathrm{ps}$ |
 
 A Lorentzian spectral line with half width $\Gamma$ corresponds to a mode amplitude that decays exponentially at the rate $2\pi\Gamma$. The energy in a damped oscillation is proportional to the squared amplitude. Squaring the exponential doubles the rate. The corresponding excess phonon population therefore relaxes at the rate $4\pi\Gamma$.
 
@@ -173,7 +173,7 @@ $$
 
 Consider a sample that gets hotter to the right. Right-moving phonons reaching a point have come from a cooler region. Left-moving phonons have come from a warmer one. More energy travels left than right.
 
-The **relaxation-time approximation** (RTA) lets each mode’s excess energy relax independently towards local equilibrium. In one lifetime a phonon travels a typical distance equal to its velocity times its lifetime. Multiply the temperature gradient by that distance to estimate the temperature difference it samples. Multiply by the mode heat capacity to obtain the energy difference. One more factor of velocity converts this excess energy into a current. Dividing by the crystal volume and comparing with Fourier’s law (heat current density equals minus conductivity times temperature gradient) gives
+The **relaxation-time approximation** (RTA) lets each mode's excess energy relax independently towards local equilibrium. In one lifetime a phonon travels a typical distance equal to its velocity times its lifetime. Multiply the temperature gradient by that distance to estimate the temperature difference it samples. Multiply by the mode heat capacity to obtain the energy difference. One more factor of velocity converts this excess energy into a current. Dividing by the crystal volume and comparing with Fourier's law (heat current density equals minus conductivity times temperature gradient) gives
 
 $$
 \kappa^{\rm RTA}_{\alpha\beta}=\frac{1}{N_q\Omega}\sum_\lambda C_\lambda\,v_{\lambda\alpha}\,v_{\lambda\beta}\,\tau_\lambda .
@@ -193,15 +193,15 @@ print((heat_capacity(np.array([1.0, 6.25, 25.0]), 300) / boltzmann).round(3))
 [0.998 0.921 0.304]
 ```
 
-At 300 K the thermal energy $k_BT$ corresponds to 6.25 THz. Modes well below it carry the classical value $k_B$, and modes well above it hardly contribute.
+At $300\ \mathrm{K}$ the thermal energy $k_BT$ corresponds to $6.25\ \mathrm{THz}$. Modes well below it carry the classical value $k_B$, and modes well above it hardly contribute.
 
 <div class="lab" data-lab="heat">
 <img src="../_static/heat.svg" alt="The local dispersion slope sets the velocity and its square enters the heat carried by one mode.">
 </div>
 
-**Follow one mode.** Use the same 4 Å chain. The orange tangent measures the slope in THz per unit of reduced wavevector. Multiplying by the period in nanometres gives the velocity in nm/ps, numerically equal to km/s. The lower bar is one term of the conductivity sum before division by volume and mesh size. Its units use the Boltzmann constant. We choose a lifetime by hand here to isolate its effect.
+**Follow one mode.** Use the same $4\ \mathrm{Å}$ chain. The orange tangent measures the slope in $\mathrm{THz}$ per unit of reduced wavevector. Multiplying by the period in nanometres gives the velocity in $\mathrm{nm}/\mathrm{ps}$, numerically equal to $\mathrm{km}/\mathrm{s}$. The lower bar is one term of the conductivity sum before division by volume and mesh size. Its units use the Boltzmann constant. We choose a lifetime by hand here to isolate its effect.
 
-**Try it.** Reverse the wavevector. Then take the mode to the zone edge, where the tangent is horizontal. Finally compare the two branches at 20 K and 600 K. A mode can carry little heat either because it is difficult to excite or because its energy barely travels. Which bar distinguishes these explanations?
+**Try it.** Reverse the wavevector. Then take the mode to the zone edge, where the tangent is horizontal. Finally compare the two branches at $20\ \mathrm{K}$ and $600\ \mathrm{K}$. A mode can carry little heat either because it is difficult to excite or because its energy barely travels. Which bar distinguishes these explanations?
 
 ### Beyond the RTA
 
@@ -240,8 +240,9 @@ The difference from the RTA is small in many crystals at room temperature and la
 
 ## Exercises
 
-1. A phonon has $\Gamma=0.05$ THz and the group velocity 5 km/s. Find its lifetime and mean free path.
+1. A phonon has $\Gamma=0.05\ \mathrm{THz}$ and the group velocity $5\ \mathrm{km}/\mathrm{s}$. Find its lifetime and mean free path.
 2. In the infinite [chain](0-chain.md), the optical phonon at $\Gamma$ has frequency $13.23\ \mathrm{THz}$. Can two acoustic phonons with opposite wavevectors share that energy? At what mass ratio does energy conservation rule this out? Now reflect the chain through a light atom. Does the cubic interaction allow this decay?
+3. The bubble shift of a mode is negative. At fixed cell volume, must its frequency fall as the temperature rises?
 
 <details>
 <summary>Solutions</summary>
@@ -254,8 +255,8 @@ The difference from the RTA is small in many crystals at room temperature and la
 
 Why did chapter 0 find a nonzero cubic derivative? Its two zone-boundary patterns belong to *different* branches, one light and one heavy. Their product is odd, which is exactly what the optical pattern needs.
 
-**3.** The parameter $\gamma$ describes the effect of a change in volume, which is excluded here. What remains is the shift by bubble, tadpole and loop, and the loop can be positive.
+**3.** No. The parameter $\gamma$ describes the effect of a change in volume, which is excluded at fixed volume. What remains is the shift by bubble, tadpole and loop, and the loop can be positive.
 
 </details>
 
-**Further reading.** J. M. Ziman, *Electrons and Phonons* (Oxford University Press, 1960), for the Boltzmann equation. A. A. Maradudin and A. E. Fein, Phys. Rev. **128**, 2589 (1962), for the self-energy. A. Togo, L. Chaput and I. Tanaka, Phys. Rev. B **91**, 094306 (2015), for the formulas as they are used in phono3py.
+**Further reading.** J. M. Ziman, *Electrons and Phonons* (Oxford University Press, 1960), for the Boltzmann equation. A. A. Maradudin and A. E. Fein, Phys. Rev. **128**, 2589 (1962), for the self-energy. A. Togo, $L$. Chaput and I. Tanaka, Phys. Rev. B **91**, 094306 (2015), for the formulas as they are used in phono3py.

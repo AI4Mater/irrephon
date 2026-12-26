@@ -8,7 +8,7 @@ The chapter has two halves. The first treats a triangle of three atoms, where ev
 
 ## Part I: a triangle
 
-Three equal atoms sit at the corners of an equilateral triangle and move in the plane. Six operations map the triangle onto itself: the identity, rotations by 120° and 240°, and three mirrors. This group is called $C_{3v}$.
+Three equal atoms sit at the corners of an equilateral triangle and move in the plane. Six operations map the triangle onto itself: the identity, rotations by $120^\circ$ and $240^\circ$, and three mirrors. This group is called $C_{3v}$.
 
 ### Operations become matrices
 
@@ -26,7 +26,7 @@ In the basis of $x$ and $y$ components of each atom, the matrices mix everything
 
 * The **breathing** pattern turns into itself under every operation. Such a pattern is called $A_1$.
 * The **rotation** pattern is unchanged by rotations and reversed by every mirror. This is $A_2$.
-* The last two patterns, called $E$, are different. A mirror along the dotted line reverses the first and keeps the second, but a rotation by 120° turns each into a *mixture of the two*. No choice of two patterns avoids this. They form an inseparable pair of **partners**.
+* The last two patterns, called $E$, are different. A mirror along the dotted line reverses the first and keeps the second, but a rotation by $120^\circ$ turns each into a *mixture of the two*. No choice of two patterns avoids this. They form an inseparable pair of **partners**.
 * The two uniform translations are also a pair of type $E$.
 
 <div class="lab" data-lab="triangle">
@@ -47,9 +47,9 @@ It is not necessary to find the patterns in order to count them. The trace of a 
 
 | | identity | 2 rotations | 3 mirrors |
 |---|---|---|---|
-| $A_1$ | 1 | 1 | 1 |
-| $A_2$ | 1 | 1 | $-1$ |
-| $E$ | 2 | $-1$ | 0 |
+| $A_1$ | $1$ | $1$ | $1$ |
+| $A_2$ | $1$ | $1$ | $-1$ |
+| $E$ | $2$ | $-1$ | $0$ |
 | **displacements** | **6** | **0** | **0** |
 
 The last row is quick to find. An atom that moves to another corner contributes nothing to the trace. A rotation moves all three atoms. A mirror keeps one atom, whose arrow components contribute $+1$ and $-1$. The sum is zero again.
@@ -59,10 +59,10 @@ The last row is quick to find. An atom that moves to another corner contributes 
 | Operation | Equation | What it tells us |
 |---|---|---|
 | Mirror | $a-b=0$ | The two one-dimensional types occur equally often. |
-| Rotation by 120° | $a+b-c=0$ | The pair occurs twice as often as either singlet. |
+| Rotation by $120^\circ$ | $a+b-c=0$ | The pair occurs twice as often as either singlet. |
 | Identity | $a+b+2c=6$ | There is one copy of each singlet and two copies of the pair. |
 
-There is a shortcut. Multiply two rows of the character table entry by entry, weight the columns by 1, 2 and 3 (the numbers of operations), then divide the sum by six. Different irrep rows give zero. A row paired with itself gives one. For instance the squared length of the last **irrep** row is $(4+2+0)/6=1$. Taking this inner product with the displacement row therefore extracts just the desired coefficient. For complex characters we conjugate the first row, as in a complex vector inner product.
+There is a shortcut. Multiply two rows of the character table entry by entry, weight the columns by 1, 2 and 3 (the numbers of operations), then divide the sum by six. Different irrep rows give zero. A row paired with itself gives one. For instance the squared length of the $E$ row is $(1\cdot 2^2+2\cdot(-1)^2+3\cdot 0)/6=1$. Taking this inner product with the displacement row therefore extracts just the desired coefficient. For complex characters we conjugate the first row, as in a complex vector inner product.
 
 The number of times that irrep $\alpha$ occurs, its **multiplicity** $m_\alpha$, is an average over the group:
 
@@ -135,9 +135,9 @@ print(np.linalg.eigvalsh(springs).round(6) + 0)
 A cubic term is a product of three patterns. It is allowed if it is unchanged by all operations. Let $b$ be the amplitude of the breathing pattern and $x,y$ those of the two $E$ partners in the figure. Under rotations $(x,y)$ behaves like a vector in the plane, and the mirror reverses $x$.
 
 * $b^3$ is allowed.
-* $b^2x$ and $b^2y$ are not, because no combination of $x$ and $y$ survives a rotation by 120°.
+* $b^2x$ and $b^2y$ are not, because no combination of $x$ and $y$ survives a rotation by $120^\circ$.
 * $b\,(x^2+y^2)$ is allowed. It contains the squared length of the vector.
-* With three factors of $x$ and $y$, try $(x+iy)^3$. A rotation by 120° multiplies $x+iy$ by $e^{2\pi i/3}$, so the cube is unchanged. Its imaginary part $3x^2y-y^3$ is also even under the mirror $x\to-x$, and its real part is not.
+* With three factors of $x$ and $y$, try $(x+iy)^3$. A rotation by $120^\circ$ multiplies $x+iy$ by $e^{2\pi i/3}$, so the cube is unchanged. Its imaginary part $3x^2y-y^3$ is also even under the mirror $x\to-x$, and its real part is not.
 
 The cubic energy of the triangle therefore has exactly three free numbers:
 
@@ -145,7 +145,7 @@ $$
 V_3=\tfrac16\,d_{1}\,b^3+\tfrac12\,d_{2}\,b\,(x^2+y^2)+\tfrac16\,d_{3}\,(3x^2y-y^3).
 $$
 
-The same combination $3x^2y-y^3$ is the first term in Eq. (24) of Fu's paper on graphene. The optical vibration of graphene is a pair of partners with the same behaviour under rotations by 120°.
+The same combination $3x^2y-y^3$ is the first term in Eq. (24) of Fu's paper on graphene. The optical vibration of graphene is a pair of partners with the same behaviour under rotations by $120^\circ$.
 
 The count can again be made with characters. For a product of three patterns from the same set, the order of the factors does not matter. The character of this *symmetrized* cube is
 
@@ -251,7 +251,7 @@ exactly as in the triangle. The number of points in the star times the number of
 
 **Count the images yourself.** For this example switch from graphene to a square lattice in two dimensions. The table shows the transformed coordinates before folding. The dots count distinct wavevectors after folding. A point on the right edge and the corresponding point on the left differ by one reciprocal lattice vector.
 
-**Try it.** Go from a general point to the diagonal, then to X and M. At X a half-turn takes $(\frac12,0)$ to $(-\frac12,0)$. Why does that row still count as the same wave? At M all four corners represent a single wavevector. Check that the number of arms times the number of highlighted operations stays at eight.
+**Try it.** Go from a general point to the diagonal, then to $X$ and $M$. At $X$ a half-turn takes $(\frac12,0)$ to $(-\frac12,0)$. Why does that row still count as the same wave? At $M$ all four corners represent a single wavevector. Check that the number of arms times the number of highlighted operations stays at eight.
 
 ### Irreps at a wavevector
 
@@ -311,7 +311,7 @@ Read the output line by line. Each pair is (dimension, multiplicity), and dimens
 * **$L$.** Four different irreps occur once each. Inversion through a Na atom reverses the Na pattern and keeps the Cl pattern, so the two atoms do not mix. The same happened in the chain at $q=\frac12$. *Four* numbers: motion along the wavevector or across it, for each atom.
 * **$X$.** Motion along the wavevector and motion across it are two types. Each occurs twice, once per atom, and now the atoms do mix. Each real symmetric $2\times2$ block has three parameters, so there are *six*.
 
-A $2\times2\times2$ mesh of rocksalt therefore needs $1+4+6=11$ numbers at second order. The three matrices at $\Gamma$, $L$ and $X$ have $108$ entries.
+A $2\times2\times2$ mesh of rocksalt therefore needs $1+4+6=11$ numbers at second order. Together, the three representative matrices at $\Gamma$, $L$ and $X$ contain $108$ entries. The full mesh has eight such matrices.
 
 <div class="lab" data-lab="schur">
 <img src="../_static/schur.svg" alt="Rocksalt force-constant matrix at X in the Cartesian basis versus the block-diagonal symmetry-adapted basis.">
@@ -395,7 +395,7 @@ $$
 \Gamma_q(g)\,\Gamma_q(h)=-\Gamma_q(h)\,\Gamma_q(g).
 $$
 
-Two ordinary numbers other than zero cannot satisfy $ab=-ba$, so no irrep of dimension one exists. Every level is at least doubly degenerate. This happens at X in diamond:
+Two ordinary numbers other than zero cannot satisfy $ab=-ba$, so no irrep of dimension one exists. Every level is at least doubly degenerate. This happens at $X$ in diamond:
 
 ```python
 x = np.array([0.5, 0.5, 0])
@@ -434,7 +434,7 @@ The commutation relation, Schur's lemma and the counting still hold for nonsymmo
 
 The mesh must map onto itself under the space group. An equal multiple of the three primitive vectors always qualifies. For other shapes the code checks and raises an error.
 
-The symmetry that is found depends on the tolerance `symprec` in Å. Coordinates rounded to a few decimals can hide symmetry, and the mesh classes warn when a ten times larger tolerance finds more operations.
+The symmetry that is found depends on the tolerance `symprec` in $\mathrm{Å}$. Coordinates rounded to a few decimals can hide symmetry, and the mesh classes warn when a ten times larger tolerance finds more operations.
 
 ## Summary
 
@@ -454,11 +454,11 @@ The symmetry that is found depends on the tolerance `symprec` in Å. Coordinates
 
 **1.** Arrows out of the plane are not turned by any of the six operations, so the character counts the atoms that stay in place: 3, 0, 1. This gives $m_{A_1}=(3+0+3)/6=1$, $m_{A_2}=(3+0-3)/6=0$ and $m_E=(6+0+0)/6=1$. The $A_1$ pattern is a translation. The $E$ pair consists of two rotations about axes in the plane. None is a vibration, as expected for three atoms.
 
-**2.** Real: $3\cdot4/2=6$. Complex: $3^2=9$. There are three frequencies, each occurring twice.
+**2.** Real: $m(m+1)/2=3\cdot4/2=6$. Complex: $m^2=3^2=9$. There are three frequencies, each occurring twice.
 
 **3.** The mirror reverses $x$ and keeps $b$ and $y$, so $b\,xy$ changes sign.
 
-**4.** Take determinants: $\det a\det b=(-1)^d\det b\det a$. This requires $(-1)^d=1$.
+**4.** Take determinants: $\det a\det b=(-1)^d\det b\det a$. This requires $(-1)^d=1$, so $d$ is even.
 
 </details>
 

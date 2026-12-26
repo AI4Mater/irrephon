@@ -82,7 +82,7 @@ Interactive figure. Build the manual and open this page in a browser to use it.
 
 *Incoming wavevectors $(0.30,\,-0.30-\varepsilon,\,\varepsilon)$. The bar is the anchor weight of that leg for one shortest lattice vector, $w_i\propto\sin^2(\pi q_i)$.*
 
-**Try it.** At $\varepsilon=0$ the third leg is at $\Gamma$ and its weighted anchor weight is exactly zero. The other two share the average equally. An equal average would still give the $\Gamma$ leg the weight $1/3$. Fu's first anchor uses only the first leg, so it is correct here only because that leg is not the one at $\Gamma$. The symmetric packing is not another set of weights: after averaging, it subtracts the phased rigid displacement from every leg, and that subtraction also removes the change that is linear in a small momentum.
+**Try it.** At $\varepsilon=0$ the third leg is at $\Gamma$ and its weighted anchor weight is exactly zero. The other two share the average equally. An equal average would still give the $\Gamma$ leg the weight $1/3$. Fu's first anchor uses only the first leg, with weights $1,0,0$. In this example that leg is not at $\Gamma$. The symmetric packing is not another set of weights: after the equal average, it subtracts the phased rigid displacement from every leg, and that subtraction also removes the change that is linear in a small momentum.
 
 ## Polar crystals
 
@@ -113,7 +113,7 @@ Two quantities are needed, and density functional codes compute both. The **Born
 $$
 \Phi^{\rm NA}_{\kappa\alpha,\kappa'\beta}(\hat k)=\frac{4\pi e^2}{\Omega}\,
 \frac{(\hat k\cdot Z_\kappa)_\alpha\,(\hat k\cdot Z_{\kappa'})_\beta}{\hat k\cdot\varepsilon\,\hat k},
-\qquad e^2=14.3996\ \mathrm{eV\,Å},
+\qquad e^2=14.39965\ \mathrm{eV\,Å},
 $$
 
 with the volume $\Omega$ of the primitive cell. The numerator is the product of the charges that the two displacements pile up along $\hat k$, and the denominator is the screening.
@@ -173,7 +173,7 @@ $$
 \frac{d\Phi_{1,2}}{ds}\bigg|_0=\sum_{3}\Phi_{1,2,3}\,v_3 ,\qquad v_{R\kappa}=E\,(r_{R\kappa}-r_1)+z_\kappa-z_1 .
 $$
 
-To see the chain rule, imagine changing just one bond length. The harmonic stiffness is the second derivative of its energy with respect to length. Its change per unit strain is the third derivative times the change of length per unit strain. In the chain, a bond spans half a cell, so stretching the cell by 1% stretches the bond by 1% of half the cell length. The sum above does the same calculation for every atom and Cartesian direction.
+To see the chain rule, imagine changing just one bond length. The harmonic stiffness is the second derivative of its energy with respect to length. Its change per unit strain is the third derivative times the change of length per unit strain. In the chain, a bond spans half a cell, so stretching the cell by $1\%$ stretches the bond by $1\%$ of half the cell length. The sum above does the same calculation for every atom and Cartesian direction.
 
 The position is measured from the first atom, which the acoustic sum rule permits.
 
@@ -207,7 +207,7 @@ $$
 \gamma_j=-\frac{d\ln\omega_j}{d\ln\Omega}=-\frac{1}{2\omega_j^2}\,\frac{d\omega_j^2}{ds},\qquad s=\ln(\Omega/\Omega_0) .
 $$
 
-If $\gamma_j=2$, an expansion of the volume by 1% lowers the frequency by about 2%. `StrainResponse` uses $E=\mathbf 1/3$ by default, which stretches each axis by one third of the fractional volume change to first order. Here the reference volume is the unstrained one. For a sheet set `dimensions=2` and use the logarithm of the area ratio instead. Stretching both in-plane axes by 1% increases the area by 2.01%. Dividing a frequency change by 1% instead would give nearly twice the area response.
+If $\gamma_j=2$, an expansion of the volume by $1\%$ lowers the frequency by about $2\%$. `StrainResponse` uses $E=\mathbf 1/3$ by default, which stretches each axis by one third of the fractional volume change to first order. Here the reference volume is the unstrained one. For a sheet set `dimensions=2` and use the logarithm of the area ratio instead. Stretching both in-plane axes by $1\%$ increases the area by $2.01\%$. Dividing a frequency change by $1\%$ instead would give nearly twice the area response.
 
 Why does the crystal expand? A larger volume costs elastic energy, but it lowers the frequencies of modes with positive $\gamma$ and thereby the free energy of the vibrations. The balance shifts with temperature. In the quasiharmonic approximation the volume expansion coefficient of a cubic crystal is
 
@@ -249,7 +249,7 @@ One can also repeat the harmonic calculation at a few strains and take differenc
 
 1. In a ring of 4 cells a spring connects an atom to its copy two cells away. To which wavevector-dependent term does it contribute? Why must both copies, at $+2$ and $-2$, get half of it?
 2. For two atoms with charges $\pm Z$ and isotropic screening, show that $\omega_{LO}^2-\omega_{TO}^2=\dfrac{4\pi e^2Z^2}{\Omega\,\varepsilon\,\mu}$ with the reduced mass $\mu$. Insert the numbers of the example.
-3. A mode has the frequency 10 THz and $\gamma=1.5$. What is its frequency after the lattice constant of a cubic crystal has grown by 0.5%?
+3. A mode has the frequency $10\ \mathrm{THz}$ and $\gamma=1.5$. What is its frequency after the lattice constant of a cubic crystal has grown by $0.5\%$?
 
 <details>
 <summary>Solutions</summary>
@@ -258,6 +258,6 @@ One can also repeat the harmonic calculation at a few strains and take differenc
 
 **2.** For the optical pattern the masses move with $m_1u_1=-m_2u_2$. The normalized eigenvector is $e=(\sqrt{m_2},-\sqrt{m_1})/\sqrt{m_1+m_2}$. The field adds $\frac{4\pi e^2}{\Omega\varepsilon}\big(\sum_\kappa Z_\kappa e_\kappa/\sqrt{m_\kappa}\big)^2$ to $\omega^2$. The sum is $Z\,\frac{m_2+m_1}{\sqrt{m_1m_2(m_1+m_2)}}=Z/\sqrt\mu$. With $\Omega=2\cdot2.83^3=45.33\ \mathrm{Å^3}$, $\mu=13.95\ \mathrm{amu}$, $Z=1.1$ and $\varepsilon=2.5$ the right side is $0.1385\ \mathrm{eV/(Å^2\,amu)}$. In $\mathrm{THz}^2$, this is $0.1385\times15.633^2=33.9$, and $\sqrt{3.473^2+33.9}=6.78\ \mathrm{THz}$.
 
-**3.** The volume grows by 1.5%, so the frequency falls by about $1.5\times1.5\%=2.25\%$, to 9.78 THz.
+**3.** The volume grows by $1.5\%$, so the frequency falls by about $1.5\times1.5\%=2.25\%$, to $9.78\ \mathrm{THz}$.
 
 </details>

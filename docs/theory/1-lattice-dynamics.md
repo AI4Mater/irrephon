@@ -8,7 +8,7 @@ The steps are the same as for the [chain](0-chain.md): expand the energy, use wa
 
 ### The crystal
 
-A crystal repeats a **primitive cell**. The matrix $A$ holds the three primitive vectors in its *columns*, in Å. Atom $\kappa$ has the fractional position $x_\kappa$. Its copy in the cell $R$, a triple of integers, sits at
+A crystal repeats a **primitive cell**. The matrix $A$ holds the three primitive vectors in its *columns*, in $\mathrm{Å}$. Atom $\kappa$ has the fractional position $x_\kappa$. Its copy in the cell $R$, a triple of integers, sits at
 
 $$
 r_{R\kappa}=A\,(R+x_\kappa).
@@ -20,7 +20,7 @@ A **reduced wavevector** $q$ has three components, one along each reciprocal lat
 
 To derive the conversion, take a step along the first column of the lattice matrix. The wave must advance by $2\pi q_1$, where $q_1$ is the first reduced component. Its Cartesian phase advance is the dot product of the Cartesian wavevector with that column. Repeat for all three columns. The three dot products form the vector obtained by multiplying the wavevector by the **transpose** of the lattice matrix. Solving these three equations gives the inverse transpose above.
 
-For example, a reduced component of $\frac14$ advances the phase by 90° in one step. A cosine sampled along this direction gives $1, 0, -1, 0, 1$. This sequence makes sense even if the primitive vectors meet at oblique angles.
+For example, a reduced component of $\frac14$ advances the phase by $90^\circ$ in one step. A cosine sampled along this direction gives $1, 0, -1, 0, 1$. This sequence makes sense even if the primitive vectors meet at oblique angles.
 
 Adding a vector of integers $G$ to $q$ changes nothing, because $G\cdot R$ is an integer. Two wavevectors that differ by such a **reciprocal lattice vector** describe the same wave.
 
@@ -58,7 +58,7 @@ print(len(mesh_points(mesh)))
 8
 ```
 
-Fu's papers describe the same object as a finite translation group. The [reading companion](../reading-fu.md) translates their symbols.
+The paper and the thesis describe the same object as a finite translation group. The [reading companion](../reading-fu.md) translates their symbols.
 
 ## Energy expansion
 
@@ -71,13 +71,13 @@ V=V_0+\sum_{N\ge1}\frac{1}{N!}\sum_{1\cdots N}\Phi_{1\cdots N}\,u_1\cdots u_N,\q
 \Phi_{1\cdots N}=\frac{\partial^N V}{\partial u_1\cdots\partial u_N}.
 $$
 
-This is an ordinary Taylor series in many variables. Each number under the sum stands for a triple $(R\kappa\alpha)$: which cell, which atom, which direction. The derivatives $\Phi$ are the **force constants** of order $N$, in $\mathrm{eV/Å}^N$.
+This is an ordinary Taylor series in many variables. Each number under the sum stands for a triple $(R\kappa\alpha)$: which cell, which atom, which direction. The derivatives $\Phi$ are the **force constants** of order $N$, in $\mathrm{eV}/\mathrm{Å}^N$.
 
 | Order | What it describes |
 |---|---|
-| 1 | Minus the force. Zero in an equilibrium structure |
-| 2 | Harmonic springs, and hence phonons |
-| 3 | Collisions of three phonons, thermal expansion |
+| $1$ | Minus the force. Zero in an equilibrium structure |
+| $2$ | Harmonic springs, and hence phonons |
+| $3$ | Collisions of three phonons, thermal expansion |
 | 4 and higher | Further frequency shifts, stability of soft modes |
 
 Everything beyond second order is called **anharmonic**.
@@ -160,11 +160,11 @@ An infinite set of coupled equations has become one small matrix for each $q$. I
 
 **Unstable modes.** If an eigenvalue $\omega^2$ is negative, the energy *falls* along that displacement and the structure is unstable. The code reports such a frequency as a negative number.
 
-The code returns the cyclic frequency $f=\omega/2\pi$ in $\mathrm{THz}$. Multiply by $4.136$ for $\mathrm{meV}$ and by $33.36$ for $\mathrm{cm}^{-1}$.
+The code returns the cyclic frequency $f=\omega/2\pi$ in $\mathrm{THz}$. Multiply by $4.13567$ for $\mathrm{meV}$ and by $33.3564$ for $\mathrm{cm}^{-1}$.
 
 ### Example: diamond with springs
 
-Two carbon atoms per cell give six branches. This code builds $\Phi(q)$ at X, applies the mass factors by hand and compares with the function of the package.
+Two carbon atoms per cell give six branches. This code builds $\Phi(q)$ at $X$, applies the mass factors by hand and compares with the function of the package.
 
 ```python
 from irrephon import HarmonicModel
@@ -190,7 +190,7 @@ True
 [25.517 25.517 32.943 32.943 38.978 38.978]
 ```
 
-The factor 15.633302 converts $\sqrt{\mathrm{eV/(Å^2\,amu)}}$ to cyclic THz. The frequencies come in pairs. This is no accident of the springs. [Chapter 2](2-symmetry.md#nonsymmorphic-groups) shows that symmetry forces it for any crystal with the diamond structure.
+The factor $15.633302$ converts $\sqrt{\mathrm{eV/(Å^2\,amu)}}$ to cyclic $\mathrm{THz}$. The frequencies come in pairs. This is no accident of the springs. [Chapter 2](2-symmetry.md#nonsymmorphic-groups) shows that symmetry forces it for any crystal with the diamond structure.
 
 ### Comparing eigenvectors with phonopy
 
@@ -216,7 +216,7 @@ The theory assumes that the electrons follow the nuclei without delay and that d
 ## Exercises
 
 1. A crystal has five atoms per primitive cell. How many branches does it have, and how many are acoustic?
-2. Show that the supercell $S=\begin{pmatrix}1&-1&0\\1&1&0\\0&0&1\end{pmatrix}$ holds the wavevector X. How many cells does it have, and how much cheaper is it than $2\times2\times2$ if the cost grows as the second to third power of the number of atoms?
+2. Show that the supercell $S=\begin{pmatrix}1&-1&0\\1&1&0\\0&0&1\end{pmatrix}$ holds the wavevector $X$. How many cells does it have, and how much cheaper is it than $2\times2\times2$ if the cost grows as the second to third power of the number of atoms?
 3. PRB Table I lists the second derivative $113.986\ \mathrm{eV/Å^2}$ for the optical $E_{2g}$ mode of graphene at $\Gamma$, for a normalized pattern. Both atoms are carbon with $12.011\ \mathrm{amu}$. What is the frequency in $\mathrm{THz}$ and in $\mathrm{cm}^{-1}$?
 
 <details>
@@ -224,9 +224,9 @@ The theory assumes that the electrons follow the nuclei without delay and that d
 
 **1.** Fifteen branches, of which three are acoustic.
 
-**2.** $S^Tq=(1,0,0)$ is integral. The determinant is 2, so two cells are enough instead of eight. The saving is a factor $4^2=16$ to $4^3=64$.
+**2.** $S^Tq=(1,0,0)$ is integral. The determinant is 2, so two cells are enough instead of eight. The $2\times2\times2$ cell costs $4^2=16$ to $4^3=64$ times as much.
 
-**3.** With equal masses $\omega^2=d/m$, so $f=15.633\sqrt{113.986/12.011}=48.16\ \mathrm{THz}$, or $1606\ \mathrm{cm}^{-1}$. This mode is the one seen as the G line in Raman spectra of graphene, at about $1580\ \mathrm{cm}^{-1}$.
+**3.** With equal masses $\omega^2=d/m$, so $f=15.633\sqrt{113.986/12.011}=48.16\ \mathrm{THz}$, or $1606\ \mathrm{cm}^{-1}$. This mode is the one seen as the $G$ line in Raman spectra of graphene, at about $1580\ \mathrm{cm}^{-1}$.
 
 </details>
 

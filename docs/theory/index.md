@@ -34,7 +34,7 @@ The chapters contain twenty-four interactive figures, which work in the built ma
 
 The Python examples of a chapter run in order as printed. Type them in and change the numbers. The test suite executes them and compares the output. Symbols, code names and units are collected in the [glossary](../glossary.md).
 
-The method is that of Fu, Kornbluth, Cheng and Marianetti, [Phys. Rev. B **100**, 014303 (2019)](https://doi.org/10.1103/PhysRevB.100.014303), called PRB in this manual, and of Fu's Columbia dissertation. The package extends it to [nonsymmorphic groups](2-symmetry.md#nonsymmorphic-groups).
+The method is that of Fu, Kornbluth, Cheng and Marianetti, [Phys. Rev. B **100**, 014303 (2019)](https://doi.org/10.1103/PhysRevB.100.014303), called PRB in this manual, and of [Fu's Columbia dissertation](https://doi.org/10.7916/d8-wkbr-m336). The package extends it to [nonsymmorphic groups](2-symmetry.md#nonsymmorphic-groups).
 
 ```{toctree}
 :hidden:

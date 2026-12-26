@@ -25,7 +25,7 @@ python -m pip install .
 
 ## Example
 
-Diamond with nearest-neighbor springs. Force constants are in eV/Å², frequencies in THz.
+Diamond with nearest-neighbour springs. Force constants are in $\mathrm{eV}/\mathrm{Å}^2$, frequencies in $\mathrm{THz}$.
 
 ```python
 import numpy as np
@@ -73,12 +73,12 @@ For a calculation with VASP forces, start from [measurement design and fitting](
 
 ## Validation status
 
-The [coverage table](docs/FU_COVERAGE.md) lists every figure and table of the paper, its supplement and Fu's dissertation with the evidence available here. In short:
+The [coverage table](docs/FU_COVERAGE.md) lists every figure and table of the paper, its supplement and [Fu's dissertation](https://doi.org/10.7916/d8-wkbr-m336) with the evidence available here. In short:
 
 - Harmonic zirconia and the first area derivative of graphene are compared with DFT.
 - Linewidths, shifts and conductivity are compared with phono3py on model crystals.
 - Second and third strain derivatives and polar strain responses are tested on synthetic crystals only. No real material has been checked yet.
-- One published sign convention and an overall factor of 0.92 in the graphene cubic comparison remain unexplained.
+- One published sign convention and an overall factor of $0.92$ in the graphene cubic comparison remain unexplained.
 
 ## Tests and data
 

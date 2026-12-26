@@ -29,7 +29,7 @@ Imagine holding the atoms still while you move one of them. The **force** is min
 Move atom 1 of cell 0 by a small amount $h$ and hold all others. Both of its springs change length, so it feels the force $-2Kh$. Each of its two neighbours is pulled along with the force $+Kh$. Hence
 
 $$
-\Phi_{01,01}=2K,\qquad \Phi_{01,02}=\Phi_{01,-12}=-K .
+\Phi_{01,01}=2K,\qquad \Phi_{01,02}=\Phi_{01,(-1)2}=-K .
 $$
 
 The three numbers add up to zero. They must: if every atom moves by the same distance, no spring changes length and no force appears. This is the **acoustic sum rule**.
@@ -42,7 +42,7 @@ $$
 u_{R\kappa}(t)=u_\kappa\,e^{2\pi i\,qR}\,e^{-i\omega t}.
 $$
 
-The displacement you see is the real part of this expression. The complex exponential keeps track of the timing. Here $i$ is the imaginary unit and the angular frequency counts radians per second. At a fixed instant the pattern across cells is a cosine if the amplitude is real. After half a period every arrow reverses.
+The displacement you see is the real part of this expression. The complex exponential keeps track of the timing. Here $i$ is the imaginary unit, and $\omega$ is the angular frequency in radians per second. At a fixed instant the pattern across cells is a cosine if the amplitude is real. After half a period every arrow reverses.
 
 The number $q$ is the **wavevector** in units of the reciprocal lattice vector $2\pi/a$. It says what fraction of a full cycle the wave advances from one cell to the next. For $q=0$ all cells move alike. For $q=\frac12$ neighbouring cells move oppositely. Replacing $q$ by $q+1$ changes nothing, since $e^{2\pi iR}=1$, so the range $-\frac12<q\le\frac12$ is enough. This range is the **Brillouin zone**.
 
@@ -65,7 +65,7 @@ To get an ordinary eigenvalue problem, divide each row and column by the square 
 
 Equivalently, multiply each displacement by the square root of its mass to form the new unknown. Doubling both masses leaves all forces at fixed displacement unchanged and halves the eigenvalues. Frequencies therefore fall by a factor of $\sqrt2$.
 
-**Units.** One cycle is $2\pi$ radians. Take the square root of the eigenvalue, convert the energy, length and mass to joules, metres and kilograms, then divide by $2\pi$ and by $10^{12}$ to obtain cycles per picosecond (THz). Here is the conversion for a unit eigenvalue.
+**Units.** One cycle is $2\pi$ radians. Take the square root of the eigenvalue, convert the energy, length and mass to joules, metres and kilograms, then divide by $2\pi$ and by $10^{12}$ to obtain cycles per picosecond ($\mathrm{THz}$). Here is the conversion for a unit eigenvalue.
 
 ```python
 from math import pi, sqrt
@@ -162,7 +162,7 @@ Look at the patterns in the figure and reflect each one through the leftmost lig
 At second order the energy contains products of two patterns.
 
 * Patterns with different $q$ cannot be combined, because the product would not be the same in every cell.
-* At $q=\frac12$ the product of the light and the heavy pattern is odd $\times$ even = odd. It is forbidden. The two kinds of atom do not mix at $q=\frac12$. This is why one sublattice stands still in each of the last two rows of the figure.
+* At $q=\frac12$ the product of the light and the heavy pattern is odd $\cdot$ even $=$ odd. It is forbidden. The two kinds of atom do not mix at $q=\frac12$. This is why one sublattice stands still in each of the last two rows of the figure.
 * At $q=0$ the uniform translation costs no energy, so only the optical pattern counts.
 
 **A coordinate and a vibration serve different purposes.** To measure a stiffness we may pull the two atoms equally far in opposite directions. That changes their separation without adding a uniform shift in our coordinate basis. In a free optical vibration, however, the centre of mass stays still. The lighter atom travels farther. With unequal masses the two patterns differ by a uniform translation after matching their relative displacement. This translation costs no spring energy.
@@ -185,7 +185,7 @@ There is a cheaper plan. One calculation returns the force on *every* atom, so i
 
 Read the four entries of a pattern in cell order, light atom first. The light atoms in the example below move by $1.0$ and $-0.2$ in units of the step. Their alternating amplitude is half the difference, $0.6$. The heavy atoms give $0.45$. The remaining cell averages are $0.4$ and $-0.15$. Only their difference stretches the springs at zero wavevector.
 
-To extract any one amplitude, take the dot product with its pattern and divide by the pattern’s squared length. This works because the patterns are mutually perpendicular. Differentiating the two-cell energy with respect to the four displacements then gives one column of the design matrix for each unknown stiffness.
+To extract any one amplitude, take the dot product with its pattern and divide by the pattern's squared length. This works because the patterns are mutually perpendicular. Differentiating the two-cell energy with respect to the four displacements then gives one column of the design matrix for each unknown stiffness.
 
 ```python
 def spring_forces(u, cubic=0.0):
@@ -227,7 +227,7 @@ One bundled measurement (two force calculations) gave an optical stiffness of $2
 
 We now know $\Phi$ at $q=0$ and $q=\frac12$ and want it everywhere. The idea is to go back to force constants between atoms, assume that distant atoms do not interact, and sum the waves again for any $q$. This is **Fourier interpolation**. For springs between neighbours it is exact, already with two cells.
 
-You can reconstruct the upper right entry by hand. Its two sampled values are $-2K$ and 0. Half their sum gives the spring in the same cell, $-K$. Half their difference gives the spring in the other cell, also $-K$. The nearest copy of that second atom is in cell $-1$. Putting its phase back gives exactly the entry we derived from Newton’s law. The two samples alone cannot distinguish cell $-1$ from cell $+1$. The choice of nearest neighbour supplied that information.
+You can reconstruct the upper right entry by hand. Its two sampled values are $-2K$ and 0. Half their sum gives the spring in the same cell, $-K$. Half their difference gives the spring in the other cell, also $-K$. The nearest copy of that second atom is in cell $-1$. Putting its phase back gives exactly the entry we derived from Newton's law. The two samples alone cannot distinguish cell $-1$ from cell $+1$. The choice of nearest neighbour supplied that information.
 
 Real forces reach further. The next figure uses a chain with springs up to three and a half cells long.
 
@@ -245,10 +245,10 @@ How many cubic irreducible derivatives are there on our mesh? A product of three
 
 | Product | Mirror | Allowed? |
 |---|---|---|
-| opt · opt · opt | odd | no |
-| opt · light · light | odd | no |
-| opt · heavy · heavy | odd | no |
-| opt · light · heavy | odd · odd · even = even | **yes** |
+| opt $\cdot$ opt $\cdot$ opt | odd | no |
+| opt $\cdot$ light $\cdot$ light | odd | no |
+| opt $\cdot$ heavy $\cdot$ heavy | odd | no |
+| opt $\cdot$ light $\cdot$ heavy | odd $\cdot$ odd $\cdot$ even $=$ even | **yes** |
 
 Out of $4^3=64$ cubic force constants of the four atoms, *one* number is independent. Inserting the patterns in the spring energy gives $d_{\rm opt,light,heavy}=2\sqrt2\,g$. (Exercise 3 asks you to check this.)
 
@@ -281,7 +281,7 @@ $$
 
 With $g<0$ it is positive: the chain softens when it expands. This is the origin of thermal expansion.
 
-**Which waves can exchange energy?** The mixed cubic term means that moving two patterns together can exert a force along a third. For a decay to occur, the frequencies must also match. On our two-cell mesh the three frequencies are 13.23, 10.31 and 8.30 THz. No one of them equals the sum of the other two. In [chapter 5, exercise 2](5-interactions-transport.md#exercises) we will find the converse in the infinite chain, where the frequencies match but symmetry forbids the coupling.
+**Which waves can exchange energy?** The mixed cubic term means that moving two patterns together can exert a force along a third. For a decay to occur, the frequencies must also match. On our two-cell mesh the three frequencies are 13.23, 10.31 and $8.30\ \mathrm{THz}$. No one of them equals the sum of the other two. In [chapter 5, exercise 2](5-interactions-transport.md#exercises) we will find the converse in the infinite chain, where the frequencies match but symmetry forbids the coupling.
 
 **Check both conditions in Python.** Find the acoustic wave whose frequency is half the optical frequency at $\Gamma$. The acoustic frequency rises from the zone centre to the boundary, so we can repeatedly bisect that interval. Then compare the stretches of the two bonds in one cell.
 
@@ -334,10 +334,10 @@ The logic stays the same: *find the numbers that symmetry leaves free, measure t
 
 **1.** At $q=\frac12$ the factor $1+e^{\pm2\pi iq}$ vanishes. The matrix is diagonal with the entries $2K/m_1$ and $2K/m_2$. The heavy atoms move in the lower mode.
 
-**2.** The chain is then a chain with one atom per cell of length $a/2$. The two branches are one branch, folded at the boundary of the smaller zone. Nothing distinguishes the sublattices, so the two modes at $q=\frac12$ have equal frequency.
+**2.** It is then a monatomic chain, with cell length $a/2$. The two branches are one branch, folded at the boundary of the smaller zone. Nothing distinguishes the sublattices, so the two modes at $q=\frac12$ have equal frequency.
 
-**3.** Take $u_{R1}=x/\sqrt2+(-1)^Ry$ and $u_{R2}=-x/\sqrt2+(-1)^Rz$. With $x'=x/\sqrt2$ the spring inside the cell stretches by $-2x'\pm(z-y)$ and the one to the next cell by $2x'\mp(y+z)$. In the sum of the cubes the terms with $x'^3$ cancel, and the average over the two signs leaves $6x'\,[(y+z)^2-(z-y)^2]=24\,x'yz$. Multiplying by $g/6$ gives $4g\,x'yz=2\sqrt2\,g\,xyz$. The product of three different patterns has its third derivative as coefficient.
+**3.** Take $u_{R1}=x/\sqrt2+(-1)^Ry$ and $u_{R2}=-x/\sqrt2+(-1)^Rz$. With $x'=x/\sqrt2$ the spring inside the cell stretches by $-2x'\pm(z-y)$ and the one to the next cell by $2x'\mp(y+z)$. In the sum of the cubes the terms with $x'^3$ cancel, and the average over the two signs leaves $6x'\,[(y+z)^2-(z-y)^2]=24\,x'yz$. Multiplying by $g/6$ gives $4g\,x'yz=2\sqrt2\,g\,xyz$. For three different patterns the $3!$ orders in the Taylor series cancel the factor $1/3!$, so this third derivative is the coefficient of $xyz$.
 
-**4.** There is one at $q=0$. The points $\pm\frac13$ are equivalent by the mirror, so one matrix is needed. It is Hermitian with two real diagonal elements and one complex number off the diagonal. The mirror combined with time reversal returns $q$ to itself and fixes the phase of the complex number, which leaves one real parameter. The total is $1+3=4$.
+**4.** There is one at $q=0$. The points $\pm\frac13$ are equivalent by the mirror, so one matrix is needed. It is Hermitian, with two real diagonal elements and one complex off-diagonal entry. The mirror combined with time reversal returns $q$ to itself and fixes the phase of that entry, leaving one real parameter in its place. Those three parameters, plus the one at $q=0$, give $1+3=4$.
 
 </details>
