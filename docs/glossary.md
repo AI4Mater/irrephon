@@ -67,6 +67,8 @@ A supercell displacement array has shape `(cells, atoms, 3)`. Cells follow `cell
 
 **Character.** Trace of a representation matrix. Characters count irreps without a choice of basis.
 
+**Christoffel tensor.** Matrix that gives the speeds and directions of motion of the three sound waves along a given direction. See [chapter 1](theory/1-lattice-dynamics.md#the-slope-is-the-speed-of-sound).
+
 **Compatibility relations.** Rules that tell into which irreps of a line an irrep of a special point splits.
 
 **Condition number.** Ratio of the largest to the smallest singular value of the design matrix. It limits how much relative errors can grow in the fit.
@@ -101,6 +103,8 @@ A supercell displacement array has shape `(cells, atoms, 3)`. Cells follow `cell
 
 **Irrep.** Irreducible representation, a type of behaviour under the operations of a group. Its partners are the smallest set of patterns that transform among themselves. The triangle in [chapter 2](theory/2-symmetry.md#part-i-a-triangle) shows examples.
 
+**Isotropy subgroup.** The operations that a displacement pattern leaves intact. It is the space group of the distorted crystal. See [chapter 2](theory/2-symmetry.md#freezing-in-a-mode).
+
 **LBTE.** Linearized Boltzmann transport equation. For a small temperature gradient, it relates the deviations of the phonon populations from equilibrium to the collisions that couple them.
 
 **Leg.** One index of a force constant or dynamical tensor, with its wavevector.
@@ -131,6 +135,8 @@ A supercell displacement array has shape `(cells, atoms, 3)`. Cells follow `cell
 
 **Partner.** One of the basis patterns of an irreducible representation. A two-dimensional irrep has two partners that symmetry operations can mix.
 
+**Projection operator.** Weighted sum over all operations of a group. It extracts from any displacement the part that belongs to one irrep. See [chapter 2](theory/2-symmetry.md#example-a-crystal-by-hand).
+
 **Raman active.** A mode at $\Gamma$ whose symmetry allows a change of the polarizability, so that it can scatter light. A **silent** mode is neither Raman nor infrared active.
 
 **Rotational invariance.** Turning a crystal as a whole costs no energy. This restricts the force constants beyond the space group.
@@ -145,6 +151,8 @@ A supercell displacement array has shape `(cells, atoms, 3)`. Cells follow `cell
 
 **Symmorphic.** A space group whose operations need no fractional translations if the origin is chosen well.
 
-**Time-reversal degeneracy.** Equal frequencies of two irreps that are exchanged when the motion runs backwards.
+**Symmetry coordinates.** Orthonormal displacement patterns, each belonging to one partner of one irrep. In these coordinates the force-constant matrix has one block per irrep. See [chapter 2](theory/2-symmetry.md#example-a-crystal-by-hand).
+
+**Time-reversal degeneracy.** Equal frequencies of two sets of modes that are exchanged when the motion runs backwards. See [chapter 2](theory/2-symmetry.md#unfolding-a-screw-axis).
 
 **Umklapp.** A process whose wavevectors add up to a nonzero reciprocal vector.

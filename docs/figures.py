@@ -952,6 +952,46 @@ def light_figure():
     save(figure, "light")
 
 
+def tilt_figure():
+    """Tilting octahedra: a layer seen from above, and the directions of the tilt axis with their space groups."""
+    figure, (layer, cube) = plt.subplots(1, 2, figsize=(9.6, 4.0), width_ratios=[1, 1.35], constrained_layout=True)
+    angle = np.radians(13)
+    for i, j in np.ndindex(3, 3):
+        turn = angle * (-1) ** (i + j)
+        corners = np.array([[np.cos(t + turn), np.sin(t + turn)] for t in np.pi / 2 * np.arange(4)]) * 0.5 / np.cos(angle)
+        layer.add_patch(Polygon(corners + (i, j), fc="#dbe8fb", ec=BLUE, lw=1.6))
+        layer.add_patch(Circle((i, j), 0.07, color=ORANGE, zorder=5))
+        for corner in corners:
+            layer.add_patch(Circle(corner + (i, j), 0.055, color=BLUE, zorder=4))
+    for x, y in np.ndindex(2, 2):
+        layer.add_patch(Circle((x + 0.5, y + 0.5), 0.11, color=GREY, zorder=3))
+    layer.set(xlim=(-0.65, 2.65), ylim=(-0.65, 2.65))
+    layer.set_title("one layer, tilt axis upwards", fontsize=11)
+    bare(layer)
+
+    def flat(p):
+        return np.array([p[1] - 0.42 * p[0], p[2] - 0.30 * p[0]])
+
+    points = np.array([[x, y, z] for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)], float)
+    for a in points:
+        for b in points:
+            if np.sum(a != b) == 1 and a.sum() < b.sum():
+                hidden = min(a[0], b[0]) < 0 and (min(a[1], b[1]) < 0 and min(a[2], b[2]) < 0)
+                cube.plot(*zip(flat(a), flat(b), strict=True), color=PALE if hidden else GREY, lw=1.3)
+    for direction, color, name in (((0, 0, 1), BLUE, "face, 6 ways: $I4/mcm$"), ((0, 1, 1), ORANGE, "edge, 12 ways: $Imma$"),
+                                   ((1, 1, 1), AQUA, r"corner, 8 ways: $R\bar{3}c$")):
+        tip = flat(np.array(direction, float))
+        arrow(cube, (0, 0), tip, color, 2.4)
+        cube.plot(*tip, "o", color=color, ms=8, zorder=6)
+        height = {BLUE: 1.42, ORANGE: 0.95, AQUA: 0.35}[color]
+        cube.plot([tip[0], 1.5], [tip[1], height], color=color, lw=0.8)
+        cube.text(1.56, height, name, color=color, va="center", fontsize=11)
+    cube.set(xlim=(-1.6, 4.0), ylim=(-1.4, 1.6))
+    cube.set_title("direction of the tilt axis", fontsize=11, loc="left")
+    bare(cube)
+    save(figure, "tilt")
+
+
 def neutron_figure():
     """Neutron intensities of the diamond spring model along two lines through several zones."""
     crystal = diamond(3.57)
@@ -976,9 +1016,194 @@ def neutron_figure():
     save(figure, "neutrons")
 
 
+def position_vectors_figure():
+    """Primitive cell origin AR, basis vector Ax_kappa, equilibrium site and displacement u."""
+    figure, axis = plt.subplots(figsize=(7.6, 3.6))
+    a1, a2 = np.array([2.2, 0.0]), np.array([0.75, 1.55])
+    # Draw 3x2 grid of primitive cells
+    for i in range(3):
+        for j in range(2):
+            origin = i * a1 + j * a2
+            corners = np.array([origin, origin + a1, origin + a1 + a2, origin + a2])
+            highlight = (i == 1 and j == 1)
+            axis.add_patch(Polygon(corners, fc="#eef4fc" if highlight else "white",
+                                   ec=BLUE if highlight else PALE, lw=1.6 if highlight else 1.0, zorder=1))
+            for frac, col in ((np.array([0.10, 0.86]), GREY), (np.array([0.66, 0.40]), GREY)):
+                pos = origin + frac[0] * a1 + frac[1] * a2
+                axis.add_patch(Circle(pos, 0.075, color=PALE if not highlight else "#c9d9ee", zorder=2))
+    # Primitive lattice vectors a_1, a_2 from origin (0,0)
+    origin = np.array([0.0, 0.0])
+    axis.plot(0, 0, "o", color=INK, ms=5, zorder=6)
+    axis.text(-0.18, -0.18, r"$0$", ha="right", va="top", fontsize=11)
+    arrow(axis, origin, a1, GREY, 1.8)
+    arrow(axis, origin, a2, GREY, 1.8)
+    axis.text(1.12, -0.22, r"$a_1$", ha="center", color=GREY, fontsize=11)
+    axis.text(0.18, 0.85, r"$a_2$", ha="right", color=GREY, fontsize=11)
+    # Cell R = (1, 1)
+    cell_r = a1 + a2
+    basis = 0.10 * a1 + 0.86 * a2
+    site = cell_r + basis
+    disp = np.array([0.62, 0.22])
+    moved = site + disp
+    arrow(axis, origin, cell_r, BLUE, 2.2)
+    arrow(axis, cell_r, site, AQUA, 2.2)
+    arrow(axis, origin, site, INK, 1.6, style="-|>")
+    arrow(axis, site, moved, ORANGE, 2.4)
+    axis.add_patch(Circle(site, 0.10, color=BLUE, zorder=5))
+    axis.add_patch(Circle(moved, 0.10, fc="white", ec=ORANGE, lw=2.0, ls="--", zorder=5))
+    axis.text(1.95, 0.72, r"$AR$", color=BLUE, fontsize=11.5)
+    axis.text(cell_r[0] + 0.62, cell_r[1] + 0.55, r"$Ax_\kappa$", color=AQUA, fontsize=11.5)
+    axis.text(1.75, 1.85, r"$r_{R\kappa}$", color=INK, fontsize=11.5, ha="right")
+    axis.text(site[0] + 0.02, site[1] + 0.24, r"$u_{R\kappa}$", color=ORANGE, fontsize=11)
+    axis.text(cell_r[0] + 1.35, cell_r[1] + 0.12, r"cell $R$", color=BLUE, fontsize=10.5)
+    axis.set(xlim=(-0.45, 7.6), ylim=(-0.45, 3.45))
+    bare(axis)
+    save(figure, "position_vectors")
+
+
+def bond_symmetry_figure():
+    """Symmetry maps a bond (k, k') to (gk, gk'), rotating Phi as R Phi R^T, and may split cell 0."""
+    figure, (left, right) = plt.subplots(1, 2, figsize=(10.0, 3.7), constrained_layout=True)
+    # Left panel: real-space tensor transformation Phi(g k, g k') = R Phi(k, k') R^T
+    theta = np.radians(105)
+    rot = np.array([[np.cos(theta), -np.sin(theta)], [np.sin(theta), np.cos(theta)]])
+    p1, p2 = np.array([0.55, 0.25]), np.array([1.75, 0.72])
+    u1, u2 = np.array([0.05, 0.52]), np.array([0.48, -0.18])
+    q1, q2 = rot @ p1, rot @ p2
+    v1, v2 = rot @ u1, rot @ u2
+    left.plot(0, 0, "o", color=GREY, ms=5)
+    left.plot(*zip(p1, p2, strict=True), color=BLUE, lw=2.4, zorder=2)
+    left.plot(*zip(q1, q2, strict=True), color=ORANGE, lw=2.4, zorder=2)
+    for pt, d, col in ((p1, u1, BLUE), (p2, u2, BLUE), (q1, v1, ORANGE), (q2, v2, ORANGE)):
+        left.add_patch(Circle(pt, 0.10, color=col, zorder=5))
+        arrow(left, pt, pt + d, col, 1.8)
+    arc_t = np.linspace(np.arctan2(p1[1], p1[0]) + 0.18, np.arctan2(q1[1], q1[0]) - 0.14, 40)
+    left.plot(0.62 * np.cos(arc_t), 0.62 * np.sin(arc_t), color=GREY, lw=1.2, ls="--")
+    arrow(left, 0.62 * np.array([np.cos(arc_t[-4]), np.sin(arc_t[-4])]),
+          0.62 * np.array([np.cos(arc_t[-1]), np.sin(arc_t[-1])]), GREY, 1.2)
+    left.text(-0.30, 0.74, r"$g = \{W|w\}$", color=GREY, fontsize=10)
+    left.text(p1[0] - 0.12, p1[1] - 0.26, r"$\kappa$", color=BLUE, fontsize=11)
+    left.text(p2[0] + 0.08, p2[1] + 0.14, r"$\kappa'$", color=BLUE, fontsize=11)
+    left.text(1.18, 0.24, r"$\Phi(\kappa,\kappa')$", color=BLUE, fontsize=10.5, ha="center")
+    left.text(q1[0] - 0.34, q1[1] - 0.16, r"$g\kappa$", color=ORANGE, fontsize=11)
+    left.text(q2[0] - 0.18, q2[1] + 0.14, r"$g\kappa'$", color=ORANGE, fontsize=11, ha="right")
+    left.text(-0.10, 2.02, r"$\Phi(g\kappa,g\kappa') = \mathsf{R}\,\Phi(\kappa,\kappa')\,\mathsf{R}^T$",
+              color=ORANGE, fontsize=10.5, ha="center")
+    left.text(p2[0] + 0.34, p2[1] - 0.36, r"$u_{\kappa'}$", color=BLUE, fontsize=10)
+    left.text(q2[0] + 0.10, q2[1] + 0.34, r"$\mathsf{R}u_{\kappa'}$", color=ORANGE, fontsize=10)
+    left.set_title("Force-constant tensor rotates with the bond", fontsize=11)
+    left.set(xlim=(-1.45, 2.45), ylim=(-0.45, 2.25))
+    bare(left)
+
+    # Right panel: two atoms in cell (0,0) sent into DIFFERENT cells L_k != L_k' by a 90° rotation
+    for ix in (-1, 0):
+        for iy in (0, 1):
+            fc = "#eef4fc" if (ix, iy) == (0, 0) else "white"
+            right.add_patch(Rectangle((ix, iy), 1, 1, fc=fc, ec=GREY, lw=1.2, zorder=1))
+    right.text(0.5, -0.10, "cell $(0,0)$", ha="center", va="top", color=BLUE, fontsize=9.5)
+    right.text(-0.5, -0.10, "cell $(-1,0)$", ha="center", va="top", color=GREY, fontsize=9.5)
+    right.text(-0.5, 2.07, "cell $(-1,1)$", ha="center", va="bottom", color=GREY, fontsize=9.5)
+    # 90 deg rotation about (0, 0.5): (x, y) -> (0.5 - y, 0.5 + x)
+    # Atom k at (0.22, 0.22) -> (0.28, 0.72) in cell (0, 0), L_k = (0, 0)
+    # Atom k' at (0.82, 0.72) -> (-0.22, 1.32) in cell (-1, 1), L_k' = (-1, 1)
+    right.plot(0, 0.5, "s", color=INK, ms=6, zorder=6)
+    right.text(-0.08, 0.48, "axis", ha="right", va="center", color=INK, fontsize=9)
+    a_k, a_kp = np.array([0.22, 0.22]), np.array([0.82, 0.72])
+    b_k = np.array([0.5 - a_k[1], 0.5 + a_k[0]])   # (0.28, 0.72) in cell (0,0)
+    b_kp = np.array([0.5 - a_kp[1], 0.5 + a_kp[0]])  # (-0.22, 1.32) in cell (-1,1)
+    right.plot(*zip(a_k, a_kp, strict=True), color=BLUE, lw=2.2, zorder=2)
+    right.plot(*zip(b_k, b_kp, strict=True), color=ORANGE, lw=2.2, zorder=2)
+    for pt, col in ((a_k, BLUE), (a_kp, BLUE), (b_k, ORANGE), (b_kp, ORANGE)):
+        right.add_patch(Circle(pt, 0.055, color=col, zorder=5))
+    right.text(a_k[0] + 0.06, a_k[1] - 0.12, r"$\kappa$", color=BLUE, fontsize=10.5)
+    right.text(a_kp[0] + 0.06, a_kp[1] - 0.08, r"$\kappa'$", color=BLUE, fontsize=10.5)
+    right.text(b_k[0] + 0.04, b_k[1] + 0.13, r"$g\kappa,\ L_\kappa=(0,0)$", color=ORANGE, fontsize=9.0)
+    right.text(-0.56, 1.56, r"$g\kappa',\ L_{\kappa'}=(-1,1)$", color=ORANGE, fontsize=9.2, ha="center")
+    right.text(0.50, 1.62, r"relative phase:" + "\n" + r"$e^{2\pi i\,gq\cdot(L_{\kappa'}-L_\kappa)}$",
+               color=INK, fontsize=9.8, ha="center", va="center",
+               bbox={"boxstyle": "round,pad=0.3", "fc": "#fff6ef", "ec": ORANGE, "lw": 1.1})
+    right.set_title("One cell's atoms can land in different cells", fontsize=11)
+    right.set(xlim=(-1.12, 1.15), ylim=(-0.28, 2.25))
+    bare(right)
+    save(figure, "bond_symmetry")
+
+
+def projection_figure():
+    """Explicit P4mm symmetry coordinates from the projection operator and the sparse 30x30 matrix U."""
+    ring = np.array([(0.2, 0.1), (0.8, 0.9), (0.9, 0.8), (0.1, 0.8),
+                     (0.2, 0.9), (0.8, 0.1), (0.9, 0.2), (0.1, 0.2)])
+    pos = np.vstack([[0.0, 0.0], [0.5, 0.5], ring])
+    # Exact real 4mm projection of x_3 onto A1, A2, B1 (atoms 3..10)
+    # 4mm operations acting on fractional (x, y) mod 1
+    ops = [
+        np.array([[1, 0], [0, 1]]), np.array([[0, -1], [1, 0]]),
+        np.array([[-1, 0], [0, -1]]), np.array([[0, 1], [-1, 0]]),
+        np.array([[-1, 0], [0, 1]]), np.array([[1, 0], [0, -1]]),
+        np.array([[0, 1], [1, 0]]), np.array([[0, -1], [-1, 0]]),
+    ]
+    chars = {
+        r"$A_1$: $P^{(A_1)} x_3$": [1, 1, 1, 1, 1, 1, 1, 1],
+        r"$A_2$: $P^{(A_2)} x_3$": [1, 1, 1, 1, -1, -1, -1, -1],
+        r"$B_1$: $P^{(B_1)} x_3$": [1, -1, 1, -1, 1, 1, -1, -1],
+    }
+
+    def project_x3(chi):
+        vec = np.zeros((10, 2))
+        for R, c in zip(ops, chi, strict=True):
+            img = (R @ pos[2]) % 1.0
+            k = int(np.argmin(np.linalg.norm(pos - img, axis=1)))
+            vec[k] += c * (R @ np.array([1.0, 0.0]))
+        return vec / np.max(np.linalg.norm(vec, axis=1))
+
+    figure, axes = plt.subplots(1, 3, figsize=(10.2, 3.5), constrained_layout=True)
+    for ax, (title, chi) in zip(axes, chars.items(), strict=True):
+        ax.add_patch(Rectangle((0, 0), 1, 1, fill=False, ec=GREY, lw=1.4))
+        for line in ([(0.5, 0.5), (0, 1)], [(0, 1), (0.5, 0.5)], [(0, 1), (0, 1)], [(0, 1), (1, 0)]):
+            ax.plot(*line, color=PALE, lw=0.9, ls=":")
+        disp = project_x3(chi)
+        for idx, (x, y) in enumerate(pos):
+            col = INK if idx == 0 else ORANGE if idx == 1 else BLUE
+            ax.add_patch(Circle((x, y), 0.042 if idx < 2 else 0.032, color=col, zorder=4))
+            if np.linalg.norm(disp[idx]) > 1e-6:
+                arrow(ax, (x, y), (x + 0.16 * disp[idx, 0], y + 0.16 * disp[idx, 1]), ORANGE, 1.9)
+        ax.set_title(title, fontsize=11)
+        ax.set(xlim=(-0.18, 1.18), ylim=(-0.18, 1.18))
+        bare(ax)
+    save(figure, "projection")
+
+
+def compatibility_figure():
+    """Compatibility relations of P4mm leaving Gamma along q = [xi, 0, 0]."""
+    figure, axis = plt.subplots(figsize=(6.8, 4.4))
+    x = np.linspace(0, 1.0, 120)
+    # Six representative curves illustrating all five 4mm irreps at Gamma splitting into even / odd branches along [xi,0,0]
+    curves = [
+        (5.4, 5.4 + 0.35 * np.sin(1.4 * x) - 0.15 * x**2, BLUE, "-", r"$A_1$", r"$\Delta_1$ (even)"),
+        (4.5, 4.5 + 0.25 * x - 0.12 * x**2, ORANGE, "--", r"$A_2$", r"$\Delta_2$ (odd)"),
+        (3.5, 3.5 + 0.42 * x**1.2, BLUE, "-", r"$B_1$", r"$\Delta_1$"),
+        (2.6, 2.6 - 0.35 * x + 0.15 * x**2, ORANGE, "--", r"$B_2$", r"$\Delta_2$"),
+        (1.3, 1.3 + 0.55 * x - 0.12 * x**2, BLUE, "-", r"$E$", r"$\Delta_1$"),
+        (1.3, 1.3 - 0.45 * x + 0.08 * x**2, ORANGE, "--", None, r"$\Delta_2$"),
+    ]
+    for y0, y, col, ls, gamma_lbl, line_lbl in curves:
+        axis.plot(x, y, color=col, ls=ls, lw=2.3)
+        axis.plot(0, y0, "o", color=INK, ms=5.5, zorder=5)
+        if gamma_lbl:
+            axis.text(-0.04, y0, gamma_lbl, ha="right", va="center", fontsize=11.5, color=INK)
+        axis.text(1.03, y[-1], line_lbl, ha="left", va="center", fontsize=10.5, color=col)
+    axis.annotate("the pair $E$ splits",
+                  (0.32, 1.32), (0.45, 0.38), fontsize=10, color=INK,
+                  arrowprops={"arrowstyle": "-", "color": GREY, "lw": 1.0})
+    axis.set(xlim=(-0.18, 1.42), ylim=(0.0, 6.2), xticks=[0, 1], yticks=[])
+    axis.set_xticklabels([r"$\Gamma$", r"$q=(h,0,0)$"])
+    axis.set_ylabel(r"frequency $\omega$")
+    save(figure, "compatibility")
+
+
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
-    for draw in (spring_block_figure, dispersion_figure, ladder_figure, cell_phase_figure, surface_figure, by_hand_figure,
+    for draw in (tilt_figure, position_vectors_figure, bond_symmetry_figure, projection_figure, compatibility_figure,
+                 spring_block_figure, dispersion_figure, ladder_figure, cell_phase_figure, surface_figure, by_hand_figure,
                  screw_figure, light_figure, neutron_figure, crossing_figure, thermal_figure, chain_figure, waves_figure, triangle_figure, star_figure, error_figure, tail_figure,
                  folding_figure, loto_figure, scattering_figure, workflow_figure,
                  schur_figure, nonsymmorphic_figure, hierarchy_figure, wignerseitz_figure,

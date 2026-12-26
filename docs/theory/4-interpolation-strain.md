@@ -225,6 +225,14 @@ $$
 
 If $\bar\gamma$ depends little on temperature, the thermal expansion follows the shape of the heat capacity: it vanishes at $T=0$ and levels off when all modes are excited. Expansion also explains why experiments at constant pressure measure a larger heat capacity than the one calculated at constant volume. Heating then does work as well, and $C_p-C_V=T\,\Omega\,B\,\alpha_V^2$.
 
+**Other crystals** expand differently along different axes. The expansion is then a tensor, $\alpha_{mn}=\partial\varepsilon_{mn}/\partial T$ at constant stress, and each mode has a parameter for every strain component, $\gamma_{qj,kl}=-\partial\ln\omega_{qj}/\partial\varepsilon_{kl}$. The balance of forces becomes
+
+$$
+\Omega\sum_{mn}C_{klmn}\,\alpha_{mn}=\frac{1}{N_q}\sum_{qj}C_{qj}\,\gamma_{qj,kl} ,
+$$
+
+where $C_{klmn}$ are the elastic constants and $C_{qj}$ is the heat capacity of a mode. The elastic constants couple the axes. A crystal such as graphite can therefore shrink along one direction while it expands along another.
+
 <div class="lab" data-lab="strain">
 <img src="../_static/strain.svg" alt="A stretched anharmonic spring has a shallower tension curve and a lower optical frequency.">
 </div>

@@ -200,7 +200,17 @@ with zeros in all other atom blocks. The phase is the only new ingredient. It ap
 
 In the figure the atom at $x_\kappa=(0.8,0.3)$ goes to $Wx_\kappa=(-0.3,0.8)$. This is the atom at $x_{g\kappa}=(0.7,0.8)$, shifted by $L_\kappa=(-1,0)$. The matrix is indexed by the atoms of cell 0, so we have to ask what the wave does there. One cell to the right it has advanced by $e^{2\pi i\,q_1}$, and this is the factor $e^{-2\pi i\,q\cdot L_\kappa}$. At $\Gamma$ all cells move alike and the factor is one.
 
-The energy does not change under $g$, which relates the force constants at two wavevectors,
+The force constants follow. In real space the operation moves a pair of atoms to another pair, and the $3\times3$ block turns with it:
+
+$$
+\Phi_{\rm image\ pair}=\mathsf R\,\Phi_{\rm pair}\,\mathsf R^T .
+$$
+
+![An operation turns a pair of atoms and its force constants, and can send two atoms of one cell into different cells](../_static/bond_symmetry.svg)
+
+*Left: the block of the image pair is the turned block of the original pair. Right: two atoms of cell $(0,0)$ land in different cells.*
+
+For waves the phases enter as well. Two atoms $\kappa$ and $\kappa'$ of the same cell may land in different cells, as on the right. Their block in $\Phi(gq)$ is then $\mathsf R\,\Phi_{\kappa\kappa'}(q)\,\mathsf R^T$ times the phase $e^{2\pi i\,gq\cdot(L_{\kappa'}-L_\kappa)}$, where the *new* wavevector $gq$ counts. All blocks together form one equation,
 
 $$
 \Phi(gq)=\Gamma_{gq}(g)\,\Phi(q)\,\Gamma_{gq}(g)^\dagger .
@@ -301,6 +311,38 @@ with one Hermitian block $\phi^{(\alpha)}$ of size $m_\alpha\times m_\alpha$ per
 
 **Time reversal.** A film of the vibrating crystal can be run backwards. This maps $q$ to $-q$ and conjugates the amplitudes. When combined with a spatial operation that returns $-q$ to $q$, it can make the block $\phi^{(\alpha)}$ real. The block then has $m_\alpha(m_\alpha+1)/2$ parameters instead of the $m_\alpha^2$ of a complex Hermitian matrix. Time reversal can also join two irreps into one degenerate set, as in the [screw axis below](#unfolding-a-screw-axis). The code handles these cases.
 
+<details>
+<summary>How time reversal acts, in more detail (can be skipped on first reading)</summary>
+
+Let $S$ be an operation that takes $-q$ to $q$, and let $K_0$ denote complex conjugation. From $\Phi(-q)=\Phi(q)^*$ follows
+
+$$
+\Gamma_q(S)\,\Phi(q)^*\,\Gamma_q(S)^\dagger=\Phi(q) .
+$$
+
+In words, $\Gamma_q(S)\,K_0$ commutes with $\Phi(q)$: first conjugate, then apply $S$. This is one more symmetry, on top of the little group. Two examples show what it does.
+
+* **Every atom is a centre of inversion,** as in rocksalt. Take $S$ to be the inversion. It moves no atom to another site, and the matrix with the phase at the atomic positions, $e^{-2\pi i\,q\cdot x_\kappa}\,\Phi_{\kappa\kappa'}(q)\,e^{2\pi i\,q\cdot x_{\kappa'}}$, is real at *every* $q$.
+* **The tetragonal crystal of the [example below](#example-a-crystal-by-hand)** at $q=(h,0,0)$. The mirror $m_y$ keeps $q$ and forbids the $xy$ and $yz$ entries for atom 1. The $xz$ entry may still be any complex number. The half turn takes $-q$ to $q$ and reverses the sign of this entry. Together with the conjugation it requires $\Phi_{xz}=-\Phi_{xz}^*$, so the entry is purely imaginary:
+
+$$
+\Phi_{11}(h,0,0)=\begin{pmatrix}a & 0 & ib \\ 0 & c & 0 \\ -ib & 0 & d\end{pmatrix},\qquad a,b,c,d\ \text{real}.
+$$
+
+The effect on an irrep $\alpha$ can be read from its characters. Sum over all operations $A$ that take $q$ to $-q$ (**Herring's criterion**):
+
+$$
+\frac{1}{|G_q|}\sum_{A}\varphi(A)\,\chi_\alpha(A^2)=\begin{cases}
++1 & \text{the block is real, no additional degeneracy,}\\
+-1 & \text{the irrep is paired with a copy of itself,}\\
+\phantom{+}0 & \text{the irrep is paired with a different one.}
+\end{cases}
+$$
+
+The phase $\varphi(A)$ is one for symmorphic groups. In the last two cases two sets of modes share one frequency.
+
+</details>
+
 ### Example: rocksalt
 
 `symmetry_report` lists each irrep as (label, dimension, multiplicity). The labels are serial numbers and not the standard symbols such as $T_{1u}$.
@@ -387,6 +429,30 @@ print(sorted((d, m) for _, d, m in report["irreps"]), report["n_irreducible_deri
 
 **What the patterns look like.** The table tells more than numbers. Apply the count to atoms 1 and 2 alone. Their arrows are ordinary vectors, which contain only $A_1$ (along $z$) and $E$ (along $x$ and $y$). In every $A_2$, $B_1$ or $B_2$ mode the two atoms on the axis are therefore at rest, whatever the forces are. In an $A_1$ mode they can move only along $z$.
 
+The patterns themselves come from a **projection operator**. Take any displacement, apply all operations to it, and add the results with the characters as weights:
+
+$$
+P^{(\alpha)}=\frac{d_\alpha}{|G_q|}\sum_{g\in G_q}\chi_\alpha(g)^*\,\Gamma_q(g) .
+$$
+
+Everything that does not belong to $\alpha$ cancels. For example, start with atom 3 moving along $x$. Written with $x_3$ for this displacement, $A_1$ gives
+
+$$
+P^{(A_1)}x_3=\tfrac18\,(x_3-x_4-y_5-y_6+x_7-x_8+y_9+y_{10}).
+$$
+
+The eight atoms move together, each arrow being the image of the first. Repeat this with other starting displacements until there are no new patterns, and make the results orthonormal. These are the **symmetry coordinates**. In them the matrix has the blocks shown above.
+
+<div class="lab" data-lab="projection">
+<img src="../_static/projection.svg" alt="Projected patterns of A1, A2 and B1 in the ten-atom cell, starting from atom 3 moving along x">
+</div>
+
+*Projection of a single displacement in the ten-atom cell.*
+
+**Try it.** Start from $z_1$ and go through all irreps: only $A_1$ survives. Start from $x_1$: only $E$ survives. Then start from $x_3$ and compare $A_1$, $A_2$, $B_1$ and $B_2$. All of them leave atoms 1 and 2 at rest.
+
+For a two-dimensional irrep the characters do not separate the partners. Replacing $\chi_\alpha(g)$ by the diagonal matrix element $\tau^{(\alpha)}_{\lambda\lambda}(g)$ gives partner $\lambda$ alone. The figure does this for $E$.
+
 ### Following a branch
 
 A calculation returns the frequencies at each $q$ in ascending order. To draw branches, you have to decide which dot at one $q$ continues to which dot at the next. Symmetry settles two questions: how the irreps at a special point split along a line, and which branches may cross.
@@ -413,6 +479,12 @@ L [(1, 1), (1, 1), (2, 1), (2, 1)]
 
 At $\Gamma$ the directions $x$, $y$ and $z$ are partners. Along a line the wavevector singles out one direction, so the triplet splits into one longitudinal mode and a transverse pair, $3\to1+2$. At $L$ the operations that reverse $q$ join the little group. The two longitudinal branches, which could mix along the line, now fall into different irreps, one for each atom.
 
+In the $P4mm$ crystal above, a wavevector along $x$ keeps only the mirror $m_y$ besides the identity. Its two irreps are $\Delta_1$ (even) and $\Delta_2$ (odd). The mirror column of the character table then decides where each branch goes:
+
+![Each irrep of the P4mm crystal at the zone centre continues into even or odd branches](../_static/compatibility.svg)
+
+*$A_1$ and $B_1$ are even under the mirror and continue as $\Delta_1$. $A_2$ and $B_2$ are odd and continue as $\Delta_2$. The pair $E$ has the character $0$ and splits into one of each. The curves are sketches.*
+
 **Crossing or not.** Two branches with *different* irreps do not interact and can cross freely. Two branches with the *same* irrep share a block of the matrix. Take the simplest case,
 
 $$
@@ -428,7 +500,15 @@ They meet only if $A=B$ and $C=0$ hold at once. Moving along a line changes only
 
 On the tilted path the longitudinal mode and one transverse mode are both even, and a gap opens between them. The other transverse mode is odd and still crosses the lower even branch. So whether two lines on a plot should be joined through a crossing is a question about irreps and not about how smooth the curves look.
 
-**Connecting a whole line.** Both rules together give a simple recipe. Sort the modes by irrep first and by frequency second. Within one irrep the order never changes, so the $n$-th mode at one point continues to the $n$-th mode at the next. `band_structure` does this. The left panel of the figure in numbers:
+The next figure shows the $2\times2$ matrix itself. Its coupling $C$ measures how far the path is tilted.
+
+<div class="lab" data-lab="crossing">
+<p>This interactive figure needs JavaScript.</p>
+</div>
+
+**Try it.** Set $C=0$ and move $q$ through the crossing. The longitudinal mode (blue) stays longitudinal. Then choose $C=8$ and repeat. The branches no longer meet, and the upper one turns gradually from transverse (orange) to longitudinal. The two modes exchange their patterns.
+
+**Connecting a whole line.** Both rules together give a simple recipe. Sort the modes by irrep first and by frequency second. Within one irrep the order never changes, so the $n$-th mode at one point continues to the $n$-th mode at the next. `band_structure` does this. The left panel of the rocksalt figure above in numbers:
 
 ```python
 from irrephon import band_structure
@@ -468,20 +548,30 @@ The wavelength of infrared or visible light is hundreds to thousands of times la
 
 *The same motion in two crystals. Left: ions of opposite charge create a dipole, and the light loses intensity. Right: equal atoms create no dipole, but they modulate the response of the crystal. Some light leaves with its frequency lowered or raised by that of the phonon.*
 
-The test uses the same counting formula as before, with $\chi_v$ or the character of the tensor in place of the displacements. At $\Gamma$, `symmetry_report` performs it and lists (label, number of optical modes, infrared, Raman). A degenerate set counts as one mode:
+The test uses the same counting formula as before, with the character $\chi_v$ of a vector or $\chi_T(g)=\frac12[\chi_v(g)^2+\chi_v(g^2)]$ of a symmetric tensor in place of the displacements. For the $P4mm$ crystal this can be done by hand:
+
+| $4mm$ | identity | 2 quarter turns | half turn | 2 mirrors $\perp x,y$ | 2 diagonal mirrors | decomposition |
+|---|---|---|---|---|---|---|
+| $\chi_v$ (IR) | $3$ | $1$ | $-1$ | $1$ | $1$ | $A_1\oplus E$ |
+| $\chi_T$ (Raman) | $6$ | $0$ | $2$ | $2$ | $2$ | $2A_1\oplus B_1\oplus B_2\oplus E$ |
+
+Modes of type $A_1$ and $E$ appear in both kinds of spectra, $B_1$ and $B_2$ only in Raman scattering, and $A_2$ in neither. At $\Gamma$, `symmetry_report` performs the test and lists (label, number of optical modes, infrared, Raman). A degenerate set counts as one mode:
 
 ```python
 from irrephon.structure import diamond, perovskite
 
-for name, cell in {"rocksalt": nacl, "diamond": diamond(), "perovskite": perovskite()}.items():
-    print(name, [mode[1:] for mode in symmetry_report(cell, [0, 0, 0])["optical_modes"]])
+for name, cell in {"rocksalt": nacl, "diamond": diamond(), "perovskite": perovskite(), "P4mm": tetragonal}.items():
+    print(name, sorted(mode[1:] for mode in symmetry_report(cell, [0, 0, 0])["optical_modes"]))
 ```
 
 ```text
 rocksalt [(1, True, False)]
 diamond [(1, False, True)]
-perovskite [(3, True, False), (1, False, False)]
+perovskite [(1, False, False), (3, True, False)]
+P4mm [(3, False, False), (3, False, True), (3, False, True), (4, True, True), (7, True, True)]
 ```
+
+The last line agrees with the count by hand. The multiplicities were $5,3,3,3,8$, and the translations take one from $A_1$ and one from $E$.
 
 Rocksalt absorbs infrared light: the two ions carry opposite charges and move against each other. The same motion in diamond involves two equal atoms and creates no dipole, but it changes the polarizability. In a crystal with a centre of inversion a vector is odd and a symmetric tensor is even, so no mode can be both infrared and Raman active. The cubic perovskite has three infrared modes and one silent mode.
 
@@ -611,6 +701,52 @@ Along the axis there are three one-dimensional irreps, one for each of the three
 
 The same idea explains the neutron intensities of [chapter 1](1-lattice-dynamics.md#seeing-phonons-with-neutrons). Along $(h,0,0)$, diamond scatters as if its zone were twice as long.
 
+## Freezing in a mode
+
+A mode with $\omega^2<0$ lowers the energy when the crystal is displaced along it. The structure is unstable and distorts until higher-order terms stop the motion. Which structure comes out? Symmetry cannot say how far the atoms go, but it gives a short list of candidates.
+
+A single mode offers no choice except the sign. A degenerate set does, since any mixture of its partners is also a mode. Take a cubic perovskite $ABX_3$. The octahedra around the $B$ atoms can tilt about $x$, $y$ or $z$, alternating from cell to cell. At $R=(\frac12,\frac12,\frac12)$ these three tilts are partners of one irrep, so the tilt axis can point anywhere.
+
+![A layer of alternately tilted octahedra, and special directions of the tilt axis on a cube](../_static/tilt.svg)
+
+*Left: one layer of octahedra seen along the tilt axis. In the layers above and below, the tilts are reversed. Right: the special directions of the axis. They point to the faces, edges and corners of a cube.*
+
+The operations that leave the distorted crystal unchanged form the **isotropy subgroup** of the pattern. For a general direction few operations survive. Special directions keep more of them. We can find these directions with the tools we have:
+
+1. Each operation $g$, including shifts by a lattice vector, acts as a matrix on the possible patterns.
+2. The patterns that $g$ leaves unchanged form a line, a plane or a larger space, the solutions of $(\Gamma(g)-1)\,v=0$.
+3. Intersect these spaces in all possible ways. Every space that appears has its own isotropy subgroup.
+
+`distortions` does this. In the model below, stiff springs hold the octahedra together and weak ones resist the tilts, so the tilts are the softest modes at $R$. In an unstable crystal they would have $\omega^2<0$, which the package prints as a negative frequency. The analysis is the same:
+
+```python
+from irrephon import distortions, mode_patterns
+
+a, cubic = 5.763, perovskite(5.763)
+soft = HarmonicModel(cubic, central_force_model(cubic, a / 2, 10.0) + central_force_model(cubic, 0.87 * a, 0.05))
+R = [0.5, 0.5, 0.5]
+print(soft.frequencies(R)[:4].round(2))
+tilts = mode_patterns(cubic, soft, R)  # the lowest mode and its partners
+for d in distortions(cubic, [(R, tilts)]):
+    print(d.number, d.symbol, "free amplitudes:", d.dimension, "variants:", d.variants)
+```
+
+```text
+[0.44 0.44 0.44 0.57]
+140 I4/mcm free amplitudes: 1 variants: 6
+167 R-3c free amplitudes: 1 variants: 8
+74 Imma free amplitudes: 1 variants: 12
+15 C2/c free amplitudes: 2 variants: 24
+12 C2/m free amplitudes: 2 variants: 24
+2 P-1 free amplitudes: 3 variants: 48
+```
+
+The first three lines are the special directions of the figure. The number of variants counts equivalent choices: 6 faces, 8 corners and 12 edges of the cube. In a real crystal they appear as domains. In the next two lines the axis may point anywhere within a certain plane, and the last line is a general direction.
+
+`d.structure(0.1)` returns the distorted supercell, with a largest displacement of $0.1\ \mathrm{Å}$, as input for a relaxation. Only such a calculation can tell which candidate has the lowest energy.
+
+**Several wavevectors.** A mode at $q$ has equal partners at all points of its star, and they can freeze in together. `distortions` includes them unless `star=False`. Different modes can also be combined by listing them. The tilts at $R$ and those at $M=(\frac12,\frac12,0)$, where neighbouring layers tilt alike, together give the structure $Pnma$ of many real perovskites, with a tilt of the second kind about one axis and of the first kind about the other two.
+
 ## Requirements on the mesh
 
 The mesh must map onto itself under the space group. An equal multiple of the three primitive vectors always qualifies. For other shapes the code checks and raises an error.
@@ -623,6 +759,7 @@ The symmetry that is found depends on the tolerance `symprec` in $\mathrm{Å}$. 
 * Irreducible derivatives are the coefficients of the products that symmetry allows. Characters count them.
 * Branches with different irreps can cross. Branches with the same irrep usually repel.
 * The frequencies at $q$, at $-q$ and at all points of the star are equal.
+* Freezing in a mode lowers the symmetry. For a degenerate mode the remaining space group depends on the direction chosen among the partners.
 * In a crystal, operations either move $q$ (star) or keep it (little group). The irreps of the little group classify the phonons at $q$.
 
 ## Exercises
@@ -648,4 +785,4 @@ The symmetry that is found depends on the tolerance `symprec` in $\mathrm{Å}$. 
 
 </details>
 
-**Further reading.** G. Eckold, *Phonons*, International Tables for Crystallography Vol. D, chapter 2.1 (2013), [doi:10.1107/97809553602060000911](https://doi.org/10.1107/97809553602060000911), Sec. 2.1.3, applies the same tools to phonons. It continues the $P4mm$ example to explicit symmetry coordinates and shows an extended zone scheme with measured branches of $\mathrm{KLiSO_4}$. In its figure 2.1.3.10 the labels $\tau^+$ and $\tau^-$ of the two uppermost curves are exchanged. J. L. Birman, *Theory of Crystal Space Groups and Lattice Dynamics* (Springer, 1984), is the comprehensive source: Secs. 27–51 for irreps of space groups, Sec. 109 for invariants of any order, and Appendix C for the X point of diamond. M. S. Dresselhaus, G. Dresselhaus and A. Jorio, *Group Theory* (Springer, 2008), is a good first course.
+**Further reading.** G. Eckold, *Phonons*, International Tables for Crystallography Vol. D, chapter 2.1 (2013), [doi:10.1107/97809553602060000911](https://doi.org/10.1107/97809553602060000911), Sec. 2.1.3, applies the same tools to phonons. It continues the $P4mm$ example to explicit symmetry coordinates and shows an extended zone scheme with measured branches of $\mathrm{KLiSO_4}$. In its figure 2.1.3.10 the labels $\tau^+$ and $\tau^-$ of the two uppermost curves are exchanged. J. L. Birman, *Theory of Crystal Space Groups and Lattice Dynamics* (Springer, 1984), is the comprehensive source: Secs. 27–51 for irreps of space groups, Sec. 109 for invariants of any order, and Appendix C for the X point of diamond. M. S. Dresselhaus, G. Dresselhaus and A. Jorio, *Group Theory* (Springer, 2008), is a good first course. C. J. Howard and H. T. Stokes, Acta Cryst. B **54**, 782 (1998), work out all combinations of octahedral tilts in perovskites. The program ISODISTORT finds the distortions of a parent structure for any irrep.

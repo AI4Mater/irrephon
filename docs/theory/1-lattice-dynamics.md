@@ -14,6 +14,12 @@ $$
 r_{R\kappa}=A\,(R+x_\kappa).
 $$
 
+When the crystal vibrates, the atom is displaced from this site by $u_{R\kappa}(t)$:
+
+![Primitive cell origin AR, basis vector Ax_kappa, equilibrium site and atomic displacement u](../_static/position_vectors.svg)
+
+*Two steps lead to an atom: $AR$ to its cell and $Ax_\kappa$ to its place in the cell. The displacement $u_{R\kappa}$ starts from there.*
+
 ### The wavevector
 
 A **reduced wavevector** $q$ has three components, one along each reciprocal lattice vector. From one cell to another the wave changes by the phase $e^{2\pi i\,q\cdot R}$, just as in the chain. Many textbooks use the Cartesian wavevector $k$ and write $e^{ik\cdot r}$. The two are related by $k=2\pi A^{-T}q$.
@@ -228,28 +234,47 @@ Real crystals follow the same pattern with more curves. A simple metal with one 
 
 ### The slope is the speed of sound
 
-Near $\Gamma$ all atoms of a cell move almost together. The cell then acts like a small piece of a continuous solid, and an acoustic phonon is a sound wave. Its speed $v=\omega/|k|$ follows from the elastic constants $C$ and the mass density $\rho$. For waves along a cubic axis
+Near $\Gamma$ all atoms of a cell move almost together. The cell then acts like a small piece of a continuous solid, and an acoustic phonon is a sound wave.
+
+**Why the branch is a straight line.** Expand the phase factor of $\Phi(q)$ for small $q$:
 
 $$
-\rho v_L^2=C_{11},\qquad \rho v_T^2=C_{44},
+e^{2\pi i\,q\cdot R}=1+2\pi i\,(q\cdot R)-2\pi^2\,(q\cdot R)^2+\cdots
 $$
 
-for motion along the axis and across it. The slopes of the phonon branches therefore give elastic constants without straining the cell:
+The first term gives no force, because a uniform shift costs no energy (acoustic sum rule). The second gives none either, because a uniform rotation costs no energy. What remains is of second order, so $\omega^2\propto|k|^2$ and $\omega\propto|k|$. The slope depends only on the direction of the wave.
+
+**Sound in any direction.** Elasticity theory gives the slopes from the mass density $\rho$ and the elastic constants $C$. For a wave along the unit vector $n$ with the displacement $u$,
+
+$$
+\rho\,v^2\,u_i=\sum_l M_{il}(n)\,u_l,\qquad
+M_{il}(n)=\sum_{jm} C_{ijlm}\,n_j\,n_m .
+$$
+
+This is the **Christoffel equation**. The symmetric $3\times3$ matrix $M$ has three perpendicular eigenvectors, the directions of motion of the three sound waves. Its eigenvalues are $\rho v^2$. In a cubic crystal they are
+
+* $C_{11}$ and twice $C_{44}$ for a wave along $[100]$,
+* $\frac12(C_{11}+C_{12}+2C_{44})$, $C_{44}$ and $\frac12(C_{11}-C_{12})$ for a wave along $[110]$.
+
+The slopes of the phonon branches therefore give elastic constants without straining the cell:
 
 ```python
 a, t = 3.57, 0.01
-speeds = model.frequencies(t * q)[:3] * a / t * 100  # THz Å = 100 m/s
 density = crystal.masses.sum() * 1.66054e-27 / (abs(np.linalg.det(crystal.lattice)) * 1e-30)
-print("speeds (km/s):", (speeds / 1000).round(2))
-print("elastic constants (GPa):", (density * speeds**2 / 1e9).round(0))
+for name, direction in (("[100]", [1, 0, 0]), ("[110]", [1 / np.sqrt(2), 1 / np.sqrt(2), 0])):
+    q_dir = crystal.lattice.T @ (np.array(direction) * t / a)
+    speeds = model.frequencies(q_dir)[:3] * a / t * 100  # THz Å = 100 m/s
+    print(name, "speeds (km/s):", (speeds / 1000).round(2), "rho*v^2 (GPa):", (density * speeds**2 / 1e9).round(0))
 ```
 
 ```text
-speeds (km/s): [14.31 14.31 21.06]
-elastic constants (GPa): [ 718.  718. 1556.]
+[100] speeds (km/s): [14.31 14.31 21.06] rho*v^2 (GPa): [ 718.  718. 1556.]
+[110] speeds (km/s): [10.12 14.31 23.37] rho*v^2 (GPa): [ 359.  718. 1915.]
 ```
 
-The vector $q$ is still $X$, at the distance $1/a$ from $\Gamma$, so $|k|/2\pi=t/a$ and $v=fa/t$. These numbers belong to the two springs and not to real diamond. A wave gives the elastic constants with relaxed atoms, since the two atoms of the cell are free to shift against each other. [Chapter 4](4-interpolation-strain.md#strain) treats that shift. In crystals without inversion symmetry, some directions also need a correction for the electric field that a strain creates.
+Here $k/2\pi$ has the length $t/a$, so the speed is $v=fa/t$. The first line gives $C_{44}=718\ \mathrm{GPa}$ and $C_{11}=1556\ \mathrm{GPa}$. The slowest wave of the second line gives $\frac12(C_{11}-C_{12})=359\ \mathrm{GPa}$, hence $C_{12}=838\ \mathrm{GPa}$. The longitudinal wave along $[110]$ is then a check: $\frac12(1556+838+2\cdot718)=1915\ \mathrm{GPa}$, as found.
+
+These numbers belong to the two springs and not to real diamond. A wave gives the elastic constants with relaxed atoms, since the two atoms of the cell are free to shift against each other. [Chapter 4](4-interpolation-strain.md#strain) treats that shift. In crystals without inversion symmetry, some directions also need a correction for the electric field that a strain creates.
 
 This gives a useful test of force constants. If the slopes disagree with elastic constants from a separate calculation, the supercell may be too small or the forces too noisy.
 

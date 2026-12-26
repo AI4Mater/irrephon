@@ -8,6 +8,7 @@ translations, so every space group is supported.
 from .bands import band_structure
 from .cubic_interpolate import CubicInterpolator
 from .differences import central_difference, quadratic_tail
+from .distortion import distortions, mode_patterns
 from .dos import density_of_states
 from .gruneisen import StrainResponse, internal_response, relaxed_crystal
 from .harmonic import HarmonicModel
@@ -45,12 +46,14 @@ __all__ = [
     "central_difference",
     "density_of_states",
     "design_order",
+    "distortions",
     "enforce_invariance",
     "fit_order_manifest",
     "internal_response",
     "invariance_residual",
     "invariant_counts",
     "little_group_partners",
+    "mode_patterns",
     "mode_strain",
     "phonon_scattering",
     "phonon_spectrum",

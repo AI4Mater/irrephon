@@ -12,6 +12,7 @@ Use this index to look up a function by its source module. If you know the calcu
    irrephon.cubic_interpolate
    irrephon.cubic_io
    irrephon.differences
+   irrephon.distortion
    irrephon.dos
    irrephon.dynamical
    irrephon.fitting

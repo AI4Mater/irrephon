@@ -480,6 +480,88 @@ const physics = (() => {
     return { left: extension, right: -extension, net: 0, common, relative };
   }
 
+  /* Chapter 2: Projection operator on Eckold's 10-atom P4mm crystal at Gamma. */
+  const P4MM_POS = [
+    [0, 0], [0.5, 0.5],
+    [0.2, 0.1], [0.8, 0.9], [0.9, 0.8], [0.1, 0.8],
+    [0.2, 0.9], [0.8, 0.1], [0.9, 0.2], [0.1, 0.2],
+  ];
+  const P4MM_OPS = [
+    { name: "E", R: [[1, 0], [0, 1]] },
+    { name: "C_4", R: [[0, -1], [1, 0]] },
+    { name: "C_2", R: [[-1, 0], [0, -1]] },
+    { name: "C_4^3", R: [[0, 1], [-1, 0]] },
+    { name: "m_x", R: [[-1, 0], [0, 1]] },
+    { name: "m_y", R: [[1, 0], [0, -1]] },
+    { name: "m_{\\bar{1}10}", R: [[0, 1], [1, 0]] },
+    { name: "m_{110}", R: [[0, -1], [-1, 0]] },
+  ];
+  const P4MM_IRREPS = {
+    A1: { label: "A_1", dim: 1, mult: 5, weights: [1, 1, 1, 1, 1, 1, 1, 1] },
+    A2: { label: "A_2", dim: 1, mult: 3, weights: [1, 1, 1, 1, -1, -1, -1, -1] },
+    B1: { label: "B_1", dim: 1, mult: 3, weights: [1, -1, 1, -1, 1, 1, -1, -1] },
+    B2: { label: "B_2", dim: 1, mult: 3, weights: [1, -1, 1, -1, -1, -1, 1, 1] },
+    E1: { label: "E\\ (1)", dim: 2, mult: 8, weights: [1, 0, -1, 0, -1, 1, 0, 0] },
+    E2: { label: "E\\ (2)", dim: 2, mult: 8, weights: [1, 0, -1, 0, 1, -1, 0, 0] },
+  };
+  function projectP4mm(irrepKey, atomIndex, axisIndex) {
+    const info = P4MM_IRREPS[irrepKey];
+    const out = P4MM_POS.map(() => [0, 0, 0]);
+    const wrap = (x) => ((x % 1) + 1) % 1;
+    const dist = (a, b) => {
+      const dx = wrap(a[0] - b[0] + 0.5) - 0.5, dy = wrap(a[1] - b[1] + 0.5) - 0.5;
+      return Math.hypot(dx, dy);
+    };
+    const [sx, sy] = P4MM_POS[atomIndex];
+    const seed = [axisIndex === 0 ? 1 : 0, axisIndex === 1 ? 1 : 0, axisIndex === 2 ? 1 : 0];
+    P4MM_OPS.forEach(({ R }, gi) => {
+      const w = info.weights[gi];
+      if (w === 0) return;
+      const img = [wrap(R[0][0] * sx + R[0][1] * sy), wrap(R[1][0] * sx + R[1][1] * sy)];
+      let best = 0, bestD = 1e9;
+      P4MM_POS.forEach((p, k) => { const d = dist(p, img); if (d < bestD) { bestD = d; best = k; } });
+      const rv = [R[0][0] * seed[0] + R[0][1] * seed[1], R[1][0] * seed[0] + R[1][1] * seed[1], seed[2]];
+      const factor = (info.dim / 8) * w;
+      out[best][0] += factor * rv[0];
+      out[best][1] += factor * rv[1];
+      out[best][2] += factor * rv[2];
+    });
+    const normSq = out.reduce((s, v) => s + v[0] * v[0] + v[1] * v[1] + v[2] * v[2], 0);
+    return { irrep: irrepKey, info, atomIndex, axisIndex, vectors: out, norm: Math.sqrt(normSq),
+      vanishes: normSq < 1e-12, positions: P4MM_POS, ops: P4MM_OPS };
+  }
+
+  /* Chapter 2: Two-mode crossing vs anticrossing and eigenvector exchange. */
+  function crossing(q, coupling) {
+    // Models the LO (steep) and TO (shallow) optical branches crossing at q* = 0.25.
+    const qStar = 0.25, fStar = 9.0;
+    const A = fStar * fStar + 135 * (q - qStar);   // pure longitudinal branch (THz^2)
+    const B = fStar * fStar + 35 * (q - qStar);    // pure transverse branch (THz^2)
+    const C = coupling;
+    const mid = 0.5 * (A + B), half = 0.5 * (A - B);
+    const rad = Math.hypot(half, C);
+    const lamLo = mid - rad, lamHi = mid + rad;
+    const fLo = Math.sqrt(Math.max(0, lamLo)), fHi = Math.sqrt(Math.max(0, lamHi));
+    // Eigenvector of upper branch: [cos(theta), sin(theta)] in (L, T) basis.
+    // At C = 0, track which branch has higher energy so lower/upper swap cleanly at q*.
+    let cosHi, sinHi;
+    if (Math.abs(C) < 1e-12) {
+      if (A >= B) { cosHi = 1; sinHi = 0; } else { cosHi = 0; sinHi = 1; }
+    } else {
+      const theta = 0.5 * Math.atan2(2 * C, A - B);
+      cosHi = Math.cos(theta);
+      sinHi = Math.sin(theta);
+    }
+    const loLongShare = sinHi * sinHi, hiLongShare = cosHi * cosHi;
+    const gapAtStar = Math.sqrt(fStar * fStar + Math.abs(C)) - Math.sqrt(Math.max(0, fStar * fStar - Math.abs(C)));
+    return {
+      q, qStar, fStar, A, B, C, fLo, fHi, gapAtStar,
+      fPureL: Math.sqrt(Math.max(0, A)), fPureT: Math.sqrt(Math.max(0, B)),
+      hiVec: [cosHi, sinHi], loVec: [-sinHi, cosHi],
+      hiLongShare, loLongShare,
+    };
+  }
+
   /* Gamma is a cyclic half width in THz. Population decays twice as fast as the amplitude. */
   function widths(gamma) {
     const rate = 4 * Math.PI * gamma;
@@ -493,6 +575,7 @@ const physics = (() => {
   return { phases, star, cells, repeating, strained, heat, LIGHT, HEAVY, K, chain, fold, amplitudes, coupling, decays, size, turn, mul, morseForce, morseStiffness,
     stiffness, longitudinal, CORNERS, PATTERNS, ray, matrix, act, operate, expand,
     schur, nonsymmorphic, hierarchy, wignerseitz, relaxation, selfenergy, lbte,
+    P4MM_POS, P4MM_OPS, P4MM_IRREPS, projectP4mm, crossing,
     anchorWeights, acoustic, widths };
 })();
 
@@ -1957,6 +2040,218 @@ if (typeof document !== "undefined") (() => {
         ? "The third leg sits at \\(\\Gamma\\). Its weight is zero, so the weighted average never uses it as the anchor. An equal average still gives it one third."
         : "Move \\(\\varepsilon\\) back to zero. The orange weight falls, because a leg near \\(\\Gamma\\) should not be the one from which the other images are measured.");
       lab.renderTags();
+    };
+    lab.update();
+  };
+
+  // Chapter 2: Projection operator and explicit symmetry coordinates on Eckold's 10-atom P4mm crystal
+  labs.projection = (root) => {
+    const lab = new Lab(root, "Projection operator on the ten-atom P4mm cell at Γ", [720, 390]);
+    lab.choice("irrep", "Irrep", ["A1", "A2", "B1", "B2", "E1", "E2"], "A1",
+      ["\\(A_1\\)", "\\(A_2\\)", "\\(B_1\\)", "\\(B_2\\)", "\\(E\\) (partner 1)", "\\(E\\) (partner 2)"]);
+    lab.choice("seed", "Seed arrow", ["z1", "x1", "z2", "x3", "y3", "z3"], "x3",
+      ["\\(z_1\\) (Ba)", "\\(x_1\\) (Ba)", "\\(z_2\\) (Ti)", "\\(x_3\\) (O)", "\\(y_3\\) (O)", "\\(z_3\\) (O)"]);
+    const SEED_MAP = { z1: [0, 2], x1: [0, 0], z2: [1, 2], x3: [2, 0], y3: [2, 1], z3: [2, 2] };
+    const g = lab.layer();
+    lab.update = () => {
+      clear(g);
+      lab.clearTags();
+      const [atomIdx, axisIdx] = SEED_MAP[lab.values.seed];
+      const res = P.projectP4mm(lab.values.irrep, atomIdx, axisIdx);
+      const scale = 250, x0 = 54, y0 = 316;
+      const sx = (u) => x0 + u * scale, sy = (v) => y0 - v * scale;
+      // Unit cell box and 4 mirror planes
+      draw(g, "rect", { x: sx(0), y: sy(1), width: scale, height: scale, fill: "#fbfdff", stroke: GREY, "stroke-width": 1.6 });
+      [[0.5, 0, 0.5, 1], [0, 0.5, 1, 0.5], [0, 0, 1, 1], [0, 1, 1, 0]].forEach(([a, b, c, d]) =>
+        line(g, sx(a), sy(b), sx(c), sy(d), PALE, { "stroke-dasharray": "4 4", "stroke-width": 1.2 }));
+      // Corner copies of atom 1 for visual clarity
+      [[1, 0], [0, 1], [1, 1]].forEach(([cx, cy]) =>
+        draw(g, "circle", { cx: sx(cx), cy: sy(cy), r: 6.5, fill: "#d9dee4" }));
+      // Seed indicator on chosen atom
+      const [sa, sb] = res.positions[atomIdx];
+      draw(g, "circle", { cx: sx(sa), cy: sy(sb), r: 14, fill: "none", stroke: BLUE, "stroke-dasharray": "3 3", "stroke-width": 1.8 });
+      if (axisIdx < 2) {
+        const dx = axisIdx === 0 ? 36 : 0, dy = axisIdx === 1 ? -36 : 0;
+        arrow(g, sx(sa), sy(sb), sx(sa) + dx, sy(sb) + dy, "#95b9e8", 2.2);
+      }
+      // Draw atoms and projected displacements
+      const maxAmp = Math.max(1e-9, ...res.vectors.map((v) => Math.hypot(v[0], v[1], v[2])));
+      res.positions.forEach(([px, py], k) => {
+        const cx = sx(px), cy = sy(py), v = res.vectors[k];
+        const col = k === 0 ? INK : k === 1 ? ORANGE : BLUE;
+        const rad = k < 2 ? 8.5 : 6.5;
+        draw(g, "circle", { cx, cy, r: rad, fill: col, stroke: "white", "stroke-width": 1.4 });
+        const planar = Math.hypot(v[0], v[1]);
+        if (planar > 1e-9) {
+          const L = 40 * (planar / maxAmp);
+          arrow(g, cx, cy, cx + L * v[0] / planar, cy - L * v[1] / planar, ORANGE, 2.8);
+        }
+        if (Math.abs(v[2]) > 1e-9) {
+          const sign = v[2] > 0;
+          draw(g, "circle", { cx, cy, r: rad + 5, fill: "none", stroke: sign ? AQUA : ORANGE, "stroke-width": 2.4 });
+          lab.tag(cx + (k === 0 ? 18 : 14), cy - (k === 0 ? 18 : 12), sign ? "\\(+z\\)" : "\\(-z\\)", "bold");
+        }
+        if (k >= 2) {
+          const ox = px < 0.5 ? -13 : 13, oy = py < 0.5 ? 14 : -14;
+          label(g, cx + ox, cy + oy, String(k + 1), { "text-anchor": "middle", fill: GREY, "font-size": 10.5 });
+        }
+      });
+      label(g, sx(0) - 14, sy(0) + 15, "1", { "text-anchor": "middle", fill: INK, "font-size": 11 });
+      label(g, sx(0.5) + 15, sy(0.5) + 15, "2", { "text-anchor": "middle", fill: ORANGE, "font-size": 11 });
+      lab.tag(sx(0.5), 22, "Projected atomic displacements (dashed ring: seed)", "bold");
+      lab.tag(sx(0.5), 350, "Orange arrows: \\((u_x, u_y)\\)  ·  teal/orange halos: \\(\\pm u_z\\)", "muted");
+
+      // Right panel: weights table + symbolic result + sparsity blocks of 30x30 U
+      const rx = 360;
+      lab.tag(rx, 24, `Weights \\(\\tau^{(${res.info.label})}_{\\lambda\\lambda}(g)\\) across \\(4mm\\)`, "left bold");
+      res.ops.forEach((op, i) => {
+        const bx = rx + i * 42, w = res.info.weights[i];
+        const fill = w > 0 ? "#e3f0fd" : w < 0 ? "#fdeae0" : "#f2f4f7";
+        const stroke = w > 0 ? BLUE : w < 0 ? ORANGE : PALE;
+        draw(g, "rect", { x: bx, y: 42, width: 38, height: 48, rx: 4, fill, stroke, "stroke-width": 1.3 });
+        lab.tag(bx + 19, 55, `\\(${op.name}\\)`, "muted");
+        lab.tag(bx + 19, 77, `\\(${w > 0 ? "+1" : w < 0 ? "-1" : "0"}\\)`, "bold");
+      });
+      // Multiplicity & subspace summary box
+      const activeBoxY = 110;
+      draw(g, "rect", { x: rx, y: activeBoxY, width: 334, height: 100, rx: 6,
+        fill: res.vanishes ? "#fff5f0" : "#f5faf8", stroke: res.vanishes ? ORANGE : AQUA, "stroke-width": 1.4 });
+      const axisName = ["x", "y", "z"][axisIdx];
+      let symFormula = `P^{(${res.info.label})}\\,${axisName}_{${atomIdx + 1}} = 0`;
+      lab.tag(rx + 12, activeBoxY + 22, `Irrep \\(${res.info.label}\\): dim \\(d=${res.info.dim}\\), multiplicity \\(m=${res.info.mult}\\)`, "left bold");
+      if (res.vanishes) {
+        lab.tag(rx + 12, activeBoxY + 52, `\\(P^{(${res.info.label})}\\,${axisName}_{${atomIdx + 1}} = 0\\) `, "left bold");
+        lab.tag(rx + 12, activeBoxY + 78, "This seed has zero overlap with the chosen irrep.", "left muted");
+      } else {
+        const scaleDen = res.info.dim === 2 ? 4 : 8;
+        const terms = [];
+        res.vectors.forEach((v, k) => {
+          ["x", "y", "z"].forEach((ax, a) => {
+            if (Math.abs(v[a]) > 1e-9) {
+              const c = Math.round(v[a] * scaleDen);
+              terms.push({ s: c > 0 ? "+" : "-", ax, k: k + 1, c: Math.abs(c) });
+            }
+          });
+        });
+        const common = terms.every((t) => t.c === terms[0].c) ? terms[0].c : 1;
+        const pref = common === scaleDen ? "" : `\\tfrac{${common}}{${scaleDen}}\\,[`;
+        const suf = common === scaleDen ? "" : "]";
+        const expr = terms.map((t, idx) => `${idx === 0 ? (t.s === "-" ? "-" : "") : t.s}${t.ax}_{${t.k}}`).join("");
+        symFormula = `P^{(${res.info.label})}\\,${axisName}_{${atomIdx + 1}} = ${pref}${expr}${suf}`;
+        const activeAtoms = res.vectors.filter((v) => Math.hypot(v[0], v[1], v[2]) > 1e-9).length;
+        const axisRest = Math.hypot(...res.vectors[0], ...res.vectors[1]) < 1e-9;
+        lab.tag(rx + 12, activeBoxY + 52, `\\(${activeAtoms}\\) moving atom${activeAtoms > 1 ? "s" : ""}, norm \\(\\|Pv\\|=${fixed(res.norm, 3)}\\)`, "left");
+        lab.tag(rx + 12, activeBoxY + 78, axisRest ? "Atoms 1 and 2 on the fourfold axis stay at rest." : "Axial atom moves along the symmetry-allowed direction.", "left muted");
+      }
+      // Compact 30-column symmetry-coordinate block strip (Eckold Fig. 2.1.3.7 structure)
+      lab.tag(rx, 232, "Blocks of the \\(30\\times 30\\) matrix \\(U\\):", "left bold");
+      const cols = [
+        ["A1", "A_1", 5], ["A2", "A_2", 3], ["B1", "B_1", 3],
+        ["B2", "B_2", 3], ["E1", "E(1)", 8], ["E2", "E(2)", 8],
+      ];
+      let cxOff = rx;
+      cols.forEach(([key, lbl, count]) => {
+        const w = count * 11, active = key === lab.values.irrep;
+        draw(g, "rect", { x: cxOff, y: 248, width: w - 2, height: 48, rx: 3,
+          fill: active ? BLUE : "#edf1f5", stroke: active ? INK : GREY, "stroke-width": active ? 2 : 1 });
+        lab.tag(cxOff + (w - 2) / 2, 272, `\\(${lbl}\\)`, active ? "bold" : "muted");
+        lab.tag(cxOff + (w - 2) / 2, 310, `\\(${count}\\)`, "muted");
+        cxOff += w;
+      });
+      lab.tag(rx + 165, 336, "\\(5 + 3 + 3 + 3 + 8 + 8 = 30\\) coordinates", "muted");
+      lab.renderTags();
+      lab.eq(`\\(P^{(\\alpha)}_{\\lambda\\lambda} = \\frac{d_\\alpha}{|G|}\\sum_{g\\in 4mm}\\tau^{(\\alpha)*}_{\\lambda\\lambda}(g)\\,\\Gamma(g),\\qquad ${symFormula}\\)`);
+      lab.say(res.vanishes
+        ? `Applying \\(P^{(${res.info.label})}\\) to \\(${axisName}_{${atomIdx + 1}}\\) cancels to zero across the eight operations of \\(4mm\\). In particular, atoms 1 and 2 sit on the fourfold axis and can never move in any \\(A_2\\), \\(B_1\\), or \\(B_2\\) phonon.`
+        : `The projection operator averages \\(\\Gamma(g)\\) over all 8 operations of \\(4mm\\) weighted by \\(\\tau^{(${res.info.label})}(g)\\), turning one local displacement \\(${axisName}_{${atomIdx + 1}}\\) into an exact symmetry coordinate of \\(${res.info.label}\\).`);
+    };
+    lab.update();
+  };
+
+  // Chapter 2: Crossing vs anticrossing and eigenvector exchange
+  labs.crossing = (root) => {
+    const lab = new Lab(root, "Crossing and avoided crossing", [720, 355]);
+    lab.slider("coupling", "Coupling \\(C\\) (\\(\\mathrm{THz}^2\\))", [0, 18, 0.5], 8.0, (v) => fixed(v, 1));
+    lab.slider("q", "Wavevector cursor \\(q\\)", [0.02, 0.48, 0.01], 0.14, (v) => fixed(v, 2));
+    lab.button("Symmetry line (\\(C = 0\\))", () => { lab.setters.coupling(0); lab.update(); });
+    lab.button("Tilted path (\\(C = 8\\))", () => { lab.setters.coupling(8); lab.update(); });
+    lab.button("At crossing (\\(q = q^*\\))", () => { lab.setters.q(0.25); lab.update(); });
+    const g = lab.layer();
+    lab.update = () => {
+      clear(g);
+      lab.clearTags();
+      const { coupling, q } = lab.values;
+      const cur = P.crossing(q, coupling);
+      // Left: dispersion f_-(q) and f_+(q) colored by L/T character
+      const [X, Y] = axes(g, [58, 38, 345, 232], {
+        x: [0, 0.5], y: [6.8, 11.4], xticks: [[0, "0"], [0.25, "q*"], [0.5, "0.5"]],
+        yticks: ticks(7, 8, 9, 10, 11), xlabel: "", ylabel: "",
+      });
+      const qs = Array.from({ length: 121 }, (_, i) => 0.01 + 0.48 * i / 120);
+      // Uncoupled dashed lines when C > 0
+      if (coupling > 0.05) {
+        curve(g, qs.map((x) => [X(x), Y(P.crossing(x, 0).fPureL)]), PALE, { "stroke-dasharray": "4 4", "stroke-width": 1.6 });
+        curve(g, qs.map((x) => [X(x), Y(P.crossing(x, 0).fPureT)]), PALE, { "stroke-dasharray": "4 4", "stroke-width": 1.6 });
+      }
+      // Color-blended segments showing continuous eigenvector exchange!
+      const blend = (wL) => {
+        const r = Math.round(37 * wL + 244 * (1 - wL));
+        const gr = Math.round(125 * wL + 114 * (1 - wL));
+        const b = Math.round(224 * wL + 48 * (1 - wL));
+        return `rgb(${r},${gr},${b})`;
+      };
+      for (let i = 0; i < qs.length - 1; i++) {
+        const p1 = P.crossing(qs[i], coupling), p2 = P.crossing(qs[i + 1], coupling);
+        const mid = P.crossing(0.5 * (qs[i] + qs[i + 1]), coupling);
+        line(g, X(qs[i]), Y(p1.fLo), X(qs[i + 1]), Y(p2.fLo), blend(mid.loLongShare), { "stroke-width": 3.0 });
+        line(g, X(qs[i]), Y(p1.fHi), X(qs[i + 1]), Y(p2.fHi), blend(mid.hiLongShare), { "stroke-width": 3.0 });
+      }
+      // Gap marker at q*
+      if (coupling > 0.2) {
+        const atS = P.crossing(cur.qStar, coupling);
+        arrow(g, X(cur.qStar), Y(atS.fLo) - 2, X(cur.qStar), Y(atS.fHi) + 2, INK, 1.5);
+        arrow(g, X(cur.qStar), Y(atS.fHi) + 2, X(cur.qStar), Y(atS.fLo) - 2, INK, 1.5);
+        lab.tag(X(cur.qStar) + 12, Y(atS.fHi) - 18, `\\(\\Delta f = ${fixed(cur.gapAtStar, 2)}\\)`, "left muted");
+      }
+      // Wavevector cursor
+      line(g, X(q), Y(6.8), X(q), Y(11.4), GREY, { "stroke-dasharray": "3 3", "stroke-width": 1.4 });
+      draw(g, "circle", { cx: X(q), cy: Y(cur.fHi), r: 6.5, fill: blend(cur.hiLongShare), stroke: INK, "stroke-width": 1.5 });
+      draw(g, "circle", { cx: X(q), cy: Y(cur.fLo), r: 6.5, fill: blend(cur.loLongShare), stroke: INK, "stroke-width": 1.5 });
+      lab.tag(230, 18, "Branch colour = polarization (blue: L, orange: T)", "bold");
+      lab.tag(230, 310, "Wavevector \\(q\\) along path  ·  \\(f\\) (THz)", "muted");
+
+      // Right: Live eigenvector exchange boxes for Upper and Lower branches at cursor q
+      const drawModeBox = (yTop, title, freq, vec, longShare) => {
+        const bx = 438, bw = 262, bh = 118;
+        draw(g, "rect", { x: bx, y: yTop, width: bw, height: bh, rx: 6, fill: "#f9fbfd", stroke: "#dce4ee" });
+        lab.tag(bx + 12, yTop + 18, `${title}: \\(f = ${fixed(freq, 2)}\\ \\mathrm{THz}\\)`, "left bold");
+        // Atomic polarization schematic (Na and Cl moving opposite along eigenvector)
+        const cx = bx + 64, cy = yTop + 72, ux = 32 * vec[0], uy = -32 * vec[1];
+        line(g, cx - 34, cy, cx + 34, cy, PALE, { "stroke-dasharray": "2 2" });
+        line(g, cx, cy - 30, cx, cy + 30, PALE, { "stroke-dasharray": "2 2" });
+        arrow(g, cx - 12, cy, cx - 12 + ux, cy + uy, BLUE, 2.5);
+        arrow(g, cx + 12, cy, cx + 12 - ux, cy - uy, ORANGE, 2.5);
+        draw(g, "circle", { cx: cx - 12, cy, r: 5.5, fill: BLUE });
+        draw(g, "circle", { cx: cx + 12, cy, r: 5.5, fill: ORANGE });
+        // Character bars
+        const barX = bx + 128, barW = 118;
+        lab.tag(barX, yTop + 48, `L share: \\(${Math.round(100 * longShare)}\\%\\)`, "left muted");
+        draw(g, "rect", { x: barX, y: yTop + 56, width: barW, height: 10, rx: 2, fill: "#edf1f5" });
+        draw(g, "rect", { x: barX, y: yTop + 56, width: barW * longShare, height: 10, rx: 2, fill: BLUE });
+        lab.tag(barX, yTop + 84, `T share: \\(${Math.round(100 * (1 - longShare))}\\%\\)`, "left muted");
+        draw(g, "rect", { x: barX, y: yTop + 92, width: barW, height: 10, rx: 2, fill: "#edf1f5" });
+        draw(g, "rect", { x: barX, y: yTop + 92, width: barW * (1 - longShare), height: 10, rx: 2, fill: ORANGE });
+      };
+      drawModeBox(38, "Upper branch \\(f_+\\)", cur.fHi, cur.hiVec, cur.hiLongShare);
+      drawModeBox(172, "Lower branch \\(f_-\\)", cur.fLo, cur.loVec, cur.loLongShare);
+      lab.tag(569, 310, "Sweep \\(q\\) across \\(q^*\\) to watch character swap", "muted");
+      lab.renderTags();
+      lab.eq(`\\(H(q) = \\begin{pmatrix} ${fixed(cur.A, 1)} & ${fixed(cur.C, 1)} \\\\ ${fixed(cur.C, 1)} & ${fixed(cur.B, 1)} \\end{pmatrix}\\ \\mathrm{THz}^2,\\qquad \\Delta f(q^*) = ${fixed(cur.gapAtStar, 2)}\\ \\mathrm{THz}\\)`);
+      lab.say(coupling < 1e-6
+        ? "On the symmetry line (\\(C = 0\\)) the two branches belong to different irreps and cross cleanly at \\(q^* = 0.25\\) with zero mixing: each mode keeps pure longitudinal or transverse character."
+        : Math.abs(q - cur.qStar) < 0.025
+        ? `At \\(q \\approx q^*\\), symmetry allows the two branches to mix (\\(C = ${fixed(coupling, 1)}\\)). A gap \\(\\Delta f = ${fixed(cur.gapAtStar, 2)}\\ \\mathrm{THz}\\) opens, and both eigenstates are 50/50 hybrids.`
+        : "With \\(C > 0\\) both modes share the same irrep and repel. Drag \\(q\\) from left to right across \\(q^*\\): the upper branch changes smoothly from orange (transverse) to blue (longitudinal).");
     };
     lab.update();
   };

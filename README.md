@@ -11,6 +11,7 @@ This is an independent implementation and is not affiliated with the authors of 
 - Fourier interpolation of harmonic, cubic and higher-order force constants
 - LO–TO splitting, phonon density of states
 - First to third strain derivatives for a general strain, with internal relaxation, also in polar crystals
+- Distorted structures that a soft mode can lead to, with their space groups
 - Linewidths, frequency shifts and thermal conductivity
 
 ## Installation

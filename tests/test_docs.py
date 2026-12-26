@@ -266,6 +266,55 @@ class ManualTests(unittest.TestCase):
         self.assertAlmostEqual(data["lbteEqualV"]["kappa"], 2.0 / 0.5, places=12)
 
     @unittest.skipUnless(shutil.which("node"), "needs Node.js")
+    def test_eckold_projection_and_crossing_labs(self):
+        code = """
+            const p = require(process.argv[1]);
+            console.log(JSON.stringify({
+              z1_A1: p.projectP4mm("A1", 0, 2),
+              z1_A2: p.projectP4mm("A2", 0, 2),
+              z1_E1: p.projectP4mm("E1", 0, 2),
+              x1_E1: p.projectP4mm("E1", 0, 0),
+              x1_A1: p.projectP4mm("A1", 0, 0),
+              x3_A1: p.projectP4mm("A1", 2, 0),
+              x3_A2: p.projectP4mm("A2", 2, 0),
+              cross_zero_lo: p.crossing(0.10, 0),
+              cross_zero_hi: p.crossing(0.40, 0),
+              anti_lo: p.crossing(0.05, 8.0),
+              anti_star: p.crossing(0.25, 8.0),
+              anti_hi: p.crossing(0.45, 8.0),
+            }));"""
+        path = str(DOCS / "_static/labs.js")
+        data = json.loads(subprocess.check_output(["node", "-e", code, path], text=True, timeout=30))
+        # Axial atom 1: z1 belongs purely to A1, x1 purely to E1; both vanish in forbidden irreps.
+        self.assertFalse(data["z1_A1"]["vanishes"])
+        self.assertAlmostEqual(data["z1_A1"]["vectors"][0][2], 1.0, places=12)
+        self.assertTrue(data["z1_A2"]["vanishes"])
+        self.assertTrue(data["z1_E1"]["vanishes"])
+        self.assertFalse(data["x1_E1"]["vanishes"])
+        self.assertAlmostEqual(data["x1_E1"]["vectors"][0][0], 1.0, places=12)
+        self.assertTrue(data["x1_A1"]["vanishes"])
+        # Exact Eckold Sec. 2.1.3.4.1 symmetry coordinate for P^(A1) x_3:
+        # 1/8 [x3 - x4 - y5 - y6 + x7 - x8 + y9 + y10]
+        v_a1 = np.array(data["x3_A1"]["vectors"])
+        expected_a1 = np.zeros((10, 3))
+        for k, ax, sgn in ((2, 0, 1), (3, 0, -1), (4, 1, -1), (5, 1, -1),
+                           (6, 0, 1), (7, 0, -1), (8, 1, 1), (9, 1, 1)):
+            expected_a1[k, ax] = sgn / 8.0
+        np.testing.assert_allclose(v_a1, expected_a1, atol=1e-12)
+        # P^(A2) x_3 leaves atoms 1 and 2 at rest.
+        v_a2 = np.array(data["x3_A2"]["vectors"])
+        np.testing.assert_allclose(v_a2[:2], 0.0, atol=1e-12)
+        self.assertAlmostEqual(np.linalg.norm(v_a2), np.sqrt(8) / 8.0, places=12)
+        # Crossing (C=0): pure branches swap ordering at q* without mixing.
+        self.assertAlmostEqual(data["cross_zero_lo"]["hiLongShare"], 0.0, places=12)
+        self.assertAlmostEqual(data["cross_zero_hi"]["hiLongShare"], 1.0, places=12)
+        # Anticrossing (C=8): 50/50 hybrid at q*, positive gap, eigenvector exchange across q*.
+        self.assertAlmostEqual(data["anti_star"]["hiLongShare"], 0.5, places=12)
+        self.assertGreater(data["anti_star"]["gapAtStar"], 0.8)
+        self.assertLess(data["anti_lo"]["hiLongShare"], 0.2)
+        self.assertGreater(data["anti_hi"]["hiLongShare"], 0.8)
+
+    @unittest.skipUnless(shutil.which("node"), "needs Node.js")
     def test_figures_agree_with_the_package(self):
         script = """
             const p = require(process.argv[1]), h = p.hierarchy("nacl", 2.5, false).data;

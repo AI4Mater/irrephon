@@ -15,6 +15,7 @@ Import the public classes and functions listed here from `irrephon`. Call method
 | Exchange files with VASP | {py:func}`~irrephon.write_order_inputs`, {py:func}`~irrephon.fit_order_manifest` | [Fitting](theory/3-measurement.md#fitting-and-its-quality) |
 | Compute phonon frequencies | {py:class}`~irrephon.HarmonicModel` | [Phonons](theory/1-lattice-dynamics.md#harmonic-phonons) |
 | Follow branches along a path | {py:func}`~irrephon.band_structure` | [Branches](theory/2-symmetry.md#following-a-branch) |
+| Find the structures that an unstable mode can lead to | {py:func}`~irrephon.mode_patterns`, then {py:func}`~irrephon.distortions` | [Freezing in](theory/2-symmetry.md#freezing-in-a-mode) |
 | Check or restore rotational invariance | {py:func}`~irrephon.invariance_residual`, {py:func}`~irrephon.enforce_invariance` | [Rotations](theory/1-lattice-dynamics.md#turning-the-crystal) |
 | Include LO–TO splitting | {py:meth}`HarmonicModel.from_full <irrephon.HarmonicModel.from_full>` | [Polar crystals](theory/4-interpolation-strain.md#polar-crystals) |
 | Compute a density of states | {py:func}`~irrephon.density_of_states` | [Phonons](theory/1-lattice-dynamics.md#harmonic-phonons) |
@@ -71,7 +72,7 @@ Describe the crystal, then ask what symmetry allows. `symmetry_report` answers f
 
 ## Force constants and phonons
 
-These objects take fitted force constants to any wavevector. `density_of_states` returns a {py:class}`~irrephon.dos.DensityOfStates`, `thermal_properties` a {py:class}`~irrephon.thermal.ThermalProperties`, `phonon_scattering` a {py:class}`~irrephon.scattering.PhononScattering`, and `band_structure` a list of {py:class}`~irrephon.bands.BandSegment`. For a polar crystal pass a {py:class}`~irrephon.nac.NonanalyticCorrection` to `HarmonicModel`.
+These objects take fitted force constants to any wavevector. `density_of_states` returns a {py:class}`~irrephon.dos.DensityOfStates`, `thermal_properties` a {py:class}`~irrephon.thermal.ThermalProperties`, `phonon_scattering` a {py:class}`~irrephon.scattering.PhononScattering`, `band_structure` a list of {py:class}`~irrephon.bands.BandSegment`, and `distortions` a list of {py:class}`~irrephon.distortion.Distortion`. For a polar crystal pass a {py:class}`~irrephon.nac.NonanalyticCorrection` to `HarmonicModel`.
 
 ```{eval-rst}
 .. currentmodule:: irrephon
@@ -81,6 +82,10 @@ These objects take fitted force constants to any wavevector. `density_of_states`
 .. autofunction:: phonon_spectrum
 
 .. autofunction:: band_structure
+
+.. autofunction:: mode_patterns
+
+.. autofunction:: distortions
 
 .. autofunction:: invariance_residual
 
