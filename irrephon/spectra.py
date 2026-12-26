@@ -45,6 +45,7 @@ def phonon_spectrum(
     supercell: np.ndarray | None = None,
     short_range: bool = False,
     symmetrize_tensors: bool = False,
+    n_g: int = 300,
 ) -> list[QPointResult]:
     """Phonons and their irreps at a list of wavevectors, with input checks.
 
@@ -102,6 +103,9 @@ def phonon_spectrum(
         True if the dipole was already removed.
     symmetrize_tensors
         Project the polar tensors onto the space group.
+    n_g
+        Approximate number of reciprocal vectors in the dipole sum. Raise it for
+        small supercells, as explained in `NonanalyticCorrection`.
 
     Returns
     -------
@@ -135,7 +139,7 @@ def phonon_spectrum(
             raise ValueError("pass supercell, or short_range=True when the dipole was already removed")
         factor = NAC_FACTOR_VASP if nac_factor is None else nac_factor
         correction = NonanalyticCorrection(
-            crystal, born, dielectric, factor, symprec=symprec, symmetrize_tensors=symmetrize_tensors
+            crystal, born, dielectric, factor, n_g=n_g, symprec=symprec, symmetrize_tensors=symmetrize_tensors
         )
         if supercell is not None:
             pairs = correction.remove_from_pairs(pairs, supercell)

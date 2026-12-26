@@ -1,8 +1,9 @@
 """Gonze nonanalytic correction, and the LO–TO split it produces at Γ.
 
-The sum is the reciprocal Ewald term of Gonze and Lee, which is phonopy's
-Gonze NAC (`with_full_terms=False`) and Fu's thesis §3.3.2. The real-space
-Ewald sum and the limiting term are not included. Shells are the reciprocal
+The sum is the reciprocal Ewald term of Gonze and Lee, as in Fu's thesis
+§3.3.2 and in phonopy before version 4.16. The real-space Ewald sum, which
+phonopy includes since 4.16, is left out. It is short ranged, so it stays in
+the interpolated remainder, and it vanishes as `n_g` grows. Shells are the reciprocal
 lattice vectors with `|q + G|` inside a fixed sphere, so the sum is periodic
 and C(-q) = C(q)*. The phase is exp(2π i K · (r_κ − r_κ')), K = q + G, in
 this package's cell-phase convention.
@@ -88,6 +89,12 @@ class NonanalyticCorrection:
     the longitudinal term by using its own direction. Eq. (3.10) removes the
     Γ atom sum from each on-site block. Born charges must be neutral and
     invariant under the space group, and so must the dielectric tensor.
+
+    `n_g` is the approximate number of reciprocal vectors in the sum. A larger
+    value narrows the omitted real-space part. The part that reaches beyond the
+    supercell is an interpolation error. At the default it is negligible for
+    4×4×4 supercells of rocksalt or fluorite. For supercells only a few Å wide
+    use 3000 or more.
     """
 
     def __init__(

@@ -21,6 +21,8 @@ print(dos.frequencies, dos.total, dos.projected)
 
 `from_full` expects ordinary supercell force constants and subtracts the dipole interpolation of that supercell. Use `HarmonicModel(crystal, short_pairs, nac)` only when the pairs are already short ranged. Born charges follow the phonopy layout of [`NonanalyticCorrection`](../irrephon/nac.py). `strain_io.read_dielectric(path, crystal)` reads both tensors from a VASP `LEPSILON` OUTCAR in the site order of `crystal`.
 
+The dipole term is the reciprocal part of the Ewald sum. The real-space part, which phonopy includes since version 4.16, is short ranged and stays in the interpolated remainder. On a 4×4×4 supercell of rocksalt or fluorite the two programs agree to $10^{-9}$ eV/(Å² u) in the dynamical matrix. A supercell only a few Å wide needs a longer sum: pass `n_g=3000` to `from_full` or `phonon_spectrum`. In a triclinic 2×1×2 test cell this lowered the difference from $10^{-3}$ to $5\times10^{-9}$.
+
 `gradient(q)` is the analytic derivative of the mass-weighted matrix with respect to the Cartesian angular wavevector. It differentiates the reciprocal dipole sum term by term. The direction matters only at Γ. Without one, the singular shell is omitted, which corresponds to zero macroscopic field.
 
 ## Density of states

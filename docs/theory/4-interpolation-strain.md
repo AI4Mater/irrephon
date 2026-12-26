@@ -157,7 +157,7 @@ e^{-K\cdot\varepsilon K/4\Lambda^2}\;e^{2\pi i\,K\cdot(r_\kappa-r_{\kappa'})}
 $$
 
 * The on-site term restores the acoustic sum rule.
-* The width $\Lambda$ moves short-range contributions between the two parts and does not affect a converged result.
+* The width $\Lambda$ moves short-range contributions between the two parts and does not affect a converged result. The formula shows only the reciprocal part of the Ewald sum. The real-space part is short ranged and is interpolated with the remainder, so it must fit inside the supercell.
 * The sum must contain *every* $K$ below its cutoff. In strongly elongated cells phonopy before version 4.15 left some out, so compare such crystals with a newer version.
 * At $\Gamma$ the user supplies the direction. Without one, the term $K=0$ is left out, which describes zero macroscopic field.
 

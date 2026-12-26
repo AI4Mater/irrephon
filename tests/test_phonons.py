@@ -2040,7 +2040,7 @@ def test_lo_to_matches_phonopy_gonze():
         phonopy_cell.primitive,
         force_constants,
         nac_params={"born": born, "dielectric": dielectric, "factor": units.Hartree * units.Bohr},
-        with_full_terms=False,
+        num_G_points=3000,
     )
     points = [
         np.zeros(3),
@@ -2058,6 +2058,7 @@ def test_lo_to_matches_phonopy_gonze():
         dielectric=dielectric,
         q_direction=direction,
         supercell=supercell,
+        n_g=3000,
     )
     for point, result in zip(points, spectrum):
         reference.run(point, direction if np.max(np.abs(point)) < 1e-8 else None)
@@ -2129,12 +2130,12 @@ def test_lo_to_on_a_low_symmetry_cell():
         phonopy_cell.primitive,
         force_constants,
         nac_params={"born": born, "dielectric": dielectric, "factor": units.Hartree * units.Bohr},
-        with_full_terms=False,
+        num_G_points=3000,
     )
     point = np.array([0.17, -0.11, 0.23])
     result = phonon_spectrum(
         crystal, pairs, [point, np.zeros(3)], born=born, dielectric=dielectric,
-        q_direction=np.array([0.2, -0.5, 0.7]), supercell=supercell,
+        q_direction=np.array([0.2, -0.5, 0.7]), supercell=supercell, n_g=3000,
     )
     for index, q in enumerate((point, np.zeros(3))):
         reference.run(q, np.array([0.2, -0.5, 0.7]) if index else None)
@@ -2349,6 +2350,25 @@ def test_reciprocal_shells_do_not_follow_the_lattice_basis():
         assert np.linalg.norm(other - gamma) < 1e-8
 
 
+def test_default_dipole_sum_is_converged_on_a_4x4x4_supercell():
+    from irrephon.dynamical import force_constant_matrix
+    from irrephon.nac import NonanalyticCorrection
+
+    lattice = 2.82 * np.array([[0.0, 1.0, 1.0], [1.0, 0.0, 1.0], [1.0, 1.0, 0.0]])
+    crystal = Crystal(lattice, ["Na", "Cl"], [[0.0, 0.0, 0.0], [0.5, 0.5, 0.5]], [22.99, 35.45])
+    born = np.array([1.1 * np.eye(3), -1.1 * np.eye(3)])
+    q = np.array([0.13, -0.07, 0.04])
+    results = {}
+    for cells in (2, 4):
+        for n_g in (300, 3000):
+            nac = NonanalyticCorrection(crystal, born, 2.3 * np.eye(3), n_g=n_g)
+            remainder = nac.remove_from_pairs([], cells * np.eye(3, dtype=int))
+            results[cells, n_g] = nac.matrix(q) + force_constant_matrix(crystal, remainder, q)
+    error = {n: np.abs(results[n, 300] - results[n, 3000]).max() for n in (2, 4)}
+    # The part missing from a short sum must fit inside the supercell.
+    assert error[4] < 1e-8 < 1e-6 < error[2], error
+
+
 def test_gamma_nac_matrix_matches_phonopy_after_the_cell_phase():
     from phonopy import Phonopy
     from phonopy.harmonic.dynamical_matrix import DynamicalMatrixGL
@@ -2375,12 +2395,12 @@ def test_gamma_nac_matrix_matches_phonopy_after_the_cell_phase():
         phonopy_cell.primitive,
         force_constants,
         nac_params={"born": born, "dielectric": dielectric, "factor": units.Hartree * units.Bohr},
-        with_full_terms=False,
+        num_G_points=3000,
     )
     q = np.array([0.13, -0.07, 0.04])
     ours = phonon_spectrum(
         crystal, [], [np.zeros(3), q], born=born, dielectric=dielectric,
-        q_direction=[1.0, 0.0, 0.0], supercell=supercell,
+        q_direction=[1.0, 0.0, 0.0], supercell=supercell, n_g=3000,
     )
     for point, result, direction in ((np.zeros(3), ours[0], np.array([1.0, 0.0, 0.0])), (q, ours[1], None)):
         reference.run(point, direction)
