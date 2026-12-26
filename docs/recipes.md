@@ -4,6 +4,8 @@ Each recipe solves one task from beginning to end. Copy it and replace the stand
 
 ## Start from a phonopy calculation
 
+The package does not depend on phonopy. This recipe and the next one do, so install it first with `python -m pip install phonopy`.
+
 You have a finished phonopy calculation and want to use its force constants here. With your own files, call `phonon = phonopy.load("phonopy_params.yaml", is_nac=False)` and skip the next block.
 
 To keep this page self-contained, we let phonopy build a small rocksalt calculation whose forces come from springs:

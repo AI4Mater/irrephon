@@ -37,7 +37,7 @@ Interactive figure. Build the manual and open this page in a browser to use it.
 
 **Try it.** Apply each operation to breathing, to rotation and to a partner. Watch the last column. Then start from one displaced atom. Its content moves between partners but never from one type to another. This separation is what makes irreps useful.
 
-In this basis every $\Gamma(g)$ is block diagonal, with blocks of size 1, 1, 2 and 2. Blocks that cannot be reduced further are **irreducible representations**, or **irreps**. The dimension $d_\alpha$ of an irrep is the number of its partners.
+In this basis every $\Gamma(g)$ is block diagonal, with blocks of size 1, 1, 2 and 2. The [linear algebra toolbox](linear-algebra.md#the-triangle-step-by-step) shows these matrices and how to get there. Blocks that cannot be reduced further are **irreducible representations**, or **irreps**. The dimension $d_\alpha$ of an irrep is the number of its partners.
 
 Think of an irrep as a *type of behaviour*. Breathing and rotation are two types. The $E$ vibration and the translation are two different patterns of the *same* type: when the triangle is rotated, both pairs mix in the same way.
 
@@ -297,7 +297,7 @@ $$
 
 The first formula says "block diagonal, with $m_\alpha$ copies of irrep $\alpha$". The last one counts the displacement components. The operator $\frac{d_\alpha}{|G_q|}\sum_g\chi_\alpha(g)^*\Gamma_q(g)$ projects any displacement onto the copies of $\alpha$.
 
-By Schur's lemma, the force-constant matrix in a symmetry-adapted basis is
+By [Schur's lemma](linear-algebra.md#symmetries-that-do-not-commute), the force-constant matrix in a symmetry-adapted basis is
 
 $$
 \Phi(q)\cong\bigoplus_\alpha \phi^{(\alpha)}\otimes \mathbf 1_{d_\alpha},

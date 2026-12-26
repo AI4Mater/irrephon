@@ -48,7 +48,7 @@ Each mode column $L$ includes the eigenvector, inverse square root mass and zero
 
 The two terms in Eq. (5.4) are returned as `decay` and `collision`. Their sum is the half width $\Gamma$. The thesis plots the full width $2\Gamma$. Multiply $\mathrm{THz}$ by $4.135667696$ to get $\mathrm{meV}$. The lifetime is $1/(4\pi\Gamma)$ $\mathrm{ps}$. A zero width yields infinity, including for excluded modes. A negative numerical width has undefined lifetime.
 
-By default `linewidth` uses phonopy's linear tetrahedron weights on the full $\Gamma$-centred mesh. A positive `sigma` switches to Gaussian delta functions with that standard deviation in $\mathrm{THz}$. The result averages over degenerate external modes. Tetrahedron weights can differ within a degenerate internal multiplet, so the implementation averages the corresponding squared vertices over that space too. The default degeneracy tolerance is $10^{-7}\ \mathrm{THz}$.
+By default `linewidth` uses linear tetrahedra on the full $\Gamma$-centred mesh. Every mesh cell is cut into six of them along its shortest diagonal, and the frequencies are taken as linear inside each one ([Lehmann and Taut](https://doi.org/10.1002/pssb.2220540211), [Blöchl, Jepsen and Andersen](https://doi.org/10.1103/PhysRevB.49.16223)). The curvature correction of the second paper is not included. A positive `sigma` switches to Gaussian delta functions with that standard deviation in $\mathrm{THz}$. The result averages over degenerate external modes. Tetrahedron weights can differ within a degenerate internal multiplet, so the implementation averages the corresponding squared vertices over that space too. The default degeneracy tolerance is $10^{-7}\ \mathrm{THz}$.
 
 ## Real part and differences from printed Eq. (5.5)
 
@@ -65,7 +65,7 @@ The loop sums $12\Psi_4(2n+1)/h$ for paired opposite momenta. The positive vacuu
 
 ## Validation and limits
 
-Run `python -m tests.test_self_energy` for the internal checks. Install the `benchmarks` extra to run `python -m benchmarks.check_self_energy`. The original comparison used phono3py 4.15.0, phonopy 4.15.0 and phonors 0.9.1.
+Run `python -m tests.test_self_energy` for the internal checks. phono3py is not a dependency of the package. To repeat the comparison, install it with `python -m pip install --group compare` and run `python -m benchmarks.check_self_energy`. The original comparison used phono3py 4.15.0, phonopy 4.15.0 and phonors 0.9.1.
 
 The comparison independently builds real-space supercell FC2 and FC3 for phono3py from the same Si bond potential. At $0$ and $300\ \mathrm{K}$ on a $5\times5\times5$ mesh, six branches each at $\Gamma$, $(0.2,0,0)$ and $(0.4,0.2,0)$ gave the following maximum absolute differences.
 

@@ -15,7 +15,7 @@ Start from a spring. A small change in length produces a restoring force. For ma
 
 For chapters 0–4 you need derivatives, matrix multiplication, eigenvectors and complex exponentials. Chapter 5 uses the quantum harmonic oscillator. You can work through the force calculations before studying quantization.
 
-The chapters contain twenty-four interactive figures, which work in the built manual. Move the sliders before you read the explanation, and try to predict what will happen.
+The chapters contain twenty-five interactive figures, which work in the built manual. Move the sliders before you read the explanation, and try to predict what will happen.
 
 ![The steps of a calculation](../_static/workflow.svg)
 
@@ -29,8 +29,9 @@ The chapters contain twenty-four interactive figures, which work in the built ma
 | [3. Measurement](3-measurement.md) | How do displaced supercells determine them? |
 | [4. Interpolation and strain](4-interpolation-strain.md) | How do we reach any wavevector, polar crystals and strained cells? |
 | [5. Interactions and transport](5-interactions-transport.md) | How do anharmonic terms give linewidths, shifts and conductivity? |
+| [Linear algebra toolbox](linear-algebra.md) | How does a matrix become block diagonal, and what do the blocks mean? |
 
-**How to read them.** Everyone should start with chapter 0. If you know phonons well, continue with chapter 2. If you only want harmonic phonons, chapters 1 and 3 and the first half of chapter 4 are enough. If you want to read the original literature, continue with the [companion to Fu's paper and thesis](../reading-fu.md).
+**How to read them.** Everyone should start with chapter 0. If matrices in a new basis or least squares are unfamiliar, read the [linear algebra toolbox](linear-algebra.md) before chapter 2. If you know phonons well, continue with chapter 2. If you only want harmonic phonons, chapters 1 and 3 and the first half of chapter 4 are enough. If you want to read the original literature, continue with the [companion to Fu's paper and thesis](../reading-fu.md).
 
 The Python examples of a chapter run in order as printed. Type them in and change the numbers. The test suite executes them and compares the output. Symbols, code names and units are collected in the [glossary](../glossary.md).
 
@@ -41,6 +42,7 @@ The method is that of Fu, Kornbluth, Cheng and Marianetti, [Phys. Rev. B **100**
 
 0-chain
 1-lattice-dynamics
+linear-algebra
 2-symmetry
 3-measurement
 4-interpolation-strain

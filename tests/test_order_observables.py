@@ -10,6 +10,7 @@ from pathlib import Path
 
 import numpy as np
 
+from irrephon.dynamical import eigenvalues_to_thz
 from irrephon.fitting import supercell_crystal, vasp_site_permutation
 from irrephon.order import OrderMesh
 from irrephon.order_design import OrderCell, _fractions, _simple_basis, design_order
@@ -217,7 +218,7 @@ class CostTests(unittest.TestCase):
                 self.assertEqual(cheapest, plan.cost(exponent), f"N={order} PD{derivative} p={exponent}")
 
 
-def write_outputs(root, crystal, shifts, order, derivative, sign=1.0):
+def write_outputs(root, crystal, shifts, order, derivative, sign=1.0, units=""):
     data = json.loads((root / "manifest.json").read_text())
     call = [response(crystal, shifts, order, k) for k in range(3)]
     for rec in data["records"]:
@@ -260,6 +261,8 @@ def write_outputs(root, crystal, shifts, order, derivative, sign=1.0):
             return (f'<structure name="{name}"><crystal><varray name="basis">{rows_of(basis)}</varray></crystal>'
                     f'<varray name="positions">{rows_of(positions)}</varray></structure>')
 
+        if units == "THz^2":
+            rows = rows * eigenvalues_to_thz(np.ones(1))[0] ** 2
         body = "".join("<v>" + " ".join(f"{x:.14f}" for x in row) + "</v>" for row in rows)
         (folder / "vasprun.xml").write_text(
             '<modeling><generator><i name="version" type="string">6.3.2</i></generator>'
@@ -267,7 +270,8 @@ def write_outputs(root, crystal, shifts, order, derivative, sign=1.0):
             + f'<atominfo><array name="atoms"><set>{atoms}</set></array>'
             f'<array name="atomtypes"><set>{types}</set></array></atominfo>'
             + structure("initialpos", host.lattice.T, frac)
-            + f'<calculation><dynmat><varray name="hessian">{body}</varray></dynmat></calculation></modeling>'
+            + f'<calculation><dynmat><varray name="hessian">{body}</varray><i name="unit">{units}</i></dynmat>'
+            + "</calculation></modeling>"
         )
 
 
@@ -295,6 +299,12 @@ class FileTests(unittest.TestCase):
             other = design_order(plan.model, "HS-BID")
             with self.assertRaisesRegex(ValueError, "manifest"):
                 fit_order_manifest(other, root, STEPS)
+
+    def test_hessian_units(self):
+        # VASP 5 writes eV/(Å² amu), VASP 6 writes THz².
+        plan, root = self.prepare(3, 2, units="THz^2")
+        result = fit_order_manifest(plan, root, STEPS, select=False, force_atol=1e-8)
+        np.testing.assert_allclose(result.fit.coefficients, target(plan.model, SHIFTS), atol=2e-3)
 
     def test_bad_files(self):
         plan, root = self.prepare(3, 0)

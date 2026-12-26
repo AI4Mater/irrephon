@@ -89,7 +89,13 @@ python -m pip install -e ".[test]"
 python -m pytest
 ```
 
-`benchmarks/` reproduces published counts and tables, for example `python -m benchmarks.reproduce_prb`. The `check_*` scripts there need phono3py, or spgrep for `check_spgrep`. [`dft/`](dft/README.md) holds VASP inputs, results and analysis scripts.
+The package itself needs only NumPy and spglib. Tests that compare with phonopy or spgrep are skipped if those are missing. To run them and the `check_*` scripts, install the other codes with pip 25.1 or later:
+
+```bash
+python -m pip install --group compare
+```
+
+`benchmarks/` reproduces published counts and tables, for example `python -m benchmarks.reproduce_prb`. [`dft/`](dft/README.md) holds VASP inputs, results and analysis scripts.
 
 ## Building the manual
 

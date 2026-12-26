@@ -579,7 +579,59 @@ const physics = (() => {
     };
   }
 
-  return { phases, star, cells, repeating, strained, heat, LIGHT, HEAVY, K, chain, fold, amplitudes, coupling, decays, size, turn, mul, morseForce, morseStiffness,
+  /* Linear algebra page: a triangle with springs of stiffness 2 between the atoms and `centre`
+     along the lines to the centre. Returns an operation and the springs in one of five bases. */
+  function triangleBlocks(step, operation, centre) {
+    const flat = (pattern) => pattern.flat().map((x) => x / Math.sqrt(3));
+    const mix = (a, u, b, v) => u.map((x, i) => a * x + b * v[i]);
+    const corners = CORNERS.map(ray), phi = Array.from({ length: 6 }, () => new Array(6).fill(0));
+    const spring = (stiffness, stretch) =>
+      stretch.forEach((x, i) => stretch.forEach((y, j) => { phi[i][j] += stiffness * x * y; }));
+    [[0, 1], [1, 2], [0, 2]].forEach(([i, j]) => {
+      const stretch = new Array(6).fill(0);
+      [0, 1].forEach((k) => {
+        const along = (corners[j][k] - corners[i][k]) / Math.sqrt(3);
+        stretch[2 * j + k] = along;
+        stretch[2 * i + k] = -along;
+      });
+      spring(2, stretch);
+    });
+    corners.forEach(([x, y], i) => {
+      const stretch = new Array(6).fill(0);
+      stretch[2 * i] = x;
+      stretch[2 * i + 1] = y;
+      spring(centre, stretch);
+    });
+    const unit = (i) => Array.from({ length: 6 }, (_, j) => (i === j ? 1 : 0));
+    // Column j of the operation is the image of a unit displacement.
+    const gamma = matT([0, 1, 2, 3, 4, 5].map((j) => {
+      const e = unit(j);
+      return operate(operation, [[e[0], e[1]], [e[2], e[3]], [e[4], e[5]]]).flat();
+    }));
+    const [breathing, rotation, vx, vy, sx, sy] = ["breathing", "rotation", "partner 1", "partner 2", "shift x", "shift y"]
+      .map((name) => flat(PATTERNS[name]));
+    let patterns;
+    if (step === 1) patterns = [0, 1, 2, 3, 4, 5].map(unit);
+    else if (step === 2) {
+      const [c, s] = ray(35), pair = (u, v, angle) => {
+        const [a, b] = ray(angle);
+        return [mix(a, u, b, v), mix(-b, u, a, v)];
+      };
+      patterns = [breathing, rotation, ...pair(mix(c, sx, s, vx), mix(c, sy, s, vy), 20),
+        ...pair(mix(c, vx, -s, sx), mix(c, vy, -s, sy), 65)];
+    } else if (step === 3) patterns = [breathing, rotation, sx, sy, vx, vy];
+    else if (step === 4) patterns = [breathing, rotation, sx, vx, sy, vy];
+    else {
+      const about = (u, v) => u.reduce((sum, x, i) => sum + x * phi[i].reduce((t, y, j) => t + y * v[j], 0), 0);
+      const angle = 0.5 * Math.atan2(2 * about(sx, vx), about(sx, sx) - about(vx, vx));
+      const [a, b] = [Math.cos(angle), Math.sin(angle)];
+      patterns = [breathing, rotation, mix(-b, sx, a, vx), mix(a, sx, b, vx), mix(-b, sy, a, vy), mix(a, sy, b, vy)];
+    }
+    const basis = matT(patterns), turnInto = (m) => matMul(patterns, matMul(m, basis));
+    return { gamma: turnInto(gamma), phi: turnInto(phi) };
+  }
+
+  return { triangleBlocks, phases, star, cells, repeating, strained, heat, LIGHT, HEAVY, K, chain, fold, amplitudes, coupling, decays, size, turn, mul, morseForce, morseStiffness,
     stiffness, longitudinal, CORNERS, PATTERNS, ray, matrix, act, operate, expand,
     schur, nonsymmorphic, glided, hierarchy, wignerseitz, relaxation, selfenergy, lbte,
     P4MM_POS, P4MM_OPS, P4MM_IRREPS, projectP4mm, crossing,
@@ -1435,6 +1487,53 @@ if (typeof document !== "undefined") (() => {
   };
 
   // Chapter 2: Schur's lemma block-diagonalization on rocksalt
+  // Linear algebra page: one matrix in five bases
+
+  labs.blocks = (root) => {
+    const lab = new Lab(root, "Block-diagonalize a triangle", [720, 366]);
+    const operations = { "turn 120°": { turn: 120 }, "mirror 1": { mirror: 90 }, "mirror 2": { mirror: 210 } };
+    const steps = ["1. atoms", "2. split", "3. aligned", "4. sorted", "5. solved"];
+    lab.choice("step", "basis", steps, steps[0]);
+    lab.choice("operation", "operation", Object.keys(operations), "mirror 2");
+    lab.slider("centre", "springs towards the centre", [0, 4, 0.1], 1, (v) => fixed(v, 1));
+    const g = lab.layer(), size = 46;
+    const ones = [[0, 1], [1, 1]], pairs = [...ones, [2, 2], [4, 2]], four = [...ones, [2, 4]];
+    const all = [0, 1, 2, 3, 4, 5].map((i) => [i, 1]);
+    const frames = { gamma: [[], pairs, pairs, four, four], phi: [[], four, four, pairs, all] };
+    const paint = (x0, table, limit, outline) => {
+      table.forEach((row, i) => row.forEach((value, j) => {
+        const t = Math.min(1, Math.abs(value) / limit), tone = value > 0 ? [37, 125, 224] : [244, 114, 48];
+        const fill = Math.abs(value) < 5e-3 ? "#f7f9fb" : `rgb(${tone.map((c) => Math.round(255 - (0.15 + 0.85 * t) * (255 - c))).join(",")})`;
+        draw(g, "rect", { x: x0 + j * size, y: 50 + i * size, width: size, height: size, fill, stroke: "#e4e9ef" });
+        if (Math.abs(value) >= 5e-3) label(g, x0 + (j + 0.5) * size, 54 + (i + 0.5) * size, fixed(value, 2),
+          { "text-anchor": "middle", "font-size": 12, fill: t > 0.6 ? "white" : INK });
+      }));
+      outline.forEach(([start, length]) => draw(g, "rect", { x: x0 + start * size + 1, y: 50 + start * size + 1,
+        width: length * size - 2, height: length * size - 2, fill: "none", stroke: INK, "stroke-width": 2.2, rx: 3 }));
+    };
+    const sentences = [
+      "Every pattern moves one atom along \\(x\\) or \\(y\\). The operation exchanges atoms and the springs couple nearly everything.",
+      "Every operation now has blocks \\(1,1,2,2\\). The springs no longer couple different types. The two \\(E\\) pairs still use different axes.",
+      "Both \\(E\\) pairs use the same axes, so their blocks in \\(\\Gamma\\) are equal. Each \\(2\\times2\\) piece of \\(\\Phi\\) is a number times the unit matrix.",
+      "Only the order has changed: shift and vibration along \\(x\\), then along \\(y\\). The springs form two equal \\(2\\times2\\) blocks.",
+      "The \\(2\\times2\\) problem is solved. Each value of the \\(E\\) type occurs twice. This last step depends on the springs, the earlier ones do not.",
+    ];
+    lab.update = () => {
+      clear(g);
+      lab.clearTags();
+      const k = steps.indexOf(lab.values.step);
+      const { gamma, phi } = P.triangleBlocks(k + 1, operations[lab.values.operation], lab.values.centre);
+      lab.tag(40, 26, "operation \\(U^T\\Gamma U\\)", "left bold");
+      lab.tag(404, 26, "springs \\(U^T\\Phi U\\)", "left bold");
+      paint(40, gamma, 1, frames.gamma[k]);
+      paint(404, phi, 8, frames.phi[k]);
+      label(g, 40, 350, "Blue: positive, orange: negative. Frames mark the blocks.", { fill: GREY, "font-size": 12 });
+      lab.renderTags();
+      lab.say(sentences[k]);
+    };
+    lab.update();
+  };
+
   labs.schur = (root) => {
     const lab = new Lab(root, "Schur's lemma: block-diagonalizing \\(\\Phi(q)\\) in rocksalt", [720, 355]);
     lab.choice("point", "Wavevector", ["Gamma", "L", "X"], "X", ["\\(\\Gamma\\)", "\\(L\\)", "\\(X\\)"]);

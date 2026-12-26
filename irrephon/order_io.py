@@ -11,6 +11,7 @@ import numpy as np
 
 from .cubic_io import read_geometry
 from .differences import TailFit, _Geometries, _real
+from .dynamical import _EV_OVER_AMU_TO_THZ2
 from .fitting import _OUTCAR_TOLERANCE, _cartesian_mismatch, supercell_crystal, vasp_site_permutation
 from .order_design import Measurement, OrderCell, OrderFit, _repeat, _sample
 from .realspace import check_response_loops
@@ -219,30 +220,36 @@ def _energy(text, name):
     return np.array(float(values[-1]))
 
 
-def _check_structure(path, host, permutation, shift):
-    """Every structure in vasprun.xml must be the displaced cell of this record.
+def _read_hessian(path, host, permutation, shift):
+    """Mass-weighted Hessian of vasprun.xml, after comparing its structures with this record.
+
+    Every structure must be the displaced cell. The mass weights are removed.
 
     The Hessian belongs to the structure of its own calculation, which a run
     that moves atoms does not share with the input structure.
     """
-    species, types, structures, hessians = None, None, {}, 0
+    species, types, structures, hessians, units = None, None, {}, [], ""
     for _, node in ElementTree.iterparse(path):
         if node.tag == "atominfo":
             species = [(row.findtext("c") or "").strip() for row in node.findall("array[@name='atoms']/set/rc")]
-            # phonopy removes the mass weights of the Hessian with these counts.
+            # Columns: number of atoms, element, mass, valence, potential.
             rows = [[c.text or "" for c in row] for row in node.findall("array[@name='atomtypes']/set/rc")]
             types = [row[1].strip() for row in rows for _ in range(int(row[0]))]
+            masses = np.array([float(row[2]) for row in rows for _ in range(int(row[0]))])
         elif node.tag == "structure" and node.get("name") != "primitive_cell":
             # The file can start with a reduced primitive cell, which is not computed.
             structures[node.get("name") or f"calculation {len(structures)}"] = node
         elif node.tag == "dynmat":
-            hessians += len(node.findall("varray[@name='hessian']"))
+            hessians += [
+                [(v.text or "").split() for v in table.findall("v")] for table in node.findall("varray[@name='hessian']")
+            ]
+            units = (node.findtext("i[@name='unit']") or "").strip()
         elif node.tag in ("scstep", "eigenvalues", "projected", "dos"):
             node.clear()
     if "initialpos" not in structures or not species:
         raise ValueError(f"{path}: no input structure")
-    if hessians != 1:
-        raise ValueError(f"{path}: expected one Hessian, found {hessians}")
+    if len(hessians) != 1:
+        raise ValueError(f"{path}: expected one Hessian, found {len(hessians)}")
     if not species == types == [host.species[i] for i in permutation]:
         raise ValueError(f"{path}: site order or atom counts differ from the design")
     expected = (host.cartesian + shift.reshape(-1, 3))[permutation]
@@ -257,19 +264,25 @@ def _check_structure(path, host, permutation, shift):
             _cartesian_mismatch(frac @ host.lattice.T, expected, host.lattice) <= _OUTCAR_TOLERANCE
         ):
             raise ValueError(f"{path}: {name} positions inconsistent with the displacement")
+    size = 3 * len(masses)
+    if len(hessians[0]) != size or any(len(row) != size for row in hessians[0]):
+        raise ValueError(f"{path}: incomplete force constants")
+    # VASP stores -Φ / sqrt(m m'), since version 6 divided by (2π)² and in THz².
+    root = np.sqrt(np.repeat(masses, 3))
+    result = -np.array(hessians[0], float) * np.outer(root, root)
+    if units == "THz^2":
+        result /= _EV_OVER_AMU_TO_THZ2
+    return result
 
 
 def _force_constants(path, host, permutation, shift):
     """Second energy derivatives in eV/Å², cell-major, from a VASP linear-response run."""
-    from phonopy.interface.vasp import parse_force_constants
-
-    _check_structure(path, host, permutation, shift)
-    shape = shift.shape
-    table, _ = parse_force_constants(path)
-    if table.shape != (host.n_atoms, host.n_atoms, 3, 3) or not np.isfinite(table).all():
+    table = _read_hessian(path, host, permutation, shift)
+    if not np.isfinite(table).all():
         raise ValueError(f"{path}: incomplete force constants")
     inverse = np.argsort(permutation)
-    return table[np.ix_(inverse, inverse)].transpose(0, 2, 1, 3).reshape(shape + shape)
+    table = table.reshape(host.n_atoms, 3, host.n_atoms, 3)[inverse][:, :, inverse]
+    return table.reshape(shift.shape + shift.shape)
 
 
 def _reader(root, records, hosts, force_atol, warn, fail, derivative=1):

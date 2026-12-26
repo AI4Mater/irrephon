@@ -8,7 +8,8 @@ import numpy as np
 from .dynamical import eigenvalues_to_thz
 from .harmonic import as_harmonic
 from .mechanical import atom_map
-from .self_energy import _average, integration_grid, tetrahedron_weights
+from .self_energy import _average
+from .tetrahedron import tetrahedra, tetrahedron_weights
 from .symmetry import grid_symmetry
 
 _FLAT = 1e-6  # THz, a tetrahedron this narrow is a delta peak
@@ -118,16 +119,16 @@ def density_of_states(
     if sigma is None:
         full = f[star]
         table = np.take_along_axis(weight[star], source[:, None, :], axis=2)
-        cells = integration_grid(mesh, crystal)
+        corners = tetrahedra(mesh, crystal.lattice)
         if edges is None:
-            _warn_unresolved(full, samples, cells, mesh)
+            _warn_unresolved(full, samples, corners)
         for start in range(0, len(samples), _CHUNK):
             part = slice(start, start + _CHUNK)
             if edges is None:
-                delta = tetrahedron_weights(cells, mesh, samples[part], full)
+                delta = tetrahedron_weights(corners, samples[part], full)
             else:
                 border = edges[start : start + _CHUNK + 1]
-                step = tetrahedron_weights(cells, mesh, border, full, function="J")
+                step = tetrahedron_weights(corners, border, full, step=True)
                 delta = np.diff(step, axis=1) / np.diff(border)[:, None]
             projected[:, part] = np.einsum("qsj,qja->as", delta, table, optimize=True)
         projected /= len(full)
@@ -142,28 +143,21 @@ def density_of_states(
     return DensityOfStates(samples, projected.sum(axis=0), projected, f, np.bincount(star))
 
 
-def _warn_unresolved(f, samples, cells, mesh):
+def _warn_unresolved(f, samples, corners):
     """Point sampling misses a band between two samples, and any delta peak.
 
     Bands are sorted by frequency at each point, so a flat branch that crosses
     others is flat only within single tetrahedra. Test those.
     """
-    from phonopy.phonon.tetrahedron_method import get_tetrahedra_relative_gr_grid_address
-
     grid = np.sort(samples)
     low, high = f.min(axis=0), f.max(axis=0)
     left, right = np.searchsorted(grid, low), np.searchsorted(grid, high, side="right")
     between = (left == right) & (left > 0) & (left < len(grid))
-    points = np.indices(tuple(mesh)).reshape(3, -1).T
-    flat = np.zeros(f.shape[1])
-    # The same 24 tetrahedra around each point as in the integration weights.
-    tetrahedra = get_tetrahedra_relative_gr_grid_address(cells)
-    for corners in tetrahedra:
-        values = [f[np.ravel_multi_index(((points + c) % mesh).T, tuple(mesh))] for c in corners]
-        low, high = np.min(values, axis=0), np.max(values, axis=0)
-        flat += np.mean((high - low < _FLAT) & (low >= grid[0]) & (high <= grid[-1]), axis=0)
+    values = f[corners]
+    low, high = values.min(axis=0), values.max(axis=0)
+    flat = np.mean((high - low < _FLAT) & (low >= grid[0]) & (high <= grid[-1]), axis=0)
     # A band between samples loses everything, flat parts included.
-    missed = np.where(between, 1, flat / len(tetrahedra)).sum()
+    missed = np.where(between, 1, flat).sum()
     if missed > 1e-3:
         warnings.warn(
             f"{missed:.3g} states per cell are flat or lie between frequency samples and are not resolved, "

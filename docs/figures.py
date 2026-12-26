@@ -316,6 +316,152 @@ def workflow_figure():
     save(figure, "workflow")
 
 
+def triangle_bases():
+    """Springs and one mirror of the triangle, and the bases of the linear algebra page."""
+    angles = np.radians([90, 210, 330])
+
+    def pattern(directions):
+        return np.stack([np.cos(directions), np.sin(directions)], axis=1).ravel() / np.sqrt(3)
+
+    corners = np.stack([np.cos(angles), np.sin(angles)], axis=1)
+    phi = np.zeros((6, 6))
+    for i, j in ((0, 1), (1, 2), (0, 2)):
+        bond = (corners[j] - corners[i]) / np.sqrt(3)
+        stretch = np.zeros(6)
+        stretch[2 * j:2 * j + 2], stretch[2 * i:2 * i + 2] = bond, -bond
+        phi += 2 * np.outer(stretch, stretch)
+        # The spring towards the centre of atom i or j, each atom once
+        k = 3 - i - j
+        stretch = np.zeros(6)
+        stretch[2 * k:2 * k + 2] = corners[k]
+        phi += np.outer(stretch, stretch)
+    line = angles[1]
+    mirror = np.array([[np.cos(2 * line), np.sin(2 * line)], [np.sin(2 * line), -np.cos(2 * line)]])
+    gamma = np.zeros((6, 6))
+    for atom, image in enumerate((2, 1, 0)):
+        gamma[2 * image:2 * image + 2, 2 * atom:2 * atom + 2] = mirror
+    half = np.pi / 2
+    singles = [pattern(angles), pattern(angles + half)]
+    shift = np.array([pattern(0 * angles), pattern(0 * angles + half)]).T
+    vibration = np.array([pattern(3 * half - angles), pattern(2 * half - angles)]).T
+
+    def turned(degrees):
+        c, s = np.cos(np.radians(degrees)), np.sin(np.radians(degrees))
+        return np.array([[c, -s], [s, c]])
+
+    c, s = np.cos(np.radians(35)), np.sin(np.radians(35))
+    split = np.column_stack([*singles, (c * shift + s * vibration) @ turned(20), (c * vibration - s * shift) @ turned(65)])
+    aligned = np.column_stack([*singles, shift, vibration])
+    return phi, gamma, [np.eye(6), split, aligned, aligned[:, [0, 1, 2, 4, 3, 5]]]
+
+
+def blocks_figure():
+    phi, gamma, bases = triangle_bases()
+    titles = ["1. atoms", "2. split", "3. aligned", "4. sorted"]
+    outlines = {
+        (0, 1): [(0, 1), (1, 1), (2, 2), (4, 2)], (0, 2): [(0, 1), (1, 1), (2, 2), (4, 2)], (0, 3): [(0, 1), (1, 1), (2, 4)],
+        (1, 1): [(0, 1), (1, 1), (2, 4)], (1, 2): [(0, 1), (1, 1), (2, 4)], (1, 3): [(0, 1), (1, 1), (2, 2), (4, 2)],
+    }
+    figure, axes = plt.subplots(2, 4, figsize=(11.4, 6.1))
+    for row, (matrix, limit, name) in enumerate(((gamma, 1.0, r"mirror $U^T\Gamma U$"), (phi, 5.0, r"springs $U^T\Phi U$"))):
+        for column, basis in enumerate(bases):
+            axis = axes[row, column]
+            table = basis.T @ matrix @ basis
+            axis.imshow(table, cmap="RdBu", vmin=-limit, vmax=limit)
+            for i in range(6):
+                for j in range(6):
+                    if abs(table[i, j]) > 5e-3:
+                        axis.text(j, i, f"{table[i, j]:.2f}".replace("-", "\u2212"), ha="center", va="center", fontsize=8,
+                                  color="white" if abs(table[i, j]) > 0.62 * limit else INK)
+            for start, size in outlines.get((row, column), []):
+                axis.add_patch(Rectangle((start - 0.47, start - 0.47), size - 0.06, size - 0.06, fill=False, ec=ORANGE, lw=2))
+            axis.set_xticks([])
+            axis.set_yticks([])
+            for side in axis.spines.values():
+                side.set_color(PALE)
+            if row == 0:
+                axis.set_title(titles[column], fontsize=12, pad=8)
+            if column == 0:
+                axis.set_ylabel(name, fontsize=11.5)
+    figure.tight_layout(h_pad=1.2, w_pad=1.2)
+    save(figure, "blocks")
+
+
+def two_steps_figure():
+    """Force constants of a rocksalt supercell in atoms, waves and irreps."""
+    from irrephon import Crystal
+    from irrephon.dynamical import central_force_model, symmetry_adapted_basis
+
+    d = 2.82
+    crystal = Crystal(d * np.array([[0, 1, 1], [1, 0, 1], [1, 1, 0]]), ["Na", "Cl"], [[0, 0, 0], [0.5] * 3], [22.99, 35.45])
+    pairs = central_force_model(crystal, bond=d, stiffness=2.0) + central_force_model(crystal, bond=d * np.sqrt(2), stiffness=0.5)
+    cells = np.array(np.meshgrid([0, 1], [0, 1], [0, 1], indexing="ij")).reshape(3, -1).T
+    large = np.zeros((48, 48))
+    for a, cell in enumerate(cells):
+        for pair in pairs:
+            b = int(np.ravel_multi_index((cell + pair.cell) % 2, (2, 2, 2)))
+            i, j = 6 * a + 3 * pair.kappa, 6 * b + 3 * pair.kappa_prime
+            large[i:i + 3, j:j + 3] += pair.phi
+    bloch = np.kron(np.exp(1j * np.pi * cells @ cells.T) / np.sqrt(8), np.eye(6))
+    local, sizes = np.zeros((48, 48), dtype=complex), []
+    for n, cell in enumerate(cells):
+        columns = []
+        for irrep in symmetry_adapted_basis(crystal, cell / 2):
+            for partner in range(irrep.dimension):
+                columns.append(irrep.basis[:, partner::irrep.dimension])
+                sizes.append(irrep.multiplicity)
+        local[6 * n:6 * n + 6, 6 * n:6 * n + 6] = np.column_stack(columns)
+    names = [r"$\Gamma$" if not c.any() else "$X$" if c.sum() == 2 else "$L$" for c in cells]
+    figure, axes = plt.subplots(1, 3, figsize=(11.4, 4.2))
+    titles = ("atoms", "waves", "waves and irreps")
+    for axis, basis, title, outline in zip(axes, (np.eye(48), bloch, bloch @ local), titles, ([], [6] * 8, sizes), strict=True):
+        table = abs(basis.conj().T @ large @ basis)
+        axis.imshow(np.where(table > 1e-9, 0.18 + 0.82 * np.sqrt(table / table.max()), 0), cmap="Blues", vmin=0, vmax=1.15)
+        start = 0
+        for size in outline:
+            axis.add_patch(Rectangle((start - 0.5, start - 0.5), size, size, fill=False, ec=ORANGE, lw=1.1))
+            start += size
+        axis.set_title(title, fontsize=12, pad=8)
+        axis.set_yticks([])
+        axis.set_xticks([] if not outline else 6 * np.arange(8) + 2.5)
+        if outline:
+            axis.set_xticklabels(names, fontsize=11)
+        axis.tick_params(length=0)
+        for side in axis.spines.values():
+            side.set_color(GREY)
+    figure.tight_layout(w_pad=2)
+    save(figure, "two_steps")
+
+
+def ellipse_figure():
+    figure, axes = plt.subplots(1, 2, figsize=(9.2, 4.0))
+    angle = np.linspace(0, 2 * np.pi, 300)
+    circle = np.array([np.cos(angle), np.sin(angle)])
+    for axis, design, title in zip(axes, ([[1, 1], [1, -1]], [[1, 1], [1, 0.9]]), ("good design", "poor design"), strict=True):
+        u, s, vt = np.linalg.svd(np.array(design))
+        axis.plot([-2.1, 2.1], [0, 0], color=PALE, lw=1, zorder=0)
+        axis.plot([0, 0], [-1.7, 1.7], color=PALE, lw=1, zorder=0)
+        axis.plot(*circle, color=ORANGE, lw=2)
+        axis.plot(*(np.array(design) @ circle), color=BLUE, lw=2)
+        for k in range(2):
+            tip = s[k] * u[:, k] * (1 if u[0, k] >= 0 else -1)
+            if s[k] > 0.2:
+                arrow(axis, (0, 0), tip, BLUE)
+        first = s[0] * u[:, 0] * (1 if u[0, 0] >= 0 else -1)
+        axis.text(first[0] + 0.08, first[1] + 0.1, f"$s_1={s[0]:.2f}$", color=INK, fontsize=11)
+        if s[1] > 0.2:
+            second = s[1] * u[:, 1] * (1 if u[0, 1] >= 0 else -1)
+            axis.text(second[0] + 0.1, second[1] - 0.12, f"$s_2={s[1]:.2f}$", color=INK, fontsize=11, va="top")
+        else:
+            axis.annotate(f"$s_2={s[1]:.2f}$", xy=(0.3, 0.24), xytext=(1.0, -0.9), color=INK, fontsize=11,
+                          arrowprops={"arrowstyle": "-", "color": GREY})
+        axis.set_title(title, fontsize=12)
+        axis.set(xlim=(-2.2, 2.5), ylim=(-1.75, 1.85))
+        bare(axis)
+    figure.tight_layout()
+    save(figure, "ellipse")
+
+
 def schur_figure():
     """Rocksalt X force-constant matrix in Cartesian vs symmetry-adapted irrep basis."""
     U_X = np.zeros((6, 6))
@@ -1237,7 +1383,7 @@ def compatibility_figure():
 
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
-    for draw in (tilt_figure, rutile_orders_figure, position_vectors_figure, bond_symmetry_figure, projection_figure, compatibility_figure,
+    for draw in (blocks_figure, two_steps_figure, ellipse_figure, tilt_figure, rutile_orders_figure, position_vectors_figure, bond_symmetry_figure, projection_figure, compatibility_figure,
                  spring_block_figure, dispersion_figure, ladder_figure, cell_phase_figure, surface_figure, by_hand_figure,
                  screw_figure, light_figure, neutron_figure, crossing_figure, thermal_figure, chain_figure, waves_figure, triangle_figure, star_figure, error_figure, tail_figure,
                  folding_figure, loto_figure, scattering_figure, workflow_figure,

@@ -40,6 +40,7 @@ Use this index to look up a function by its source module. If you know the calcu
    irrephon.structure
    irrephon.supercell
    irrephon.symmetry
+   irrephon.tetrahedron
    irrephon.thermal
    irrephon.transport
 ```

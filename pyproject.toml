@@ -10,12 +10,16 @@ license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"
 dynamic = ["version"]
-dependencies = ["numpy>=2.4", "phonopy>=4.15.1", "spglib>=2.7"]
+dependencies = ["numpy>=2.4", "spglib>=2.7"]
 
 [project.optional-dependencies]
 test = ["pytest", "scipy"]
-benchmarks = ["matplotlib", "phono3py", "spgrep"]
 docs = ["sphinx>=8", "myst-parser>=4", "sphinx-rtd-theme>=3"]
+
+# Other codes that the tests and benchmarks compare with. The package never
+# imports them, and groups are not part of its published metadata.
+[dependency-groups]
+compare = ["matplotlib", "phonopy>=4.16", "phono3py", "spgrep"]
 
 [tool.setuptools]
 packages = ["irrephon"]

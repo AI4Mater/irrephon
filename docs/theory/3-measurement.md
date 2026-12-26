@@ -197,7 +197,7 @@ If the values of a real calculation follow a straight line against $h^2$, the am
 
 ## Fitting and its quality
 
-There are usually more equations than unknowns. The coefficients solve the least-squares problem $\min_d\|Cd-y\|$. How far can the result be trusted? Three diagnostics matter, and none replaces the others.
+There are usually more equations than unknowns. The coefficients solve the [least-squares problem](linear-algebra.md#more-equations-than-unknowns) $\min_d\|Cd-y\|$. How far can the result be trusted? Three diagnostics matter, and none replaces the others.
 
 * **Residual.** $\|Cd-y\|/\|y\|$ measures how well symmetry-allowed derivatives of order $N$ describe the data. A large value points to wrong forces, too few steps or a wrong crystal.
 * **Condition number.** The ratio $c=s_{\max}/s_{\min}$ of the singular values of $C$ bounds the amplification of relative errors, $\|\delta d\|/\|d\|\lesssim c\,\|\delta y\|/\|y\|$. In the picture of the coins, it is large if two weighings are nearly the same combination. A small residual does not exclude a poorly determined coefficient.

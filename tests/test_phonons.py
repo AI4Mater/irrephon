@@ -8,6 +8,9 @@ the dynamical matrix invariant. Cubic perovskite (Pm-3m) is symmorphic: at
 
 from __future__ import annotations
 
+import importlib.util
+import unittest
+
 import numpy as np
 
 from irrephon.dynamical import central_force_model, dynamical_matrix, eigenvalues_to_thz, force_constant_matrix, little_group_matrices
@@ -17,6 +20,9 @@ from irrephon.spectra import phonon_spectrum, symmetry_report
 from irrephon.structure import Crystal, diamond, perovskite
 from irrephon.supercell import minimum_supercell
 from irrephon.symmetry import factor_system, little_group, space_group_operations
+
+
+needs_phonopy = unittest.skipUnless(importlib.util.find_spec("phonopy"), "needs phonopy")
 
 
 def _diamond_bond() -> float:
@@ -1954,6 +1960,7 @@ def derivative_basis_of(crystal, q):
     return derivative_basis(crystal, q)
 
 
+@needs_phonopy
 def test_stored_graphene_forces_superpose_onto_the_joint_pattern():
     import json
     from pathlib import Path
@@ -2006,6 +2013,7 @@ def test_stored_graphene_forces_superpose_onto_the_joint_pattern():
             assert name == other
             assert abs(value - reference) < 1e-4
 
+@needs_phonopy
 def test_lo_to_matches_phonopy_gonze():
     from phonopy import Phonopy
     from phonopy.harmonic.dynamical_matrix import DynamicalMatrixGL
@@ -2097,6 +2105,7 @@ def test_lo_to_matches_phonopy_gonze():
         raise AssertionError("a dielectric without Born charges was accepted")
 
 
+@needs_phonopy
 def test_lo_to_on_a_low_symmetry_cell():
     from phonopy import Phonopy
     from phonopy.harmonic.dynamical_matrix import DynamicalMatrixGL
@@ -2369,6 +2378,7 @@ def test_default_dipole_sum_is_converged_on_a_4x4x4_supercell():
     assert error[4] < 1e-8 < 1e-6 < error[2], error
 
 
+@needs_phonopy
 def test_gamma_nac_matrix_matches_phonopy_after_the_cell_phase():
     from phonopy import Phonopy
     from phonopy.harmonic.dynamical_matrix import DynamicalMatrixGL
@@ -2902,6 +2912,10 @@ if __name__ == "__main__":
     import inspect
 
     tests = [value for name, value in sorted(globals().items()) if name.startswith("test_") and inspect.isfunction(value)]
+    skipped = 0
     for test in tests:
-        test()
-    print(f"ok {len(tests)}")
+        try:
+            test()
+        except unittest.SkipTest:
+            skipped += 1
+    print(f"ok {len(tests) - skipped}, skipped {skipped}")

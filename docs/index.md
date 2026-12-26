@@ -13,6 +13,7 @@ For a first calculation, you need Python and NumPy for the [chain](theory/0-chai
 | are new to phonons or to this method | [Warm-up: the method on a chain](theory/0-chain.md), then the [theory chapters](theory/index.md) in order |
 | know phonons and want to see the package at work | the [tutorial](tutorial.md), from forces to thermal conductivity in a few seconds, without an electronic-structure code |
 | are trying to read Fu's paper or thesis | the [reading companion](reading-fu.md) |
+| want to see how symmetry makes a matrix block diagonal | the [linear algebra toolbox](theory/linear-algebra.md) |
 | have a phonopy calculation or an unstable branch | the [recipes](recipes.md) |
 | get other numbers than another program | the [conventions](conventions.md) |
 | have a task and need the right function | the [task table](api.md#which-function-do-i-need) |

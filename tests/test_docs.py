@@ -2,7 +2,7 @@
 
 import contextlib
 import doctest
-import importlib
+import importlib.util
 import io
 import json
 import re
@@ -53,6 +53,8 @@ def run(path):
 class ManualTests(unittest.TestCase):
     def check(self, name):
         text = (DOCS / name).read_text()
+        if "from phonopy" in text and not importlib.util.find_spec("phonopy"):
+            self.skipTest("needs phonopy")
         fences = re.findall(r"^```(.*)$", text, re.MULTILINE)
         self.assertEqual(set(fences[1::2]), {""})
         self.assertLessEqual(set(fences[::2]), {"python", "text", "bash"})
@@ -323,6 +325,38 @@ class ManualTests(unittest.TestCase):
         self.assertGreater(data["anti_hi"]["hiLongShare"], 0.8)
 
     @unittest.skipUnless(shutil.which("node"), "needs Node.js")
+    def test_block_figure_matches_the_linear_algebra_page(self):
+        code = """
+            const p = require(process.argv[1]);
+            const all = [1, 2, 3, 4, 5].map((s) => [{ mirror: 210 }, { turn: 120 }].map((g) => p.triangleBlocks(s, g, 1)));
+            console.log(JSON.stringify({ all, free: p.triangleBlocks(4, { turn: 120 }, 0).phi }));"""
+        path = str(DOCS / "_static/labs.js")
+        data = json.loads(subprocess.check_output(["node", "-e", code, path], text=True, timeout=30))
+        with contextlib.redirect_stdout(io.StringIO()):
+            space = {}
+            for source, _ in blocks((DOCS / "theory/linear-algebra.md").read_text())[:3]:
+                exec(source, space)  # noqa: S102 - the example of the page
+        for table, expected in ((data["all"][0][0]["phi"], space["phi"]), (data["all"][3][0]["phi"], space["blocks"])):
+            np.testing.assert_allclose(table, expected, atol=1e-12)
+        values = np.linalg.eigvalsh(space["phi"])
+        inside = np.zeros((6, 6), dtype=bool)
+        for start, stop in ((0, 1), (1, 2), (2, 4), (4, 6)):
+            inside[start:stop, start:stop] = True
+        for step, results in enumerate(data["all"], start=1):
+            for result in results:
+                gamma, phi = np.array(result["gamma"]), np.array(result["phi"])
+                np.testing.assert_allclose(gamma @ gamma.T, np.eye(6), atol=1e-12)
+                np.testing.assert_allclose(gamma @ phi, phi @ gamma, atol=1e-12)
+                np.testing.assert_allclose(np.linalg.eigvalsh(phi), values, atol=1e-12)
+                if step in (2, 3):
+                    np.testing.assert_allclose(gamma[~inside], 0, atol=1e-12)
+                if step == 3:
+                    np.testing.assert_allclose(gamma[2:4, 2:4], gamma[4:, 4:], atol=1e-12)
+                if step == 5:
+                    np.testing.assert_allclose(phi, np.diag(np.diag(phi)), atol=1e-12)
+        np.testing.assert_allclose(data["free"][2][3], 0, atol=1e-12)
+
+    @unittest.skipUnless(shutil.which("node"), "needs Node.js")
     def test_figures_agree_with_the_package(self):
         script = """
             const p = require(process.argv[1]), h = p.hierarchy("nacl", 2.5, false).data;
@@ -356,7 +390,7 @@ class ManualTests(unittest.TestCase):
         self.assertEqual(count(design_order(cubic, "LID")), data["lone"])
 
 
-for page in ["../README.md", "tutorial.md", "recipes.md", "conventions.md", "reading-fu.md", *sorted(f"theory/{p.name}" for p in (DOCS / "theory").glob("[0-9]*.md"))]:
+for page in ["../README.md", "tutorial.md", "recipes.md", "conventions.md", "reading-fu.md", "theory/linear-algebra.md", *sorted(f"theory/{p.name}" for p in (DOCS / "theory").glob("[0-9]*.md"))]:
     name = re.sub(r"\W+", "_", page.removesuffix(".md")).strip("_")
     setattr(ManualTests, f"test_{name}", lambda self, page=page: self.check(page))
 

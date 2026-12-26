@@ -9,6 +9,7 @@ from .dynamical import _EV_OVER_AMU_TO_THZ2, eigenvalues_to_thz
 from .harmonic import as_harmonic, same_crystal
 from .order_interpolate import OrderInterpolator
 from .symmetry import is_gamma, unit_direction
+from .tetrahedron import tetrahedra, tetrahedron_weights
 
 H = 4.135667696e-3  # Planck constant in eV/THz
 KB = 8.617333262e-5  # eV/K
@@ -121,29 +122,6 @@ class Shifts:
         return self.bubble + self.tadpole + self.loop
 
 
-def integration_grid(mesh, crystal):
-    """Phonopy Brillouin-zone grid for the tetrahedron method."""
-    from phonopy.phonon.grid import BZGrid
-
-    return BZGrid(mesh, lattice=crystal.lattice.T)
-
-
-def tetrahedron_weights(grid, mesh, samples, energies, *, function="I"):
-    """Linear weights, shape (points, samples, bands), in NumPy grid order.
-
-    "I" gives delta functions and "J" their integral, the step function.
-    """
-    from phonopy.phonon.tetrahedron_method import get_integration_weights
-
-    # Grid values are stored in NumPy index order, including the
-    # mapping for every reciprocal copy on the BZ boundary.
-    index = np.ravel_multi_index((grid.addresses % mesh).T, mesh)
-    weights = get_integration_weights(samples, energies, grid, bzgp2irgp_map=index, function=function)
-    result = np.empty_like(weights)
-    result[index[grid.grg2bzg]] = weights
-    return result
-
-
 def bubble_kernel(w, a, b, na, nb, epsilon):
     """Real part of the retarded four-pole bubble, in inverse THz."""
     if not np.isfinite(epsilon) or epsilon <= 0:
@@ -254,7 +232,7 @@ class SelfEnergy:
         self.mesh = mesh.copy()
         self.points = np.indices(tuple(mesh)).reshape(3, -1).T / mesh
         self.nq = len(self.points)
-        self._grid = None
+        self._corners = None
         self._cache = {}
 
     def _modes(self, q, q_direction=None):
@@ -313,9 +291,9 @@ class SelfEnergy:
             yield a, b, abs(vertex(tensor, [u.conj(), v, w], self.nq)) ** 2
 
     def _tetra(self, f, energies):
-        if self._grid is None:
-            self._grid = integration_grid(self.mesh, self.crystal)
-        weights = tetrahedron_weights(self._grid, self.mesh, f, energies.reshape(self.nq, -1))
+        if self._corners is None:
+            self._corners = tetrahedra(self.mesh, self.crystal.lattice)
+        weights = tetrahedron_weights(self._corners, f, energies.reshape(self.nq, -1))
         return weights.reshape(self.nq, len(f), len(f), len(f))
 
     def linewidth(self, q, temperature, *, sigma=None, q_direction=None):
