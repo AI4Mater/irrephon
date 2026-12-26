@@ -81,7 +81,11 @@ A supercell displacement array has shape `(cells, atoms, 3)`. Cells follow `cell
 
 **Dynamical tensor.** Fourier transform of the force constants for a tuple of wavevectors.
 
+**Einstein model.** All modes have the same frequency. A picture of flat optical branches. See [chapter 1](theory/1-lattice-dynamics.md#vibrations-at-a-temperature).
+
 **Error tail.** Dependence of a finite-difference result on the amplitude, quadratic for central differences.
+
+**Extended zone scheme.** Branches drawn over several zones, so that pieces joined by a screw axis or a glide plane form one curve. See [chapter 2](theory/2-symmetry.md#unfolding-a-screw-axis).
 
 **Force constant.** A derivative of the energy with respect to atomic displacements. If $F_i$ is a force component, the harmonic force constant $\Phi_{ij}=-\partial F_i/\partial u_j$ tells how that force changes when component $j$ moves.
 
@@ -117,6 +121,8 @@ A supercell displacement array has shape `(cells, atoms, 3)`. Cells follow `cell
 
 **Nonsymmorphic.** A space group with fractional translations that no choice of origin removes.
 
+**Normal coordinate.** Amplitude of one phonon pattern in the motion of the crystal. In the harmonic approximation each one is an independent oscillator.
+
 **Normal process.** A collision whose wavevectors add up without a reciprocal lattice vector.
 
 **Optical branch.** A branch whose atoms move relative to one another at $\Gamma$. Its frequency there is usually nonzero, but it can soften to zero at a structural instability.
@@ -138,5 +144,7 @@ A supercell displacement array has shape `(cells, atoms, 3)`. Cells follow `cell
 **Star.** All wavevectors that symmetry operations generate from one.
 
 **Symmorphic.** A space group whose operations need no fractional translations if the origin is chosen well.
+
+**Time-reversal degeneracy.** Equal frequencies of two irreps that are exchanged when the motion runs backwards.
 
 **Umklapp.** A process whose wavevectors add up to a nonzero reciprocal vector.

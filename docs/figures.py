@@ -7,8 +7,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.patches import Circle, FancyArrowPatch, Polygon, Rectangle
 
-from irrephon import Crystal, HarmonicModel, density_of_states, phonon_scattering, thermal_properties
-from irrephon.dynamical import central_force_model
+from irrephon import Crystal, HarmonicModel, band_structure, density_of_states, phonon_scattering, thermal_properties
+from irrephon.dynamical import central_force_model, little_group_matrices
+from irrephon.reduce import reduce_representation
 from irrephon.structure import diamond
 
 OUT = Path(__file__).parent / "_static"
@@ -650,7 +651,7 @@ def thermal_figure():
     exact = thermal_properties(crystal, model, [24, 24, 24], temperature).heat_capacity / 8.617333262e-5
     x = np.linspace(1e-6, 1, 1500) * 4.135667696e-3 * top / 8.617333262e-5 / temperature[:, None]
     debye = 18 * np.mean(np.linspace(1e-6, 1, 1500) ** 2 * (x / (2 * np.sinh(x / 2))) ** 2, axis=1)
-    figure, (left, right) = plt.subplots(1, 2, figsize=(9.4, 3.6))
+    figure, (left, right, cold) = plt.subplots(1, 3, figsize=(11.6, 3.5), constrained_layout=True)
     left.fill_between(dos.frequencies, dos.total, color=BLUE, alpha=0.25, lw=0)
     left.plot(dos.frequencies, dos.total, color=BLUE)
     f = np.linspace(0, top, 100)
@@ -661,10 +662,294 @@ def thermal_figure():
     right.axhline(6, color=GREY, lw=1, ls=":")
     right.plot(temperature, exact, color=BLUE)
     right.plot(temperature, debye, color=ORANGE, ls="--")
+    # Einstein: one frequency for all modes, the root mean square, which is right at high temperature.
+    single = np.sqrt(np.trapezoid(dos.total * dos.frequencies**2, dos.frequencies) / 6)
+    t = np.geomspace(50, 1000, 80)
+    grid = np.linspace(1e-4, 1, 4000)
+
+    def capacity(frequency):
+        x = 4.135667696e-3 * frequency / 8.617333262e-5 / t[:, None]
+        return (x / 2 / np.sinh(np.minimum(x / 2, 300))) ** 2
+
+    cold.loglog(t, np.trapezoid(dos.total * capacity(np.maximum(dos.frequencies, 1e-6)), dos.frequencies), color=BLUE)
+    cold.loglog(t, 18 * np.trapezoid(grid**2 * capacity(grid * top), grid), color=ORANGE, ls="--")
+    cold.loglog(t, 6 * capacity(np.array([single]))[:, 0], color=AQUA, ls="-.")
+    cold.set(xlabel="temperature (K)", ylabel="heat capacity ($k_B$ per cell)", xlim=(50, 1000), ylim=(1e-3, 9),
+             xticks=[50, 100, 200, 500, 1000])
+    cold.set_xticklabels(["50", "100", "200", "500", "1000"])
+    cold.minorticks_off()
+    cold.text(125, 0.0022, "Einstein", color=AQUA)
+    cold.text(53, 0.055, "Debye", color=ORANGE)
     right.text(150, 6.08, "$3n_a=6$", color=GREY)
     right.set(xlabel="temperature (K)", ylabel="heat capacity ($k_B$ per cell)", xlim=(0, 3000), ylim=(0, 6.6))
     save(figure, "thermal")
     return top
+
+
+def spring_block_figure():
+    """Force on one atom when its neighbour moves, for a single slanted spring."""
+    figure, axis = plt.subplots(figsize=(5.6, 3.0))
+    left, right = np.array([0.0, 0.0]), np.array([3.2, 2.4])
+    move, bond = np.array([1.25, 0.0]), (right - left) / 4.0
+    axis.plot(*zip(left, right, strict=True), color=PALE, lw=3, zorder=1)
+    axis.plot(*zip(left, right + move, strict=True), color=GREY, lw=1.2, ls=(0, (4, 3)), zorder=1)
+    axis.add_patch(Circle(right + move, 0.24, fill=False, ec=ORANGE, ls="--", lw=1.4))
+    for point, color in ((left, BLUE), (right, ORANGE)):
+        axis.add_patch(Circle(point, 0.24, color=color, zorder=5))
+    arrow(axis, right, right + move, INK)
+    force = 1.7 * (bond @ move) * bond
+    arrow(axis, left, left + force, INK)
+    axis.text(3.75, 2.68, "$u$", ha="center")
+    axis.text(0.35, 0.98, "$F$")
+    axis.text(-0.38, -0.08, "atom 1", ha="right", color=BLUE)
+    axis.text(2.85, 2.45, "atom 2", ha="right", color=ORANGE)
+    axis.set(xlim=(-1.6, 5.0), ylim=(-0.4, 3.0))
+    bare(axis)
+    save(figure, "spring_block")
+
+
+def dispersion_figure():
+    """Branches of the diamond spring model along a path, with the density of states."""
+    crystal = diamond(3.57)
+    model = HarmonicModel(crystal, central_force_model(crystal, 2.53, 8.0))
+    dos = density_of_states(crystal, model, [32, 32, 32], points=300)
+    # The second X differs from the first by a reciprocal lattice vector. Its line to Γ contains K.
+    pieces = [([0, 0, 0], [0.5, 0.5, 0]), ([0.5, 0.5, 1], [0, 0, 0]), ([0, 0, 0], [0.5, 0, 0])]
+    figure, (axis, side) = plt.subplots(1, 2, figsize=(9.2, 4.1), sharey=True, width_ratios=[4.2, 1],
+                                        constrained_layout=True)
+    start, ticks = 0.0, [(0.0, r"$\Gamma$")]
+    for (a, b), name in zip(pieces, ("$X$", r"$\Gamma$", "$L$"), strict=True):
+        segment, = band_structure(crystal, model, [a, b], points=81)
+        x = start + segment.distances
+        for label in dict.fromkeys(segment.irreps):
+            columns = segment.frequencies[:, [i == label for i in segment.irreps]]
+            size = round(max(abs(segment.characters[label])))  # dimension of the irrep
+            for branch in columns.T[::size]:
+                axis.plot(x, branch, color=ORANGE if size == 2 else BLUE, lw=3 if size == 2 else 1.6)
+        if name == r"$\Gamma$":
+            ticks.append((x[0] + (x[-1] - x[0]) / 4, "$K$"))
+        start = x[-1]
+        ticks.append((start, name))
+    for x, _ in ticks:
+        axis.axvline(x, color=PALE, lw=1, zorder=0)
+    axis.set_xticks([x for x, _ in ticks], [name for _, name in ticks])
+    axis.set(xlim=(0, start), ylim=(0, 44), ylabel="frequency (THz)")
+    note = {"color": INK, "fontsize": 9.5, "arrowprops": {"arrowstyle": "-", "color": GREY, "lw": 0.8}}
+    axis.annotate("slope = speed of sound", (0.045, 7.8), (0.075, 3.2), **note)
+    axis.annotate("three optical modes meet", (0.003, 20.9), (0.105, 16.2), **note)
+    axis.annotate("all in pairs", (0.28, 32.9), (0.19, 41.5), **note)
+    axis.plot([], [], color=ORANGE, lw=3, label="two modes")
+    axis.plot([], [], color=BLUE, lw=1.6, label="one mode")
+    axis.legend(frameon=False, fontsize=9.5, loc="lower right", bbox_to_anchor=(0.66, 0.0))
+    side.fill_betweenx(dos.frequencies, dos.total, color=BLUE, alpha=0.25, lw=0)
+    side.plot(dos.total, dos.frequencies, color=BLUE, lw=1.5)
+    side.set(xlim=(0, None), xlabel="states per THz", xticks=[])
+    save(figure, "dispersion")
+
+
+def ladder_figure():
+    """Energy levels of one mode and their populations at two temperatures."""
+    figure, (well, cold, hot) = plt.subplots(1, 3, figsize=(9.4, 3.3), sharey=True, width_ratios=[1.35, 1, 1])
+    x = np.linspace(-3.35, 3.35, 200)
+    well.plot(x, x**2 / 2, color=GREY)
+    for n in range(5):
+        edge = np.sqrt(2 * n + 1)
+        well.plot([-edge, edge], [n + 0.5] * 2, color=BLUE)
+        well.text(edge + 0.25, n + 0.5, f"$n={n}$", va="center", color=BLUE, fontsize=10)
+    well.add_patch(FancyArrowPatch((0, 1.5), (0, 2.5), arrowstyle="<|-|>", mutation_scale=10, color=INK, shrinkA=0,
+                                   shrinkB=0))
+    well.text(0.18, 2.0, r"$\hbar\omega$", va="center")
+    well.set(xlabel="normal coordinate $Q$", ylabel=r"energy ($\hbar\omega$)", xlim=(-3.4, 4.6), ylim=(0, 5.3), xticks=[])
+    for axis, ratio in ((cold, 0.5), (hot, 2.0)):
+        step = np.exp(-1 / ratio)
+        p = (1 - step) * step ** np.arange(5)
+        axis.barh(np.arange(5) + 0.5, p, height=0.55, color=ORANGE)
+        for n, value in enumerate(p):
+            axis.text(value + 0.02, n + 0.5, f"{100 * value:.0f}%" if value > 0.005 else "<1%", va="center", fontsize=9.5)
+        mean = step / (1 - step)
+        axis.set_title(rf"$k_BT={ratio:g}\,\hbar\omega$, $\bar n={mean:.2f}$", fontsize=11)
+        axis.set(xlabel="probability", xlim=(0, 1.08), xticks=[0, 0.5, 1])
+    figure.tight_layout()
+    save(figure, "ladder")
+
+
+def cell_phase_figure():
+    """A quarter turn sends an atom of cell 0 into the neighbouring cell."""
+    figure, axis = plt.subplots(figsize=(5.4, 3.3))
+    for column, color in ((-1, "white"), (0, "#eef4fc")):
+        axis.add_patch(Rectangle((column, 0), 1, 1, fc=color, ec=GREY, lw=1.3))
+    axis.text(0.5, -0.1, "cell $(0,0)$", ha="center", va="top", color=GREY)
+    axis.text(-0.5, -0.1, "cell $(-1,0)$", ha="center", va="top", color=GREY)
+    x, y = np.array([0.8, 0.3]), np.array([-0.3, 0.8])
+    u = np.array([0.0, 0.24])
+    turn = np.array([[0, -1], [1, 0]])
+    t = np.linspace(np.arctan2(0.3, 0.8), np.arctan2(0.8, -0.3), 60)
+    radius = np.hypot(0.8, 0.3)
+    axis.plot(radius * np.cos(t[3:-7]), radius * np.sin(t[3:-7]), color=GREY, lw=1.1, ls=(0, (4, 3)))
+    arrow(axis, radius * np.array([np.cos(t[-8]), np.sin(t[-8])]), radius * np.array([np.cos(t[-5]), np.sin(t[-5])]), GREY, 1.1)
+    axis.plot(0, 0, "s", color=INK, ms=7, zorder=6)
+    axis.text(0.05, 0.05, "axis", fontsize=10)
+    for point, d, color in ((x, u, BLUE), (y, turn @ u, ORANGE)):
+        axis.add_patch(Circle(point, 0.05, color=color, zorder=5))
+        arrow(axis, point, point + d, color)
+    axis.text(0.86, 0.22, r"$x_\kappa$", color=BLUE)
+    axis.text(-0.36, 0.9, r"$Wx_\kappa$", color=ORANGE, ha="right")
+    axis.add_patch(Circle((0.7, 0.8), 0.05, fill=False, ec=ORANGE, ls="--", lw=1.4, zorder=5))
+    axis.text(0.76, 0.85, r"$x_{g\kappa}$", color=ORANGE)
+    axis.set(xlim=(-1.08, 1.12), ylim=(-0.25, 1.1))
+    bare(axis)
+    save(figure, "cell_phase")
+
+
+def surface_figure():
+    """A sheet with a threefold axis and the sixfold contours of one of its branches."""
+    a = 2.5
+    lattice = np.array([[a, -a / 2, 0], [0, a * np.sqrt(3) / 2, 0], [0, 0, 20]])
+    crystal = Crystal(lattice, ["B", "N"], [[1 / 3, 2 / 3, 0.5], [2 / 3, 1 / 3, 0.5]], [10.81, 14.007])
+    model = HarmonicModel(crystal, central_force_model(crystal, a / np.sqrt(3), 30.0) + central_force_model(crystal, a, 4.0))
+    figure, (real, wave) = plt.subplots(1, 2, figsize=(8.6, 3.9), constrained_layout=True)
+    cells = [lattice[:2, :2] @ [i, j] for i in range(-3, 4) for j in range(-3, 4)]
+    centre = crystal.cartesian[0, :2]
+    for r in cells:
+        for one in cells:
+            b, n = r + centre, one + crystal.cartesian[1, :2]
+            if np.linalg.norm(b - n) < 1.5:
+                real.plot(*zip(b, n, strict=True), color=PALE, lw=2, zorder=1)
+    for atom, color, size in ((0, ORANGE, 0.24), (1, BLUE, 0.31)):
+        for r in cells:
+            real.add_patch(Circle(r + crystal.cartesian[atom, :2], size, color=color, zorder=3))
+    angles = np.pi / 2 + 2 * np.pi / 3 * np.arange(3)
+    real.add_patch(Polygon(centre + 0.62 * np.stack([np.cos(angles), np.sin(angles)], axis=1), fc="white", ec=INK, lw=1.6,
+                           zorder=5))
+    real.set(xlim=centre[0] + np.array([-3.6, 3.6]), ylim=centre[1] + np.array([-3.3, 3.3]))
+    real.set_title("crystal: threefold axis", fontsize=11)
+    edge = 2 / (3 * a)  # corner of the zone, without 2π
+    grid = np.linspace(-edge, edge, 141)
+    kx, ky = np.meshgrid(grid, grid)
+    inside = np.all([abs(kx * np.cos(t) + ky * np.sin(t)) <= edge * np.sqrt(3) / 2 * 1.0001
+                     for t in np.pi / 6 + np.pi / 3 * np.arange(3)], axis=0)
+    f = np.full(kx.shape, np.nan)
+    for i in np.argwhere(inside):
+        f[tuple(i)] = model.frequencies(lattice.T @ [kx[tuple(i)], ky[tuple(i)], 0])[3]
+    picture = wave.contourf(kx, ky, f, levels=12, cmap="Blues")
+    wave.contour(kx, ky, f, levels=12, colors="white", linewidths=0.6)
+    figure.colorbar(picture, ax=wave, shrink=0.8, label="frequency (THz)")
+    corner = np.pi / 3 * np.arange(6)
+    wave.add_patch(Polygon(edge * np.stack([np.cos(corner), np.sin(corner)], axis=1), fill=False, ec=GREY, lw=1.5))
+    q = 0.13 * np.array([np.cos(0.35), np.sin(0.35)])
+    for sign, name in ((1, "$q$"), (-1, "$-q$")):
+        wave.plot(*(sign * q), "o", color=ORANGE, ms=8, mec="white")
+        wave.annotate(name, sign * q, (0, 9), textcoords="offset points", ha="center", color="white", fontsize=14)
+    wave.set_title("frequencies: sixfold", fontsize=11)
+    for axis in (real, wave):
+        bare(axis)
+    save(figure, "surface")
+
+
+def by_hand_figure():
+    """Ten atoms in P4mm: the structure and its force constants before and after sorting by irrep."""
+    ring = [(0.2, 0.1), (0.8, 0.9), (0.9, 0.8), (0.1, 0.8), (0.2, 0.9), (0.8, 0.1), (0.9, 0.2), (0.1, 0.2)]
+    crystal = Crystal(np.diag([6.0, 6, 5]), ["Ba", "Ti"] + 8 * ["O"],
+                      [[0, 0, 0], [0.5, 0.5, 0.6]] + [[x, y, 0] for x, y in ring], [137.3, 47.9] + 8 * [16.0])
+    _, matrices = little_group_matrices(crystal, [0, 0, 0])
+    blocks = sorted(reduce_representation(matrices), key=lambda b: (b.dimension, -b.multiplicity))
+    random = np.random.default_rng(3).normal(size=(30, 30))
+    phi = np.mean([m @ (random + random.T) @ m.conj().T for m in matrices], axis=0)
+    # Collect the copies of one partner, so that each partner has its own block.
+    basis = np.concatenate([b.basis[:, p::b.dimension] for b in blocks for p in range(b.dimension)], axis=1)
+    figure, axes = plt.subplots(1, 3, figsize=(10.4, 3.7), constrained_layout=True)
+    axes[0].add_patch(Rectangle((0, 0), 1, 1, fill=False, ec=GREY, lw=1.5))
+    for line in ([(0.5, 0.5), (0, 1)], [(0, 1), (0.5, 0.5)], [(0, 1), (0, 1)], [(0, 1), (1, 0)]):
+        axes[0].plot(*line, color=GREY, lw=0.8, ls=":")
+    for x, y in np.ndindex(2, 2):
+        axes[0].add_patch(Circle((x, y), 0.055, color=INK, zorder=4))
+    axes[0].add_patch(Circle((0.5, 0.5), 0.05, color=ORANGE, zorder=4))
+    for number, (x, y) in enumerate(ring, start=3):
+        axes[0].add_patch(Circle((x, y), 0.038, color=BLUE, zorder=4))
+        shift = 0.085 * np.sign([x - 0.5, y - 0.5]) * (-1, -1) * ([1, 0.4] if min(x, 1 - x) > min(y, 1 - y) else [0.4, 1])
+        axes[0].text(x + shift[0], y + shift[1], str(number), ha="center", va="center", fontsize=9, color=BLUE)
+    axes[0].text(-0.06, -0.1, "1", ha="center", fontsize=9)
+    axes[0].text(0.57, 0.435, "2", ha="center", fontsize=9, color=ORANGE)
+    axes[0].set(xlim=(-0.14, 1.1), ylim=(-0.14, 1.1))
+    axes[0].set_title("ten atoms, seen along $z$", fontsize=11)
+    bare(axes[0])
+    for axis, matrix, title in ((axes[1], phi, "$x,y,z$ of each atom"), (axes[2], basis.conj().T @ phi @ basis, "sorted by irrep")):
+        axis.imshow(abs(matrix) > 1e-9, cmap="Blues", vmin=0, vmax=1.5, interpolation="nearest")
+        axis.set_title(title, fontsize=11)
+        axis.set(xticks=[], yticks=[])
+        for spine in axis.spines.values():
+            spine.set(visible=True, color=GREY)
+    start = 0
+    for size, name in zip((5, 3, 3, 3, 8, 8), ("$A_1$", "$A_2$", "$B_1$", "$B_2$", "$E$, partner 1", "$E$, partner 2"), strict=True):
+        right = start + size - 0.1
+        inside = start + size > 24
+        axes[2].text(start - 1.2 if inside or size == 8 else right + 0.4, start + size / 2 - 0.5, name, va="center",
+                     ha="right" if inside or size == 8 else "left", fontsize=10)
+        start += size
+    save(figure, "by_hand")
+
+
+def screw_figure():
+    """Branches of a crystal with a threefold screw axis, folded and unfolded."""
+    a, c = 4.45, 5.93
+    lattice = np.array([[a, -a / 2, 0], [0, a * np.sqrt(3) / 2, 0], [0, 0, c]])
+    x, y = 0.27, 0.05
+    crystal = Crystal(lattice, 3 * ["Te"], [[x, y, 0], [-y, x - y, 1 / 3], [y - x, -x, 2 / 3]], 3 * [127.6])
+    springs = [p for reach, k in ((2.75, 6.0), (3.6, 1.2), (4.45, 0.5)) for p in central_force_model(crystal, reach, k)]
+    line, = band_structure(crystal, springs, [[0, 0, 0], [0, 0, 0.5]], points=61)
+    assert len(line.characters) == 3 and set(line.irreps) == {"Δ1", "Δ2", "Δ3"}
+    f = {name: line.frequencies[:, [i == name for i in line.irreps]] for name in line.characters}
+    # The partner that meets Δ1 at the zone boundary continues it in the extended zone.
+    second, third = sorted(("Δ2", "Δ3"), key=lambda n: abs(f[n][-1] - f["Δ1"][-1]).max())
+    assert abs(f[second][-1] - f["Δ1"][-1]).max() < 1e-6 and abs(f[second][0] - f[third][0]).max() < 1e-6
+    q = np.linspace(0, 0.5, 61)
+    figure, (left, right) = plt.subplots(1, 2, figsize=(9.4, 3.8), sharey=True, width_ratios=[1, 2.1],
+                                         constrained_layout=True)
+    colors = {"Δ1": BLUE, second: ORANGE, third: AQUA}
+    for name, style, width in (("Δ1", "-", 2), (second, "-", 2), (third, "--", 2)):
+        left.plot(q, f[name], color=colors[name], ls=style, lw=width)
+    right.plot(q, f["Δ1"], color=BLUE)
+    right.plot(1 - q, f[second], color=ORANGE)
+    right.plot(1 + q, f[third], color=AQUA, ls="--")
+    for edge in (0.5, 1.0):
+        right.axvline(edge, color=PALE, lw=1, zorder=0)
+    top = 1.12 * max(v.max() for v in f.values())
+    left.set(xlim=(0, 0.5), ylim=(0, top), ylabel="frequency (THz)", xticks=[0, 0.5])
+    left.set_xticklabels([r"$\Gamma$", "$A$"])
+    left.set_title("one zone, nine branches", fontsize=11)
+    right.set(xlim=(0, 1.5), xticks=[0, 0.5, 1, 1.5])
+    right.set_xticklabels([r"$\Gamma$", "$A$", r"$\Gamma$", "$A$"])
+    right.set_title("unfolded, three branches", fontsize=11)
+    save(figure, "screw")
+
+
+def light_figure():
+    """The optical mode of rocksalt makes a dipole, that of diamond a change of polarizability."""
+    figure, axes = plt.subplots(1, 2, figsize=(9.6, 2.9), constrained_layout=True)
+    t = np.linspace(0, 1, 120)
+    for axis, title in zip(axes, ("infrared absorption: rocksalt", "Raman scattering: diamond"), strict=True):
+        axis.set_title(title, fontsize=11)
+        axis.set(xlim=(-3.6, 3.6), ylim=(-1.5, 1.6))
+        axis.add_patch(Rectangle((-0.95, -0.75), 1.9, 1.5, fc="#f4f4f4", ec=GREY, lw=1.2))
+        axis.plot(-3.3 + 2.0 * t, 0.42 * np.sin(6 * np.pi * t), color=INK, lw=1.5)
+        arrow(axis, (-1.32, 0), (-1.0, 0), INK, 1.5)
+        axis.text(-2.3, 0.65, "light in", ha="center", fontsize=10)
+    for axis, colors, signs in ((axes[0], (BLUE, ORANGE), "+−"), (axes[1], (GREY, GREY), "  ")):
+        for x, color, sign, d in zip((-0.42, 0.42), colors, signs, (0.55, -0.55), strict=True):
+            axis.plot(x, 0, "o", color=color, ms=19, zorder=5)
+            axis.text(x, -0.01, sign, color="white", ha="center", va="center", zorder=6, fontsize=12)
+            arrow(axis, (x, 0.2 * np.sign(d)), (x, 0.2 * np.sign(d) + 0.45 * np.sign(d)), color)
+    axes[0].plot(1.0 + 1.9 * t, 0.14 * np.sin(6 * np.pi * t), color=INK, lw=1.5)
+    arrow(axes[0], (2.9, 0), (3.2, 0), INK, 1.5)
+    axes[0].text(2.1, 0.65, "weaker light out", ha="center", fontsize=10)
+    axes[0].text(0, -1.15, r"the mode makes a dipole", ha="center", fontsize=10)
+    axes[1].plot(1.0 + 1.9 * t, 0.3 * np.sin(4.5 * np.pi * t), color=INK, lw=1.5)
+    arrow(axes[1], (2.92, 0.3), (3.2, 0.3), INK, 1.5)
+    axes[1].text(2.15, 0.65, r"light out, $\omega_{\rm in}\pm\omega$", ha="center", fontsize=10)
+    axes[1].text(0, -1.15, "the mode changes the polarizability", ha="center", fontsize=10)
+    for axis in axes:
+        axis.axis("off")
+    save(figure, "light")
 
 
 def neutron_figure():
@@ -693,7 +978,8 @@ def neutron_figure():
 
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
-    for draw in (neutron_figure, crossing_figure, thermal_figure, chain_figure, waves_figure, triangle_figure, star_figure, error_figure, tail_figure,
+    for draw in (spring_block_figure, dispersion_figure, ladder_figure, cell_phase_figure, surface_figure, by_hand_figure,
+                 screw_figure, light_figure, neutron_figure, crossing_figure, thermal_figure, chain_figure, waves_figure, triangle_figure, star_figure, error_figure, tail_figure,
                  folding_figure, loto_figure, scattering_figure, workflow_figure,
                  schur_figure, nonsymmorphic_figure, hierarchy_figure, wignerseitz_figure,
                  relaxation_figure, selfenergy_figure, lbte_figure):

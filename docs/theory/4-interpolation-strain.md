@@ -217,6 +217,14 @@ $$
 
 with the bulk modulus $B$, the mode heat capacity $C_{qj}$ and the number of wavevectors $N_q$. The package supplies $\gamma$ and $C$. The bulk modulus has to come from elsewhere.
 
+The sum is often written with the average $\bar\gamma$ of the mode parameters, weighted by the heat capacities, and the total heat capacity $C_V$ per cell:
+
+$$
+\alpha_V=\frac{\bar\gamma\,C_V}{\Omega B}.
+$$
+
+If $\bar\gamma$ depends little on temperature, the thermal expansion follows the shape of the heat capacity: it vanishes at $T=0$ and levels off when all modes are excited. Expansion also explains why experiments at constant pressure measure a larger heat capacity than the one calculated at constant volume. Heating then does work as well, and $C_p-C_V=T\,\Omega\,B\,\alpha_V^2$.
+
 <div class="lab" data-lab="strain">
 <img src="../_static/strain.svg" alt="A stretched anharmonic spring has a shallower tension curve and a lower optical frequency.">
 </div>

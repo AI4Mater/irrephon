@@ -84,6 +84,20 @@ Everything beyond second order is called **anharmonic**.
 
 **Why the factorial?** For two different coordinates, the second-order sum contains the same mixed term twice, once in each order. Dividing by two counts it once. For a repeated coordinate there is just one term and the factor of $\frac12$ remains, as in the energy of a spring. Taking two derivatives recovers the same stiffness convention in both cases.
 
+**What one force constant does.** For a pair of atoms the second-order constants form a $3\times3$ block. Move atom 2 by $u$ and hold all other atoms. The force on atom 1 is then
+
+$$
+F_1=-\Phi_{1,2}\,u .
+$$
+
+The force need not point along $u$, as this spring shows:
+
+![Moving atom 2 to the right pulls atom 1 along the slanted spring](../_static/spring_block.svg)
+
+*Atom 2 moves to the right. The spring pulls atom 1 along the bond.*
+
+Let the spring have the stiffness $K=10\ \mathrm{eV/Å^2}$ and the direction $n=(0.8,0.6,0)$. A displacement $u=(0.1,0,0)\ \mathrm{Å}$ stretches it by $n\cdot u=0.08\ \mathrm{Å}$ to first order. The force on atom 1 is $K\,(n\cdot u)\,n=(0.64,0.48,0)\ \mathrm{eV/Å}$, so the block is $\Phi_{1,2}=-K\,n\,n^T$. Its first column is what we have just found: the forces on atom 1 for a displacement along $x$, with the sign reversed and divided by $0.1\ \mathrm{Å}$. This is also how force constants are measured in a DFT calculation: move an atom a little and read the forces on all others.
+
 Three rules restrict the force constants of any crystal, whatever its symmetry.
 
 * **Permutation.** The order of differentiation does not matter, so $\Phi$ stays the same when two of its indices are exchanged. We call the $N$ indices **legs**.
@@ -192,6 +206,26 @@ True
 
 The factor $15.633302$ converts $\sqrt{\mathrm{eV/(Å^2\,amu)}}$ to cyclic $\mathrm{THz}$. The frequencies come in pairs. This is no accident of the springs. [Chapter 2](2-symmetry.md#nonsymmorphic-groups) shows that symmetry forces it for any crystal with the diamond structure.
 
+### Reading a dispersion plot
+
+Phonon frequencies depend on a wavevector with three components, but a page has only one horizontal axis. A dispersion plot therefore follows straight lines between special points. This is the plot for the diamond model:
+
+![Phonon branches of the diamond spring model along lines between special points, with the density of states](../_static/dispersion.svg)
+
+*Phonon branches of the spring model. The panel on the right counts the modes at each frequency.*
+
+Read it in this order.
+
+1. **Count.** Two atoms per cell give six modes at every $q$. Between $\Gamma$ and $X$ only four curves are visible, because two of them (thick) stand for two modes each.
+2. **Look at $\Gamma$.** Three branches start at zero. These are the sound waves. The other three are optical and meet at one frequency.
+3. **Look for lines that join.** Branches that coincide along a line or meet at a special point usually do so because of symmetry. Here all modes at $X$ come in pairs. [Chapter 2](2-symmetry.md) explains which ones have to.
+4. **Look for flat parts.** Many wavevectors then share nearly the same frequency, and the **density of states** on the right has a peak.
+5. **Look at the axis.** Each panel is a straight line in the Brillouin zone, and its width is proportional to the length of the line. The points $X$ in the first and second panel differ by a reciprocal lattice vector. This is why the path can leave $X$ in a new direction and pass through $K$ on its way back to $\Gamma$.
+
+Only a small part of all wavevectors lies on these lines. The highest frequency or an instability may be found elsewhere, so check the density of states on a full mesh too.
+
+Real crystals follow the same pattern with more curves. A simple metal with one atom per cell has three acoustic branches and nothing else. In crystals built from molecules or tight groups such as $\mathrm{SO_4}$, the stiff bonds inside the group give nearly flat branches at high frequency, far above the modes in which the groups move as a whole.
+
 ### The slope is the speed of sound
 
 Near $\Gamma$ all atoms of a cell move almost together. The cell then acts like a small piece of a continuous solid, and an acoustic phonon is a sound wave. Its speed $v=\omega/|k|$ follows from the elastic constants $C$ and the mass density $\rho$. For waves along a cubic axis
@@ -262,15 +296,43 @@ repaired [0.006 0.024 0.094]
 
 Doubling $q$ doubles the crude frequency and quadruples the repaired one. `enforce_invariance` makes the smallest change to the force constants that satisfies all the rules. The [guide](../HARMONIC.md#rotational-invariance) explains when to use it.
 
+### From waves to phonons
+
+So far a mode is a pattern of motion with a frequency. How much of it is present? Any motion of the crystal is a sum of all patterns,
+
+$$
+u_{R\kappa}=\frac1{\sqrt{N_q\,m_\kappa}}\sum_{qj}Q_{qj}\,e_{\kappa,qj}\,e^{2\pi i\,q\cdot R} ,
+$$
+
+for a crystal of $N_q$ cells. The number $Q_{qj}$ is the **normal coordinate** of the mode. It says how far the crystal is displaced along this one pattern. Because the eigenvectors are orthogonal, all mixed terms drop out of the energy:
+
+$$
+H=\frac12\sum_{qj}\left(|\dot Q_{qj}|^2+\omega_{qj}^2\,|Q_{qj}|^2\right).
+$$
+
+The atoms push on each other, but the normal coordinates do not. Each behaves like a single mass on a single spring. This is what the diagonalization has achieved.
+
+Quantum mechanics allows such an oscillator only the energies $(n+\frac12)\hbar\omega$ with $n=0,1,2,\ldots$
+
+![Energy levels of one mode and the probability of each level at a low and at a high temperature](../_static/ladder.svg)
+
+*Left: the energy levels of one mode are equally spaced. Middle and right: probability of finding the mode in each level when $k_BT$ is half or twice the spacing.*
+
+Since all steps are equal, we can count them as if they were particles. A mode in level $n$ is said to hold $n$ **phonons** of energy $\hbar\omega$. The lowest level holds none, and still has the energy $\frac12\hbar\omega$.
+
+Temperature decides how high the mode climbs. Each level is less likely than the one below by the factor $x=e^{-\hbar\omega/k_BT}$. The probabilities are $p_n=(1-x)\,x^n$, and their average gives the mean number of phonons used below. At $300\ \mathrm{K}$, a mode of $5\ \mathrm{THz}$ has $x=0.45$ and holds $0.82$ phonons on average. A mode of $40\ \mathrm{THz}$ has $x=0.002$ and is practically always in its lowest level. It is **frozen**.
+
+Independent oscillators are an approximation. The cubic terms of the energy couple them, and phonons then collide. That is the subject of [chapter 5](5-interactions-transport.md).
+
 ### Vibrations at a temperature
 
-Each mode is an independent oscillator with the energies $(n+\tfrac12)\hbar\omega$. At the temperature $T$ it holds on average
+At the temperature $T$ a mode holds on average
 
 $$
 \bar n=\frac{1}{e^{\hbar\omega/k_BT}-1}
 $$
 
-quanta, which are the phonons. Everything else at fixed volume follows by adding up modes. The free energy per cell is
+phonons. Everything else at fixed volume follows by adding up modes. The free energy per cell is
 
 $$
 F=\frac1{N_q}\sum_{qj}\left[\frac{\hbar\omega_{qj}}2+k_BT\ln\left(1-e^{-\hbar\omega_{qj}/k_BT}\right)\right],
@@ -301,9 +363,13 @@ At high temperature each mode holds $k_BT$, and the heat capacity approaches $3n
 
 ![Density of states and heat capacity of the diamond spring model compared with a Debye model](../_static/thermal.svg)
 
-*Left: density of states of the spring model and of the Debye model with the same sound speeds. Right: their heat capacities.*
+*Left: density of states of the spring model and of the Debye model with the same sound speeds. Middle: their heat capacities. Right: the same at low temperature on logarithmic scales, with the Einstein model added. Its single frequency is the root mean square of all frequencies.*
 
-The **Debye model** replaces all branches by sound waves with constant speed, up to a frequency $f_D$ at which the number of modes is right. The two densities of states agree at low frequency, so the model gets the heat capacity right at low temperature, where only sound waves are excited. In three dimensions it grows as $T^3$. At high temperature every model with the same number of modes agrees. In between, the real density of states matters.
+Two classic models explain the shape of the curve without knowing the branches.
+
+The **Einstein model** gives all modes the same frequency. This is a fair picture of flat optical branches. When $k_BT$ falls below the one quantum $\hbar\omega_E$, all modes freeze together and the heat capacity drops exponentially, much faster than in a real crystal. What is missing are the sound waves, whose quanta can be as small as we like.
+
+The **Debye model** replaces all branches by sound waves with constant speed, up to a frequency $f_D$ at which the number of modes is right. The two densities of states agree at low frequency, so the model gets the heat capacity right at low temperature, where only sound waves are excited. In three dimensions it grows as $T^3$. At high temperature every model with the same number of modes agrees. In between, the real density of states matters. For a crystal with several atoms per cell one can combine the two: Debye for the acoustic branches and Einstein for the optical ones.
 
 ### Seeing phonons with neutrons
 
@@ -375,6 +441,7 @@ The theory assumes that the electrons follow the nuclei without delay and that d
 * Force constants are derivatives of the energy. Permutation, translation and the acoustic sum rule restrict them in every crystal.
 * A supercell $S$ holds the $|\det S|$ wavevectors with $S^Tq$ integral.
 * For each $q$, a matrix of size $3n_a$ has the squared frequencies as eigenvalues.
+* Normal coordinates turn the crystal into independent oscillators. The quanta of their energy are the phonons.
 * Acoustic slopes are sound speeds. Sums over all modes give the free energy, the heat capacity and the size of the atomic motion.
 * Neutron scattering sees a mode only in some zones. The brightness depends on its eigenvector.
 
@@ -382,7 +449,8 @@ The theory assumes that the electrons follow the nuclei without delay and that d
 
 1. A crystal has five atoms per primitive cell. How many branches does it have, and how many are acoustic?
 2. Show that the supercell $S=\begin{pmatrix}1&-1&0\\1&1&0\\0&0&1\end{pmatrix}$ holds the wavevector $X$. How many cells does it have, and how much cheaper is it than $2\times2\times2$ if the cost grows as the second to third power of the number of atoms?
-3. PRB Table I lists the second derivative $113.986\ \mathrm{eV/Å^2}$ for the optical $E_{2g}$ mode of graphene at $\Gamma$, for a normalized pattern. Both atoms are carbon with $12.011\ \mathrm{amu}$. What is the frequency in $\mathrm{THz}$ and in $\mathrm{cm}^{-1}$?
+3. At which temperature does a mode of $10\ \mathrm{THz}$ hold one phonon on average? Use $h=4.136\ \mathrm{meV/THz}$ and $k_B=0.08617\ \mathrm{meV/K}$.
+4. PRB Table I lists the second derivative $113.986\ \mathrm{eV/Å^2}$ for the optical $E_{2g}$ mode of graphene at $\Gamma$, for a normalized pattern. Both atoms are carbon with $12.011\ \mathrm{amu}$. What is the frequency in $\mathrm{THz}$ and in $\mathrm{cm}^{-1}$?
 
 <details>
 <summary>Solutions</summary>
@@ -391,8 +459,10 @@ The theory assumes that the electrons follow the nuclei without delay and that d
 
 **2.** $S^Tq=(1,0,0)$ is integral. The determinant is 2, so two cells are enough instead of eight. The $2\times2\times2$ cell costs $4^2=16$ to $4^3=64$ times as much.
 
-**3.** With equal masses $\omega^2=d/m$, so $f=15.633\sqrt{113.986/12.011}=48.16\ \mathrm{THz}$, or $1606\ \mathrm{cm}^{-1}$. This mode is the one seen as the $G$ line in Raman spectra of graphene, at about $1580\ \mathrm{cm}^{-1}$.
+**3.** $\bar n=1$ requires $e^{\hbar\omega/k_BT}=2$, so $T=\hbar\omega/(k_B\ln2)=41.36/(0.08617\cdot0.6931)=692\ \mathrm{K}$.
+
+**4.** With equal masses $\omega^2=d/m$, so $f=15.633\sqrt{113.986/12.011}=48.16\ \mathrm{THz}$, or $1606\ \mathrm{cm}^{-1}$. This mode is the one seen as the $G$ line in Raman spectra of graphene, at about $1580\ \mathrm{cm}^{-1}$.
 
 </details>
 
-**Further reading.** G. Eckold, *Phonons*, International Tables for Crystallography Vol. D, chapter 2.1 (2013), [doi:10.1107/97809553602060000911](https://doi.org/10.1107/97809553602060000911). Section 2.1.2 derives the same equations at a slower pace and continues to heat capacity and thermal expansion. Section 2.1.3 treats the symmetry of chapter 2, with a worked example in the space group $P4mm$. Mind one sign: its equation (2.1.2.76) defines the Grüneisen parameter without the minus sign of [chapter 4](4-interpolation-strain.md#gruneisen-parameters), although the positive values it quotes need one. The program UNISOFT by G. Eckold, M. Stein-Arsic and H. J. Weber, [J. Appl. Cryst. **20**, 134 (1987)](https://doi.org/10.1107/S0021889887086977), applied this symmetry analysis to lattice-dynamical models and neutron experiments. Its manual, G. Eckold, report Jül-2639 (Forschungszentrum Jülich, 1992), derives the neutron intensities on pages 18–20. The structure factors printed there on page 95 belong to eigenvectors that are not normalized, so they cannot be compared between modes.
+**Further reading.** G. Eckold, *Phonons*, International Tables for Crystallography Vol. D, chapter 2.1 (2013), [doi:10.1107/97809553602060000911](https://doi.org/10.1107/97809553602060000911). Section 2.1.2 derives the same equations at a slower pace and continues to heat capacity and thermal expansion. Several explanations in this chapter follow its order, in particular those of the force-constant block, the dispersion plot, the normal coordinates and the Einstein and Debye models. Its figures 2.1.2.3 to 2.1.2.7 show measured dispersions, from a metal to a molecular crystal. Section 2.1.3 treats the symmetry of chapter 2, with a worked example in the space group $P4mm$. Mind one sign: its equation (2.1.2.76) defines the Grüneisen parameter without the minus sign of [chapter 4](4-interpolation-strain.md#gruneisen-parameters), although the positive values it quotes need one. The program UNISOFT by G. Eckold, M. Stein-Arsic and H. J. Weber, [J. Appl. Cryst. **20**, 134 (1987)](https://doi.org/10.1107/S0021889887086977), applied this symmetry analysis to lattice-dynamical models and neutron experiments. Its manual, G. Eckold, report Jül-2639 (Forschungszentrum Jülich, 1992), derives the neutron intensities on pages 18–20. The structure factors printed there on page 95 belong to eigenvectors that are not normalized, so they cannot be compared between modes.
