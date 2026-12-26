@@ -676,13 +676,78 @@ print(model.frequencies(x).round(3))
 
 All irreps are two-dimensional and every branch is doubly degenerate, as seen in [chapter 1](1-lattice-dynamics.md#example-diamond-with-springs). Rocksalt has the same rotations and reflections, but its irreps at $X$ include one-dimensional ones.
 
+### Example: why rutile has only doublets at $X$
+
+Rutile ($\mathrm{TiO_2}$) has six atoms and the space group $P4_2/mnm$. Eight operations keep $X=(\frac12,0,0)$. Without their translations they form the point group $mmm$. Its operations commute, so all its irreps are one-dimensional. Yet every phonon at $X$ is doubly degenerate. The translations are the reason, and two operations are enough to see it:
+
+* the inversion $\mathcal I$, which takes $(x,y,z)$ to $(-x,-y,-z)$,
+* the glide $g$, which takes $(x,y,z)$ to $(-x+\frac12,\,y+\frac12,\,z+\frac12)$.
+
+Do both, in either order:
+
+![Inversion and glide of rutile applied in the two possible orders end one cell diagonal apart](../_static/rutile_orders.svg)
+
+*Rutile seen along $z$. The same atom is moved by the inversion and the glide. The two orders end at equivalent atoms that differ by the lattice vector $T=(1,1,1)$.*
+
+First $\mathcal I$, then $g$ gives $(x+\frac12,\,-y+\frac12,\,-z+\frac12)$. The other order gives $(x-\frac12,\,-y-\frac12,\,-z-\frac12)$. The difference is $T=(1,1,1)$, and a wave at $X$ changes by $e^{-2\pi i\,X\cdot T}=-1$ over this distance. The two matrices anticommute, and by the argument above no irrep of dimension one exists. At $\Gamma$ the phase is $+1$ and one-dimensional irreps are allowed.
+
+How many different doublets are there? The mirror $m_z$ has no translation here and commutes with all eight operations at $X$. By Schur's lemma it is $+1$ or $-1$ on a whole irrep. All atoms lie on mirror planes, at $z=0$ or $z=\frac12$. Motion in the plane is therefore even, and motion along $z$ is odd:
+
+$$
+\underbrace{6\times2}_{\text{in the plane}}=12=6\ \text{doublets},\qquad
+\underbrace{6\times1}_{\text{along }z}=6=3\ \text{doublets}.
+$$
+
+`symmetry_report` finds the same. Its entry `characters` tells the two doublets apart. A character is listed for each operation in `operations`:
+
+```python
+u = 0.305
+rutile = Crystal(
+    lattice=np.diag([4.594, 4.594, 2.959]),
+    species=["Ti", "Ti", "O", "O", "O", "O"],
+    frac=[[0, 0, 0], [0.5, 0.5, 0.5], [u, u, 0], [-u, -u, 0],
+          [0.5 - u, 0.5 + u, 0.5], [0.5 + u, 0.5 - u, 0.5]],
+    masses=[47.87, 47.87, 16.0, 16.0, 16.0, 16.0],
+)
+report = symmetry_report(rutile, [0.5, 0, 0])
+for op in report["operations"]:
+    print(np.diag(op.rotation), op.translation.round(2))
+for label, dimension, copies in report["irreps"]:
+    characters = report["characters"][label].real.round().astype(int)
+    print("dimension", dimension, "copies", copies, "characters", characters)
+```
+
+```text
+[1 1 1] [0. 0. 0.]
+[-1 -1 -1] [0. 0. 0.]
+[-1 -1  1] [0. 0. 0.]
+[ 1  1 -1] [0. 0. 0.]
+[ 1 -1 -1] [0.5 0.5 0.5]
+[-1  1  1] [0.5 0.5 0.5]
+[-1  1 -1] [0.5 0.5 0.5]
+[ 1 -1  1] [0.5 0.5 0.5]
+dimension 2 copies 6 characters [2 0 0 2 0 0 0 0]
+dimension 2 copies 3 characters [ 2  0  0 -2  0  0  0  0]
+```
+
+Each line of the first part shows the signs of $x$, $y$ and $z$ and the translation. The fourth operation is $m_z$. Its character is $+2$ for the in-plane doublets and $-2$ for the others. All operations that anticommute with another one have the character $0$.
+
+This also saves calculations. In-plane motion and motion along $z$ never mix at $X$. The force constants consist of a $6\times6$ block with 21 numbers and a $3\times3$ block with 6.
+
+### Seeing the sign change
+
 <div class="lab" data-lab="nonsymmorphic">
 <img src="../_static/nonsymmorphic.svg" alt="Glide-protected band sticking at the zone boundary versus a gap opened when glide symmetry is broken, alongside the complex phase circle of glide eigenvalues.">
 </div>
 
-*A one-dimensional zigzag chain with glide symmetry $g=\{m_y\mid\tfrac{1}{2}\}$. Top: animated atomic wave along the glide plane. Bottom left: phonon dispersion $f(q)$. Bottom right: glide eigenvalues $\lambda_\pm(q)=\pm e^{-i\pi q}$ and their square $\Gamma_q(g)^2 = e^{-2\pi i q}\mathbf{1}$ on the complex unit circle.*
+*A zigzag chain with the glide $g=\{m_y\mid\frac12\}$, which reflects the chain in the dashed line and shifts it by half a cell. Top: a wave on the chain. Grey arrows show the wave before the glide, coloured arrows after it, and the ring follows one atom. Bottom left: the two branches. Bottom right: the factors of the wave in the complex plane.*
 
-**Try it.** With exact glide symmetry ($\Delta K = 0$), drag $q$ from $0$ to $\frac{1}{2}$ and watch the two glide eigenvalues $\lambda_\pm(q) = \pm e^{-i\pi q}$ rotate to $\mp i$ while $g^2$ rotates to $-1$: at $q = \frac{1}{2}$, $\Gamma(g)$ and bond-centre inversion $\Gamma(\mathcal{I})$ anticommute, forcing the two bands to stick together. Then increase $\Delta K$ to alternate strong and weak bonds, breaking the glide plane, and watch the degeneracy split open at $q = \frac{1}{2}$.
+**Try it.**
+
+1. Set $q=0$ and apply the glide once, then twice. The lower branch does not change at all.
+2. Set $q=\frac12$ and apply the glide twice. The ring has moved by one cell, to an equivalent atom, and every arrow points the other way. This is the factor $e^{-2\pi i q}=-1$. A single glide gives $-i$ or $+i$, a shift by a quarter of a period.
+3. Look at the two branches at $q=\frac12$. They touch, because the glide and the inversion about the middle of a bond anticommute there.
+4. Raise $\Delta K$. Strong and weak bonds now alternate, and the glide exchanges them. It is no longer a symmetry, and the branches separate.
 
 The commutation relation, Schur's lemma and the counting still hold for nonsymmorphic groups, provided that the atom-dependent vectors $L_\kappa$ are kept on every leg. The package decomposes the matrices $\Gamma_q(g)$ directly and needs no tables of irreps, so both kinds of group follow the same path. The product rule above holds for $\Gamma_q$ as defined in this chapter, which `mechanical_matrix` returns with `translation_phase="cell"`. Its default includes the factor $e^{2\pi i\,q\cdot w}$, and the phase is then $e^{2\pi i\,(q-W_g^{\mathsf T}q)\cdot w_h}$.
 

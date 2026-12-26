@@ -201,6 +201,11 @@ def symmetry_report(crystal: Crystal, q: np.ndarray, symprec: float = 1e-5) -> d
     parameters of the harmonic force constants at q. Other members of the star
     of q follow by symmetry and add none.
 
+    `operations` lists the little group of q as `Operation` objects. For each
+    label, `characters` holds the trace of the irrep matrix of every operation
+    in the same order. The characters distinguish irreps of equal dimension.
+    They include the phase exp(−2πi q·T) of a lattice translation T.
+
     At Γ, `optical_modes` lists (label, count, infrared, raman) for the irreps
     that hold optical modes. `count` is the number of optical frequencies. The
     flags tell whether symmetry allows first-order absorption and scattering.
@@ -218,7 +223,8 @@ def symmetry_report(crystal: Crystal, q: np.ndarray, symprec: float = 1e-5) -> d
     Returns
     -------
     dict
-        Irreps, derivative count, derivative basis and optical activity.
+        Irreps, operations and characters, derivative count, derivative basis
+        and optical activity.
 
     Notes
     -----
@@ -238,6 +244,8 @@ def symmetry_report(crystal: Crystal, q: np.ndarray, symprec: float = 1e-5) -> d
     [(1, 2), (2, 2)]
     >>> report["n_irreducible_derivatives"]
     6
+    >>> len(report["operations"]), report["characters"]["Λ1"].shape
+    (16, (16,))
     """
     q = clean_wavevector(q)
     operations, matrices = little_group_matrices(crystal, q, symprec=symprec)
@@ -250,6 +258,8 @@ def symmetry_report(crystal: Crystal, q: np.ndarray, symprec: float = 1e-5) -> d
         _q_to_minus_q(crystal, q, symprec),
         kernel_vectors=kernel,
     )
+    # The matrices carry exp(2πi q·w). Without it the characters refer to {W|w} itself.
+    phases = np.exp(-2j * np.pi * np.array([op.translation for op in operations]) @ q)
     try:
         cell = minimum_supercell(q)
         multiplicity = abs(int(round(np.linalg.det(cell))))
@@ -259,6 +269,8 @@ def symmetry_report(crystal: Crystal, q: np.ndarray, symprec: float = 1e-5) -> d
     return {
         "q": np.asarray(q, dtype=float),
         "irreps": [(b.label, b.dimension, b.multiplicity) for b in blocks],
+        "operations": operations,
+        "characters": {b.label: b.character * phases for b in blocks},
         "n_irreducible_derivatives": len(hermitian_basis),
         "derivative_basis": hermitian_basis,
         "optical_modes": _optical_modes(crystal, operations, blocks) if is_gamma(q) else None,

@@ -992,6 +992,41 @@ def tilt_figure():
     save(figure, "tilt")
 
 
+def rutile_orders_figure():
+    """Rutile along z: inversion and glide in both orders take one oxygen to atoms one diagonal apart."""
+    figure, axis = plt.subplots(figsize=(6.2, 5.6), constrained_layout=True)
+    u = 0.305
+    atoms = [((0, 0), 0, AQUA), ((0.5, 0.5), 1, AQUA), ((u, u), 0, BLUE), ((-u, -u), 0, BLUE),
+             ((0.5 - u, 0.5 + u), 1, BLUE), ((0.5 + u, 0.5 - u), 1, BLUE)]
+    for line in (-1, 0, 1):
+        axis.plot([-1, 1], [line, line], color=PALE, lw=1.4, zorder=0)
+        axis.plot([line, line], [-1, 1], color=PALE, lw=1.4, zorder=0)
+    for (x, y), half, color in atoms:
+        for i, j in np.ndindex(5, 5):
+            p = np.array([x + i - 2, y + j - 2])
+            if np.all(np.abs(p) < 1.02):
+                size = 0.055 if color == AQUA else 0.042
+                axis.add_patch(Circle(p, size, fc="white" if half else color, ec=color, lw=1.8, alpha=0.45, zorder=2))
+    start = np.array([u, u])
+
+    def glide(p):
+        return np.array([0.5 - p[0], 0.5 + p[1]])
+
+    for color, first, second, names in ((ORANGE, -start, glide(-start), ((0.23, 0.11, r"$\mathcal{I}$"), (0.42, 0.10, "$g$"))),
+                                        (INK, glide(start), -glide(start), ((0.31, 0.62, "$g$"), (-0.18, -0.40, r"$\mathcal{I}$")))):
+        arrow(axis, start, first, color, 2.2)
+        arrow(axis, first, second, color, 2.2)
+        for x, y, name in names:
+            axis.text(x, y, name, color=color, fontsize=13, ha="center", va="center")
+        axis.add_patch(Circle(second, 0.075, fc="none", ec=color, lw=2.2, zorder=5))
+    axis.add_patch(Circle(start, 0.075, fc="none", ec=BLUE, lw=2.2, zorder=5))
+    axis.text(start[0] + 0.1, start[1] + 0.03, "start", color=BLUE, fontsize=11)
+    axis.set(xlim=(-1.1, 1.1), ylim=(-1.22, 1.1))
+    axis.text(0, -1.16, r"filled: $z=0$,  open: $z=\frac{1}{2}$.  Green: Ti, blue: O", ha="center", fontsize=10.5, color=INK)
+    bare(axis)
+    save(figure, "rutile_orders")
+
+
 def neutron_figure():
     """Neutron intensities of the diamond spring model along two lines through several zones."""
     crystal = diamond(3.57)
@@ -1202,7 +1237,7 @@ def compatibility_figure():
 
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
-    for draw in (tilt_figure, position_vectors_figure, bond_symmetry_figure, projection_figure, compatibility_figure,
+    for draw in (tilt_figure, rutile_orders_figure, position_vectors_figure, bond_symmetry_figure, projection_figure, compatibility_figure,
                  spring_block_figure, dispersion_figure, ladder_figure, cell_phase_figure, surface_figure, by_hand_figure,
                  screw_figure, light_figure, neutron_figure, crossing_figure, thermal_figure, chain_figure, waves_figure, triangle_figure, star_figure, error_figure, tail_figure,
                  folding_figure, loto_figure, scattering_figure, workflow_figure,

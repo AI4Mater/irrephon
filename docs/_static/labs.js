@@ -258,6 +258,13 @@ const physics = (() => {
     return { cart, sym: S, idCount, modes };
   }
 
+  // Displacement at site i of the zigzag chain after n glides. A glide moves every atom to the next site,
+  // and motion along the chain is not reversed by the reflection. Sites 2c and 2c + 1 belong to cell c.
+  function glided(mode, q, i, n) {
+    const from = i - n, atom = ((from % 2) + 2) % 2;
+    return mul(mode.u[atom], turn(q * (from - atom) / 2));
+  }
+
   // Chapter 2: Nonsymmorphic glide chain (g = {m_y | 1/2}, g^2 = e^{-2pi i q} I).
   function nonsymmorphic(q, { deltaK = 0, k1 = 6.0, k2 = 0.8, mass = 12.011 } = {}) {
     const diag = 2 * k1 + 2 * k2 * (1 - Math.cos(2 * Math.PI * q));
@@ -574,7 +581,7 @@ const physics = (() => {
 
   return { phases, star, cells, repeating, strained, heat, LIGHT, HEAVY, K, chain, fold, amplitudes, coupling, decays, size, turn, mul, morseForce, morseStiffness,
     stiffness, longitudinal, CORNERS, PATTERNS, ray, matrix, act, operate, expand,
-    schur, nonsymmorphic, hierarchy, wignerseitz, relaxation, selfenergy, lbte,
+    schur, nonsymmorphic, glided, hierarchy, wignerseitz, relaxation, selfenergy, lbte,
     P4MM_POS, P4MM_OPS, P4MM_IRREPS, projectP4mm, crossing,
     anchorWeights, acoustic, widths };
 })();
@@ -1520,40 +1527,46 @@ if (typeof document !== "undefined") (() => {
 
   // Chapter 2: Nonsymmorphic glide symmetry, projective phase and band sticking
   labs.nonsymmorphic = (root) => {
-    const lab = new Lab(root, "Glide symmetry \\(g=\\{m_y\\mid\\tfrac{1}{2}\\}\\), projective phases and band sticking", [720, 355]);
+    const lab = new Lab(root, "A glide applied once and twice", [720, 382]);
     lab.slider("q", "Wavevector \\(q\\)", [0, 0.5, 0.01], 0.5);
     lab.slider("deltaK", "Glide breaking \\(\\Delta K\\) (\\(\\mathrm{eV/Å^2}\\))", [0, 2.5, 0.1], 0, (v) => fixed(v, 1));
     lab.choice("branch", "Branch", ["0", "1"], "0", ["Lower (\\(+e^{-i\\pi q}\\))", "Upper (\\(-e^{-i\\pi q}\\))"]);
+    lab.choice("times", "Apply the glide", ["0", "1", "2"], "2", ["not", "once", "twice"]);
     lab.button("Exact glide (\\(\\Delta K = 0\\))", () => { lab.setters.deltaK(0); lab.update(); });
     const plot = lab.layer(), anim = lab.layer();
-    const box = [60, 145, 360, 165];
+    const box = [60, 172, 360, 165];
     const xPos = (q) => box[0] + box[2] * q / 0.5;
     const frame = (time) => {
       clear(anim);
-      const { q, deltaK, branch } = lab.values, j = Number(branch);
+      const { q, deltaK, branch, times } = lab.values, j = Number(branch), n = Number(times);
       const res = P.nonsymmorphic(q, { deltaK });
       const mode = res.branches[j];
-      const yMid = 62, step = 46;
+      const yMid = 80, step = 46;
       line(anim, 26, yMid, 694, yMid, AQUA, { "stroke-dasharray": "6 4", "stroke-width": 1.6 });
       const pts = [];
       for (let cell = 0; cell < 7; cell++) for (const atom of [0, 1]) {
         const x0 = 52 + step * (2 * cell + atom);
         const y0 = yMid + (atom ? 22 : -22);
-        const wave = P.mul(mode.u[atom], P.turn(q * cell - time * Math.max(mode.freq, 2) / 22));
-        pts.push([x0, y0, 14 * wave[0], atom]);
+        const now = P.turn(-time * Math.max(mode.freq, 2) / 22);
+        const [before, after] = [0, n].map((k) => 14 * P.mul(P.glided(mode, q, 2 * cell + atom, k), now)[0]);
+        pts.push([x0, y0, after, atom, before]);
       }
       pts.forEach(([x0, y0, du, atom], i) => {
         if (i) {
           const [px, py, pdu] = pts[i - 1];
-          const strong = i % 2 === 1;
+          const strong = (i + n) % 2 === 1;
           line(anim, px + pdu, py, x0 + du, y0, deltaK > 0 ? (strong ? BLUE : ORANGE) : GREY,
             { "stroke-width": deltaK > 0 ? (strong ? 3.2 : 1.3) : 2 });
         }
       });
-      pts.forEach(([x0, y0, du, atom]) => {
+      pts.forEach(([x0, y0, du, atom, before]) => {
         draw(anim, "circle", { cx: x0 + du, cy: y0, r: 9, fill: atom ? ORANGE : BLUE });
         arrow(anim, x0, y0 + (atom ? 18 : -18), x0 + 1.5 * du, y0 + (atom ? 18 : -18), atom ? ORANGE : BLUE, 2);
+        if (n) arrow(anim, x0, y0 + (atom ? 28 : -28), x0 + 1.5 * before, y0 + (atom ? 28 : -28), GREY, 2);
       });
+      const ring = (i, style) => draw(anim, "circle", { cx: pts[i][0] + pts[i][2], cy: pts[i][1], r: 14, fill: "none", ...style });
+      if (n) ring(4, { stroke: GREY, "stroke-width": 1.6, "stroke-dasharray": "3 3" });
+      ring(4 + n, { stroke: INK, "stroke-width": 2 });
     };
     lab.animate(frame);
     lab.update = () => {
@@ -1574,7 +1587,7 @@ if (typeof document !== "undefined") (() => {
           fill: b === 0 ? BLUE : ORANGE, stroke: "white", "stroke-width": 2 });
       }
       // Right: complex unit circle of glide eigenvalues lambda_pm = pm e^{-i pi q} and g^2 = e^{-2pi i q}
-      const cx = 576, cy = 220, R = 58;
+      const cx = 576, cy = 247, R = 58;
       draw(plot, "circle", { cx, cy, r: R, fill: "#f6f9fc", stroke: PALE, "stroke-width": 1.5 });
       line(plot, cx - R - 10, cy, cx + R + 10, cy, PALE);
       line(plot, cx, cy - R - 10, cx, cy + R + 10, PALE);
@@ -1587,28 +1600,30 @@ if (typeof document !== "undefined") (() => {
         draw(plot, "circle", { cx: cx + R * lp[0], cy: cy - R * lp[1], r: 5, fill: BLUE });
         draw(plot, "circle", { cx: cx + R * lm[0], cy: cy - R * lm[1], r: 5, fill: ORANGE });
       }
-      lab.tag(68, 16, "Zigzag glide chain (dashed teal: glide plane \\(m_y\\), half-cell shift \\(\\tfrac{1}{2}\\))", "left muted");
-      lab.tag(240, 342, "Wavevector \\(q\\)", "muted");
-      lab.tag(22, 132, "\\(f\\ (\\mathrm{THz})\\)", "left muted");
-      lab.tag(cx, 134, "Glide phase circle", "bold");
+      lab.tag(68, 16, "Grey arrows: before. Coloured arrows: after. The ring follows one atom.", "left muted");
+      lab.tag(240, 369, "Wavevector \\(q\\)", "muted");
+      lab.tag(22, 159, "\\(f\\ (\\mathrm{THz})\\)", "left muted");
+      lab.tag(cx, 161, "Factors of the wave", "bold");
       lab.tag(cx + R + 22, cy, "\\(+1\\)", "muted");
       lab.tag(cx - R - 22, cy, "\\(-1\\)", "muted");
       lab.tag(cx, cy - R - 16, "\\(+i\\)", "muted");
       lab.tag(cx, cy + R + 16, "\\(-i\\)", "muted");
-      lab.tag(cx, 336, deltaK === 0
+      lab.tag(cx, 363, deltaK === 0
         ? "\\(\\lambda_\\pm=\\pm e^{-i\\pi q}\\), grey: \\(g^2=e^{-2\\pi i q}\\)"
         : "Glide broken: \\(g\\) is no longer a symmetry", "muted");
       lab.renderTags();
       const gap = P.nonsymmorphic(0.5, { deltaK }).branches[1].freq - P.nonsymmorphic(0.5, { deltaK }).branches[0].freq;
-      const deg = Math.round(360 * q);
-      lab.eq(deltaK === 0
-        ? `\\(\\Gamma_q(g)^2 = e^{-2\\pi i q}\\mathbf{1} = e^{-i\\,${deg}^\\circ}\\mathbf{1}, \\quad \\lambda_\\pm(q) = \\pm e^{-i\\pi q}, \\quad \\Delta f(q=\\tfrac{1}{2}) = 0\\ \\mathrm{THz}\\ \\text{(forced sticking)}\\)`
-        : `\\(\\Delta K = ${fixed(deltaK, 1)}\\ \\mathrm{eV/Å^2} \\implies \\text{glide broken}, \\quad \\Delta f(q=\\tfrac{1}{2}) = ${fixed(gap, 2)}\\ \\mathrm{THz}\\)`);
+      const n = Number(lab.values.times), degrees = Math.round(180 * q * n);
+      lab.eq(deltaK > 0
+        ? `\\(\\text{gap at } q=\\tfrac12:\\ ${fixed(gap, 2)}\\ \\mathrm{THz}\\)`
+        : `\\(\\Gamma_q(g)=\\pm e^{-i\\pi q},\\qquad \\Gamma_q(g)^2=e^{-2\\pi i q}=e^{-i\\,${Math.round(360 * q)}^\\circ}\\)`);
+      const sign = n === 1 && j === 1 ? " and reverses its sign" : "";
       lab.say(deltaK > 0
-        ? `Alternating spring stiffnesses break the glide plane, so the zone-boundary degeneracy splits by \\(${fixed(gap, 2)}\\ \\mathrm{THz}\\) while the acoustic branch at \\(q=0\\) stays at zero.`
-        : Math.abs(q - 0.5) < 0.015
-        ? "At \\(q = \\tfrac{1}{2}\\), \\(\\Gamma_q(g)^2 = -\\mathbf{1}\\) and \\(\\lambda_\\pm = \\mp i\\) form a conjugate pair (and \\(\\Gamma(g)\\Gamma(\\mathcal{I}) = -\\Gamma(\\mathcal{I})\\Gamma(g)\\)). No one-dimensional irrep exists: the two bands must stick."
-        : `At \\(q = ${fixed(q, 2)}\\), applying the glide twice shifts the wave by one full cell and multiplies it by \\(e^{-2\\pi i q}\\). Drag \\(q \\to \\tfrac{1}{2}\\) to watch \\(\\lambda_\\pm\\) rotate onto \\(\\mp i\\) and force the bands to meet.`);
+        ? "The glide exchanges strong and weak bonds. It is no longer a symmetry, and the branches do not touch."
+        : n === 0 ? "This is the wave before the glide. Apply the glide once or twice."
+        : n === 2 && Math.abs(q - 0.5) < 0.005 ? "Two glides move every atom by one full cell. At \\(q=\\tfrac12\\) neighbouring cells move in opposite directions, so all arrows are reversed."
+        : n === 2 && q < 0.005 ? "Two glides move every atom by one full cell. At \\(q=0\\) all cells move alike, so nothing changes."
+        : `${n === 1 ? "One glide" : "Two glides"} at \\(q=${fixed(q, 2)}\\): the phase of the wave changes by \\(-${degrees}^\\circ\\)${sign}.`);
       lab.redraw();
     };
     const area = draw(lab.svg, "rect", { x: box[0], y: box[1], width: box[2], height: box[3], fill: "transparent" });

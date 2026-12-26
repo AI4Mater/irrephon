@@ -8,6 +8,7 @@ Import the public classes and functions listed here from `irrephon`. Call method
 |---|---|---|
 | Load a crystal | {py:meth}`Crystal.from_poscar <irrephon.Crystal.from_poscar>` | [Lattice dynamics](theory/1-lattice-dynamics.md) |
 | See the irreps at a wavevector | {py:func}`~irrephon.symmetry_report` | [Symmetry](theory/2-symmetry.md) |
+| Tell irreps of equal dimension apart | {py:func}`~irrephon.symmetry_report`, entries `operations` and `characters` | [Rutile](theory/2-symmetry.md#example-why-rutile-has-only-doublets-at-x) |
 | Find infrared and Raman active modes | {py:func}`~irrephon.symmetry_report` at $\Gamma$, entry `optical_modes` | [Optical modes](theory/2-symmetry.md#modes-that-light-can-see) |
 | Count irreducible derivatives | {py:class}`~irrephon.OrderMesh`, {py:func}`~irrephon.invariant_counts` | [Any order](theory/2-symmetry.md#any-order) |
 | Compare derivatives with a published table | {py:class}`~irrephon.SymmetryCoordinates` | [Coordinates](theory/2-symmetry.md#choice-of-coordinates) |

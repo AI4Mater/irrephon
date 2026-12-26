@@ -14,7 +14,7 @@ dependencies = ["numpy>=2.4", "phonopy>=4.15.1", "spglib>=2.7"]
 
 [project.optional-dependencies]
 test = ["pytest", "scipy"]
-benchmarks = ["matplotlib", "phono3py"]
+benchmarks = ["matplotlib", "phono3py", "spgrep"]
 docs = ["sphinx>=8", "myst-parser>=4", "sphinx-rtd-theme>=3"]
 
 [tool.setuptools]

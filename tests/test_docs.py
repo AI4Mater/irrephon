@@ -202,6 +202,8 @@ class ManualTests(unittest.TestCase):
               glideExact: p.nonsymmorphic(0.5, { deltaK: 0 }),
               glideBroken: p.nonsymmorphic(0.5, { deltaK: 1.5 }),
               glideGamma: p.nonsymmorphic(0.0, { deltaK: 1.5 }),
+              glided: [0, 0.3, 0.5].map((q) => p.nonsymmorphic(q).branches.map((b) => ({
+                q, factor: b.glide, values: [0, 1, 2].map((n) => [4, 5].map((i) => p.glided(b, q, i, n))) }))),
               hierOver: p.hierarchy("zro2", 2.5, true),
               hierAlone: p.hierarchy("zro2", 2.5, false),
               wsSqEdge: p.wignerseitz("square", 2, 0),
@@ -234,6 +236,12 @@ class ManualTests(unittest.TestCase):
         self.assertAlmostEqual(g_ex["branches"][0]["freq"], g_ex["branches"][1]["freq"], places=10)
         self.assertGreater(data["glideBroken"]["branches"][1]["freq"] - data["glideBroken"]["branches"][0]["freq"], 3.0)
         self.assertAlmostEqual(data["glideGamma"]["branches"][0]["freq"], 0.0, places=10)
+
+        # Moving the atoms by hand gives the glide eigenvalue once and exp(-2 pi i q) twice.
+        for entry in (branch for pair in data["glided"] for branch in pair):
+            before, once, twice = np.array(entry["values"]) @ [1, 1j]
+            np.testing.assert_allclose(once, before * complex(*entry["factor"]), atol=1e-12)
+            np.testing.assert_allclose(twice, before * np.exp(-2j * np.pi * entry["q"]), atol=1e-12)
 
         # 3. Fu Table II ZrO2 hierarchy: 12 overbundled runs vs 16 alone, speedup matches exact N^p formula.
         self.assertEqual(data["hierOver"]["hsRuns"], 12)

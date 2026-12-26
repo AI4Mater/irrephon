@@ -77,6 +77,7 @@ For a calculation with VASP forces, start from [measurement design and fitting](
 The [coverage table](docs/FU_COVERAGE.md) lists every figure and table of the paper, its supplement and [Fu's dissertation](https://doi.org/10.7916/d8-wkbr-m336) with the evidence available here. In short:
 
 - Harmonic zirconia and the first area derivative of graphene are compared with DFT.
+- Irreps, their number of copies and their displacement subspaces are compared with spgrep in all 230 space groups.
 - Linewidths, shifts and conductivity are compared with phono3py on model crystals.
 - The NaCl comparison includes polar strain derivatives, linewidths and conductivity. Second and third strain derivatives have been tested on model crystals. The graphene measurements for those orders remain incomplete.
 - The graphene cubic comparison with Supplementary Table III uses two inferred sign rules and an empirical scale factor of $0.919$. Their origin remains unresolved.
@@ -88,7 +89,7 @@ python -m pip install -e ".[test]"
 python -m pytest
 ```
 
-`benchmarks/` reproduces published counts and tables, for example `python -m benchmarks.reproduce_prb`. The `check_*` scripts there need phono3py. [`dft/`](dft/README.md) holds VASP inputs, results and analysis scripts.
+`benchmarks/` reproduces published counts and tables, for example `python -m benchmarks.reproduce_prb`. The `check_*` scripts there need phono3py, or spgrep for `check_spgrep`. [`dft/`](dft/README.md) holds VASP inputs, results and analysis scripts.
 
 ## Building the manual
 
