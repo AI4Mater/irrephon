@@ -154,18 +154,49 @@ def check_lattice(path, lattice, tolerance=2e-5):
     starts = [i for i, line in enumerate(lines) if "direct lattice vectors" in line]
     if not starts:
         raise ValueError(f"{path} has no lattice vectors")
-    # Direct vectors fill the first three columns, which can touch without spaces.
-    rows = [re.findall(r"-?\d+\.\d{9}", line)[:3] for line in lines[starts[-1] + 1 : starts[-1] + 4]]
+    rows = [_lattice_row(line) for line in lines[starts[-1] + 1 : starts[-1] + 4]]
     if [len(row) for row in rows] != [3, 3, 3]:
         raise ValueError(f"{path} has unreadable lattice vectors")
     if np.max(abs(np.array(rows, float) - lattice.T)) > tolerance:
         raise ValueError(f"{path} lattice vectors belong to another cell")
 
 
-def outcar_lattice(lattice):
-    """The lattice block of an OUTCAR, for synthetic files."""
+def _lattice_row(line):
+    """The direct vector in the first three of six columns."""
+    words = line.split()
+    if len(words) != 6:
+        # VASP's nine-decimal columns can touch without spaces.
+        words = re.findall(r"-?\d+\.\d{9}", line)
+    try:
+        return [float(word) for word in words[:3]]
+    except ValueError:
+        return []
+
+
+def check_converged(path):
+    """Require a finished OUTCAR whose last forces follow a converged electronic loop."""
+    text = Path(path).read_text(errors="replace")
+    last = text.rfind("TOTAL-FORCE")
+    loop = max((m.start() for m in re.finditer(r"Iteration\s+\d+\(\s*1\)", text[: max(last, 0)])), default=-1)
+    if not loop < text.rfind("EDIFF is reached", 0, max(last, 0)) < last < text.rfind("Elapsed time (sec)"):
+        raise ValueError(f"{path} is incomplete or its electronic loop is unconverged")
+
+
+def check_response_loops(text, name):
+    """Require convergence of the ground state and of every linear-response loop."""
+    loops = re.split(r"Iteration\s+\d+\(\s*1\)", text)[1:]
+    if len(loops) < 2:
+        raise ValueError(f"{name}: OUTCAR has no linear-response loops")
+    bad = sum("EDIFF is reached" not in loop for loop in loops)
+    if bad:
+        raise ValueError(f"{name}: {bad} of {len(loops)} electronic loops unconverged")
+
+
+def outcar_header(lattice):
+    """Convergence line and lattice block of an OUTCAR, for synthetic files."""
     rows = np.hstack([np.asarray(lattice).T, np.linalg.inv(lattice)])
     head = "      direct lattice vectors" + 17 * " " + "reciprocal lattice vectors\n"
+    head = " aborting loop because EDIFF is reached\n" + head
     return head + "".join("   " + "".join(f"{x:13.9f}" for x in row) + "\n" for row in rows)
 
 

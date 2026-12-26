@@ -5,7 +5,7 @@ from shutil import copyfile
 
 import numpy as np
 
-from irrephon.realspace import outcar_lattice
+from irrephon.realspace import outcar_header
 from irrephon.structure import Crystal
 from .benchmark_3x3 import BASE, STRAINS, fit, direct, primitive_design
 from irrephon.dynamical import dynamical_matrix
@@ -30,7 +30,7 @@ def simulate(path, length):
         assert len(bonds) == 3
     with (path / "OUTCAR").open("w") as f:
         f.write("EDIFF is reached\nfree energy TOTEN = -181.67427 eV\n")
-        f.write(outcar_lattice(host.lattice) + "TOTAL-FORCE\n")
+        f.write(outcar_header(host.lattice) + "TOTAL-FORCE\n")
         np.savetxt(f, np.column_stack((host.cartesian, force)), fmt="%.12f")
         f.write("Elapsed time (sec)\n")
 

@@ -1,6 +1,7 @@
 """Collect the four denser graphene jobs and compare signed force pairs."""
 
 import json
+import os
 import re
 import shlex
 import subprocess
@@ -28,12 +29,12 @@ def collect(name):
         "tar czf - POSCAR INCAR KPOINTS OUTCAR"
     )
     # Keep the binary archive and XML fragment separate.
-    archive = subprocess.check_output(["ssh", "-oBatchMode=yes", "hk", cmd], timeout=180)
+    archive = subprocess.check_output(["ssh", "-oBatchMode=yes", os.environ["VASP_HOST"], cmd], timeout=180)
     raw = subprocess.check_output(
         [
             "ssh",
             "-oBatchMode=yes",
-            "hk",
+            os.environ["VASP_HOST"],
             f"cd {REMOTE}/{directory} && grep -A2 'name=\"forces\"' vasprun.xml",
         ],
         timeout=40,

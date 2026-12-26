@@ -10,7 +10,7 @@ import numpy as np
 from irrephon.order import OrderMesh
 from irrephon.order_design import design_order
 from irrephon.order_io import fit_order_manifest, write_order_inputs
-from irrephon.realspace import outcar_lattice
+from irrephon.realspace import outcar_header
 from benchmarks.reproduce_order import bond_model
 from .test_order import K, graphene
 
@@ -39,7 +39,7 @@ def synthetic(root, plan, precision=13, scale_holdout=1.0, strength=1.0, curvatu
             f *= scale_holdout
         table = np.column_stack((host.cartesian + u.reshape(-1, 3), f.reshape(-1, 3)))[perm]
         with (root / rec["id"] / "OUTCAR").open("w") as out:
-            out.write("aborting loop because EDIFF is reached\n" + outcar_lattice(host.lattice))
+            out.write(outcar_header(host.lattice))
             out.write("POSITION TOTAL-FORCE (eV/Angst)\n----\n")
             np.savetxt(out, table, fmt=["%.5f"] * 3 + [f"%.{precision}f"] * 3)
             out.write("Elapsed time (sec): 1\n")

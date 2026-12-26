@@ -4,7 +4,7 @@ import numpy as np
 
 from irrephon.cubic import CubicMesh
 from irrephon.cubic_design import CubicDesign, bundled_design, hierarchical_designs, fit_hierarchy
-from irrephon.realspace import outcar_lattice
+from irrephon.realspace import outcar_header
 from benchmarks.reproduce_prb import graphene
 from .test_cubic import _direct_forces
 
@@ -160,7 +160,7 @@ class Workflow(unittest.TestCase):
                     u.reshape(-1, 3)[order] = (delta-np.rint(delta)) @ host.lattice.T
                     f = (force(u)+u+.01).reshape(-1, 3)[order]
                     np.savetxt(path.with_name("OUTCAR"), np.c_[actual.cartesian, f],
-                               header=outcar_lattice(actual.lattice) + "POSITION TOTAL-FORCE\n --------", comments="")
+                               header=outcar_header(actual.lattice) + "POSITION TOTAL-FORCE\n --------", footer="Elapsed time (sec): 1", comments="")
                 data = read_cubic_responses(plan, root)
                 target = x[model.slices[model.lookup[key].indices]]
                 np.testing.assert_allclose(plan.fit(data.intercept)[0], target, atol=1e-8, rtol=0)
@@ -191,11 +191,22 @@ class Workflow(unittest.TestCase):
                 u.reshape(-1, 3)[order] = (delta-np.rint(delta)) @ host.lattice.T
                 result = (force(u) + 2*u + 100*u**4 + .004).reshape(-1, 3)[order]
                 np.savetxt(poscar.with_name("OUTCAR"), np.c_[actual.cartesian, result],
-                           header=outcar_lattice(actual.lattice) + "POSITION TOTAL-FORCE\n --------", comments="")
+                           header=outcar_header(actual.lattice) + "POSITION TOTAL-FORCE\n --------", footer="Elapsed time (sec): 1", comments="")
             data = read_cubic_responses(plan, root)
             np.testing.assert_allclose(plan.fit(data.intercept)[0], x, atol=1e-8)
             with self.assertRaises(FileExistsError):
                 write_cubic_inputs(plan, root, (.02, .04, .06))
+            outcar = files[1].with_name("OUTCAR")
+            text = outcar.read_text()
+            for old in ("EDIFF is reached", "Elapsed time (sec)"):
+                outcar.write_text(text.replace(old, "EDIFF was not reached"))
+                with self.assertRaisesRegex(ValueError, "unconverged"):
+                    read_cubic_responses(plan, root)
+            # The last ionic step decides.
+            outcar.write_text(text.replace("POSITION", "Iteration      2(   1)\nPOSITION"))
+            with self.assertRaisesRegex(ValueError, "unconverged"):
+                read_cubic_responses(plan, root)
+            outcar.write_text(text)
             files[1].with_name("OUTCAR").write_bytes(files[2].with_name("OUTCAR").read_bytes())
             with self.assertRaisesRegex(ValueError, "positions"):
                 read_cubic_responses(plan, root)

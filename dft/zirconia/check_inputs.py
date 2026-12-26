@@ -6,7 +6,7 @@ from tempfile import TemporaryDirectory
 import numpy as np
 
 from irrephon.fitting import supercell_crystal, supercell_force_function, vasp_site_permutation
-from irrephon.realspace import outcar_lattice
+from irrephon.realspace import outcar_header
 from tests.test_joint import _reference
 from .benchmark import compare, predict_holdout, design_measurements, fit_joint_manifest, zirconia, Crystal
 
@@ -41,10 +41,10 @@ def main():
             evaluate = supercell_force_function(crystal, pairs, cell)
             forces = evaluate(displacement).reshape(-1, 3)[order]
             with path.with_name("OUTCAR").open("w") as out:
-                out.write(outcar_lattice(host.lattice))
+                out.write(outcar_header(host.lattice))
                 print("POSITION TOTAL-FORCE (eV/Angst)\n -------------------", file=out)
                 fmt = ["%.5f"] * 3 + ["%.6f"] * 3 if holdout in path.parents else "%.12f"
-                np.savetxt(out, np.c_[displaced.cartesian, forces], fmt=fmt)
+                np.savetxt(out, np.c_[displaced.cartesian, forces], fmt=fmt, footer="Elapsed time (sec): 1", comments="")
         plan, fit = fit_joint_manifest(root)
         assert plan.rank == 52
         assert predict_holdout(plan, fit, holdout) < 1e-3

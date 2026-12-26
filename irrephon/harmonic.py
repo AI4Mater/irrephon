@@ -116,7 +116,7 @@ class HarmonicModel:
         """Signed frequencies in THz."""
         return eigenvalues_to_thz(np.linalg.eigvalsh(self.dynamical(q, q_direction)))
 
-    def check_symmetry(self, operations, *, rtol=1e-4):
+    def check_symmetry(self, operations, *, rtol=1e-4, symprec=1e-5):
         """Raise unless the model has every operation, which holds at all q.
 
         Each real-space block must map onto its image. The summed block errors
@@ -127,10 +127,12 @@ class HarmonicModel:
         differences, divided by the same sum over the blocks. Stiff bonds
         dominate that scale, so an accepted model can still shift soft or
         long-wavelength acoustic modes by a large relative amount.
+
+        `symprec` in Å is the tolerance with which the operations were found.
         """
         operations = list(operations)
         if self.nac is not None:
-            self.nac.check_symmetry(operations)
+            self.nac.check_symmetry(operations, symprec=symprec)
         n = self.crystal.n_atoms
         phi = self._weights[:, None] * self._phi * self._weights
         blocks = {}
@@ -140,7 +142,7 @@ class HarmonicModel:
                 blocks[key] = blocks.get(key, 0) + part / 2
         scale = sum(np.linalg.norm(x) for x in blocks.values())
         for op in operations:
-            images, shifts = atom_map(self.crystal, op)
+            images, shifts = atom_map(self.crystal, op, symprec)
             shifts = np.rint(shifts).astype(int)
             rotation = cartesian_rotation(self.crystal, op)
             moved = {}

@@ -45,6 +45,12 @@ for q in phonon_spectrum(crystal, pairs, np.array([[0, 0, 0], [0.5, 0.5, 0]])):
 dos = density_of_states(crystal, pairs, [8, 8, 8])
 ```
 
+```text
+3
+[0. 0. 0.] [ 0.    0.    0.   32.94 32.94 32.94]
+[0.5 0.5 0. ] [ 0.    0.   23.29 23.29 32.94 32.94]
+```
+
 For a calculation with VASP forces, start from [measurement design and fitting](docs/ORDER.md).
 
 ## Documentation

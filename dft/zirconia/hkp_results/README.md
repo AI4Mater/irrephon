@@ -36,7 +36,7 @@ In partners.npz each point key holds its reduced coordinates. Each point_irrep k
 
 ## Polar benchmark
 
-The [completed OUTCAR](dielectric/OUTCAR) gives the electronic dielectric tensor including local fields (5.813705 times the identity) and isotropic Born charges of +5.74078 e on Zr and −2.87039 e per O. The printed charge sum vanishes. The [tensors](dielectric/tensors.npz) follow the primitive POSCAR order.
+The completed run ([excerpt of its OUTCAR](dielectric/OUTCAR_excerpt)) gives the electronic dielectric tensor including local fields (5.813705 times the identity) and isotropic Born charges of +5.74078 e on Zr and −2.87039 e per O. The printed charge sum vanishes. The [tensors](dielectric/tensors.npz) follow the primitive POSCAR order.
 
 ```sh
 python -m dft.zirconia.benchmark fit dft/zirconia/hkp_results/hs_bid --holdout dft/zirconia/hkp_results/ss_bid --tensors dft/zirconia/hkp_results/dielectric/tensors.npz

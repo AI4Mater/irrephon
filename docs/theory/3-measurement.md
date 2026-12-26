@@ -10,7 +10,7 @@ $$
 |\det S|_{\min}=\frac{\mathcal L}{\gcd(\mathcal Lq_1,\mathcal Lq_2,\mathcal Lq_3,\mathcal L)}=\mathcal L
 $$
 
-cells. For example, $q=(\tfrac12,\tfrac12,0)$ needs 2 cells and not the 8 cells of a 2×2×2 supercell. A tuple of order $N$ has $N-1$ independent wavevectors. Stack the integers $\mathcal Lq$ as rows of a matrix and let $s_1,s_2,s_3$ be its invariant factors from the Smith normal form, with zeros for missing ones. Then
+cells. For example, $q=(\tfrac12,\tfrac12,0)$ needs 2 cells and not the 8 cells of a 2×2×2 supercell. A tuple of order $N$ has $N-1$ independent wavevectors. Stack the integers $\mathcal Lq$ as rows of a matrix and let $s_1,s_2,s_3$ be its invariant factors from the Smith normal form, with zeros for missing ones. With $\gcd(\mathcal L,0)=\mathcal L$, a missing factor contributes 1 to the product. Then
 
 $$
 |\det S|_{\min}=\prod_{i=1}^3\frac{\mathcal L}{\gcd(\mathcal L,s_i)} .

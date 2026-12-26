@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 
 from irrephon import OrderMesh, design_order, fit_order_manifest, write_order_inputs
-from irrephon.realspace import outcar_lattice
+from irrephon.realspace import outcar_header
 from irrephon.structure import Crystal
 
 from .cubic_gamma import ROOT, primitive_design
@@ -125,7 +125,7 @@ def check(plan):
             grad += v * np.array([111.0, 111.0, 35.0]) + 80 * (v @ v) ** 2 * v
             forces = np.array([-grad, grad]) / np.sqrt(2)
             with (poscar.parent / "OUTCAR").open("w") as out:
-                out.write("aborting loop because EDIFF is reached\n" + outcar_lattice(host.lattice))
+                out.write(outcar_header(host.lattice))
                 out.write("POSITION TOTAL-FORCE\n----\n")
                 np.savetxt(
                     out, np.column_stack([cell.cartesian, forces]), fmt=["%.5f"] * 3 + ["%.6f"] * 3

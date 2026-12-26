@@ -267,7 +267,7 @@ Replace the function `forces` by files.
 | Strain | `frequencies_at` | [`write_strain_inputs`](GRUNEISEN.md), then `read_strain` |
 | Polar crystal | none | `LEPSILON` run, then `irrephon.strain_io.read_dielectric` |
 
-The writers create one folder per displaced structure. You add `INCAR`, `KPOINTS` and `POTCAR`, run VASP and pass the folder to the reader. The reader checks each `OUTCAR` for convergence and for the correct positions.
+The writers create one folder per displaced structure. You add `INCAR`, `KPOINTS` and `POTCAR`, run VASP and pass the folder to the reader. The readers check every `OUTCAR` for electronic convergence, the lattice and the positions.
 
 Before trusting a result, check these points:
 

@@ -141,13 +141,15 @@ class NonanalyticCorrection:
         flat = (self._nac_factor * bare).reshape(3 * self.crystal.n_atoms, 3 * self.crystal.n_atoms)
         return 0.5 * (flat + flat.conj().T)
 
-    def check_symmetry(self, operations) -> None:
+    def check_symmetry(self, operations, *, symprec: float = 1e-5) -> None:
         """Raise unless the tensors are invariant under these operations.
 
         The constructor checks the operations found with its own `symprec`. A
         looser tolerance elsewhere can add operations that the tensors lack.
+        Atoms must map onto atoms within the larger of the two tolerances, in Å.
         """
-        _require_tensor_symmetry(self.crystal, self._born, self._dielectric, 1e-5, operations)
+        symprec = max(symprec, self._symprec)
+        _require_tensor_symmetry(self.crystal, self._born, self._dielectric, symprec, operations)
 
     def translation_residual(self, q_direction: np.ndarray | None = None) -> float:
         """Norm of Σ_κ' C̃(Γ) on uniform translations, with and without a direction."""

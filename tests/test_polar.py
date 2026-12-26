@@ -1,5 +1,6 @@
 """Polar corrections in velocities, widths, strain response and the strained-cell workflow."""
 
+import re
 import unittest
 import warnings
 from pathlib import Path
@@ -16,7 +17,7 @@ from irrephon.gruneisen import StrainResponse, strained_crystal
 from irrephon.harmonic import HarmonicModel
 from irrephon.interpolate import mesh_points, pairs_from_mesh
 from irrephon.nac import NacStrainDerivative, NonanalyticCorrection
-from irrephon.realspace import outcar_lattice
+from irrephon.realspace import outcar_header
 from irrephon.self_energy import SelfEnergy
 from irrephon.strain_io import DirectStrain, read_dielectric, read_strain, write_strain_inputs
 from irrephon.structure import Crystal
@@ -265,9 +266,23 @@ class PolarTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "lattice"):
                 read_dielectric(Path(tmp) / "OUTCAR", plus)
 
+    def test_unconverged_dielectric(self):
+        c = _nacl()[0]
+        with TemporaryDirectory() as tmp:
+            fake_dielectric(Path(tmp), c, *tensors(0.0))
+            path = Path(tmp) / "OUTCAR"
+            text = path.read_text()
+            last = text.rindex("EDIFF is reached")
+            path.write_text(text[:last] + "EDIFF was not reached" + text[last + 16 :])
+            with self.assertRaisesRegex(ValueError, "1 of 2 electronic loops"):
+                read_dielectric(path, c)
+            # Shorter columns are readable, the lattice must still agree.
+            path.write_text(re.sub(r"(\.\d{6})\d{3}\b", r"\1", text))
+            read_dielectric(path, c)
+
     def test_archived_dielectric(self):
         root = Path(__file__).parents[1] / "dft/zirconia/hkp_results/dielectric"
-        born, dielectric = read_dielectric(root / "OUTCAR", Crystal.from_poscar(root / "POSCAR"))
+        born, dielectric = read_dielectric(root / "OUTCAR_excerpt", Crystal.from_poscar(root / "POSCAR"))
         saved = np.load(root / "tensors.npz")
         np.testing.assert_allclose(born, saved["born"])
         np.testing.assert_allclose(dielectric, saved["dielectric"])
@@ -337,10 +352,10 @@ def fake_forces(root, crystal, pairs):
 
 def table(path, lattice, positions, forces, extra=""):
     with path.open("w") as out:
-        out.write(outcar_lattice(lattice))
+        out.write(outcar_header(lattice))
         print(" POSITION TOTAL-FORCE (eV/Angst)\n -------------------", file=out)
         np.savetxt(out, np.c_[positions, forces], fmt="%.12f")
-        out.write(extra)
+        out.write(extra + "\n Elapsed time (sec): 1.0\n")
 
 
 def fake_dielectric(folder, crystal, born, dielectric):
@@ -352,12 +367,11 @@ def fake_dielectric(folder, crystal, born, dielectric):
             for i, row in enumerate(matrix)
         )
 
-    text = (
+    text = "".join(f"\n Iteration   {i}(   1)\n aborting loop because EDIFF is reached\n" for i in (1, 2)) + (
         "\n MACROSCOPIC STATIC DIELECTRIC TENSOR (including local field effects in DFT)\n ----\n"
         + rows(dielectric)
         + " ----\n BORN EFFECTIVE CHARGES (including local field effects) (in |e|, cummulative output)\n ----\n"
         + "".join(f" ion    {i + 1}\n" + rows(born[a], "n") for i, a in enumerate(order))
-        + "\n Elapsed time (sec): 1.0\n"
     )
     table(folder / "OUTCAR", crystal.lattice, crystal.cartesian[order], np.zeros((crystal.n_atoms, 3)), text)
 

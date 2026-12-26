@@ -68,7 +68,7 @@ Replaying all ordered mesh tuples on those two models gave maximum errors of 6.7
 
 ## Bounded inverse for large arrays
 
-With $m$ momenta, $d$ Cartesian coordinates and $N$ legs, the old dense grid has $m^{N-1}d^N$ entries. `backend="auto"` retains dense ordering for small inputs and switches to `"blocked"` when this exceeds `max_elements`. Pass `backend="dense"` to require the original array layout. Use `backend="blocked"` explicitly for early compression. These are storage choices. Both support the same three packing conventions and all tensor, mode and cluster queries.
+With $m$ momenta, $d$ Cartesian coordinates and $N$ legs, the old dense grid has $m^{N-1}d^N$ entries. `backend="auto"` retains dense ordering for small inputs and switches to `"blocked"` when this exceeds `max_elements`. Pass `backend="dense"` to require the original array layout. Use `backend="blocked"` explicitly for early compression. These are storage choices. Both support the same packing conventions and all tensor, mode and cluster queries.
 
 1. Store only sorted momentum tuples including the anchor. Repeated labels must be symmetric in the associated Cartesian axes. The fitted path requests these representatives directly. Full external tensor mappings still undergo checks for all permutations.
 2. Expand component batches using the inverse leg shuffle and evaluate one finite Fourier transform per free axis. Each complex work grid has at most 524,288 elements unless a single component already exceeds that number. The chunk size also respects the user limit.

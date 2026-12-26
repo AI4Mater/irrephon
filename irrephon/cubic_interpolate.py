@@ -120,11 +120,12 @@ class CubicInterpolator:
         self._offsets = np.asarray(offsets)
         self._counts = np.diff(offsets + [len(images)])
 
-    def check_symmetry(self, operations, *, rtol=1e-6):
+    def check_symmetry(self, operations, *, rtol=1e-6, symprec=1e-5):
         """Raise unless every real-space block maps onto its image.
 
         The blocks and the point-symmetric image weights fix the tensor at all
-        wavevectors, so this holds away from the mesh as well.
+        wavevectors, so this holds away from the mesh as well. `symprec` in Å
+        is the tolerance with which the operations were found.
         """
         n = len(self.cells)
         inverse = np.linalg.inv(self.mesh)
@@ -140,7 +141,7 @@ class CubicInterpolator:
             mapped = inverse @ op.rotation @ self.mesh
             if np.max(abs(mapped - np.rint(mapped))) > 1e-9:
                 raise ValueError("cubic mesh breaks the crystal symmetry, use symmetry=False")
-            images, shifts = atom_map(self.crystal, op)
+            images, shifts = atom_map(self.crystal, op, symprec)
             r = cartesian_rotation(self.crystal, op)
             turned = np.einsum("atbucijk,xi,yj,zk->atbucxyz", self.blocks, r, r, r, optimize=True)
             base = self.cells @ op.rotation.T

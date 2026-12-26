@@ -7,7 +7,7 @@ import numpy as np
 from .cubic_design import step_grid, check_residual
 from .fitting import (_OUTCAR_TOLERANCE, _cartesian_mismatch, _require_poscar,
                       reshape_supercell_forces, supercell_crystal, vasp_site_permutation)
-from .realspace import check_lattice, read_force_table
+from .realspace import check_converged, check_lattice, read_force_table
 from .structure import Crystal
 
 
@@ -95,6 +95,7 @@ def read_geometry(root, host, order, shape, label, shift, seen):
     if positions is None or _cartesian_mismatch(positions, target, host.lattice) > _OUTCAR_TOLERANCE:
         raise ValueError(f"{label}: OUTCAR positions missing or inconsistent")
     check_lattice(path, host.lattice)
+    check_converged(path)
     return reshape_supercell_forces(table, shape[0], shape[1], order)
 
 

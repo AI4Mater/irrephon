@@ -184,6 +184,8 @@ $$
 \Gamma_q(g)\,\Gamma_q(h)=e^{-2\pi iq\cdot T(g,h)}\,\Gamma_q(gh) .
 $$
 
+This holds for $\Gamma_q$ as defined above, which `mechanical_matrix` returns with `translation_phase="cell"`. Its default includes the factor $e^{2\pi i\,q\cdot w}$, and the phase is then $e^{2\pi i\,(q-W_g^{\mathsf T}q)\cdot w_h}$.
+
 A representation up to phases is called **projective**. On the zone boundary the phases can rule out all ordinary irreps. The commutation relation, Schur's lemma and the counting still hold, provided that the atom-dependent vectors $L_\kappa$ are kept on every leg. The package decomposes the matrices $\Gamma_q(g)$ directly and needs no tables of irreps, so both kinds of group follow the same path.
 
 At X in diamond all irreps are two-dimensional and every branch is doubly degenerate. In a symmorphic crystal with the same point group, X has one-dimensional irreps as well, as in the rocksalt example.

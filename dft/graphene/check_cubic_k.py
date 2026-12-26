@@ -4,7 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from irrephon.cubic_io import read_cubic_stencil, write_cubic_inputs
 from irrephon.fitting import supercell_crystal
-from irrephon.realspace import outcar_lattice
+from irrephon.realspace import outcar_header
 from irrephon.structure import Crystal
 from .cubic_k import designs, derivatives, TABLE, STEPS, fit_hierarchy, ROOT
 
@@ -105,7 +105,7 @@ def main():
             force = .5*response(u) - 20*u.ravel() + 100*u.ravel()**4 + .0002
             rows = np.c_[crystal.cartesian, force.reshape(-1, 3)]
             np.savetxt(path.with_name("OUTCAR"), rows, fmt=["%.5f"]*3+["%.6f"]*3,
-                       header=outcar_lattice(crystal.lattice) + "POSITION TOTAL-FORCE\n --------", comments="")
+                       header=outcar_header(crystal.lattice) + "POSITION TOTAL-FORCE\n --------", footer="Elapsed time (sec): 1", comments="")
         intercept = read_cubic_stencil(stencil, root).intercept
         recovered, _ = fit_hierarchy(model, plans, [gamma, intercept[:18]])
         error = max(abs(derivatives(model, recovered)-d))

@@ -29,12 +29,12 @@ At lowest order two processes limit the lifetime of a phonon $\lambda=(q,j)$ wit
 
 $$
 \begin{aligned}
-\Gamma_\lambda=\frac{18\pi}{h^2}\sum_{p,ab}|\Psi_{\lambda ab}|^2\Big\{&(1+n_a+n_b)\,\delta(f-f_a-f_b)\\
+\Gamma_\lambda=\frac{18\pi}{h^2}\sum_{p,ab}|\Psi_{-\lambda,ab}|^2\Big\{&(1+n_a+n_b)\,\delta(f-f_a-f_b)\\
 &+(n_a-n_b)\,\big[\delta(f+f_a-f_b)-\delta(f-f_a+f_b)\big]\Big\}.
 \end{aligned}
 $$
 
-Phonon $a$ has the wavevector $p$ and phonon $b$ has $q-p$. The first line is the `decay` part and the second the `collision` part of [`linewidth`](../SELF_ENERGY.md). At zero temperature only decay remains. At high temperature $n\approx k_BT/hf$, and $\Gamma$ grows linearly with $T$.
+Phonon $a$ has the wavevector $p$ and phonon $b$ has $q-p$. All legs of $\Psi$ point inwards, so $-\lambda=(-q,j)$ makes the three wavevectors add up to zero. The first line is the `decay` part and the second the `collision` part of [`linewidth`](../SELF_ENERGY.md). At zero temperature only decay remains. At high temperature $n\approx k_BT/hf$, and $\Gamma$ grows linearly with $T$.
 
 The delta functions are integrated with linear tetrahedra or replaced by Gaussians. A computed width must be converged with respect to the integration mesh, and with Gaussians also with respect to their width.
 
@@ -59,16 +59,24 @@ With $P(x)=x/(x^2+\epsilon^2)$ the bubble is
 
 $$
 \begin{aligned}
-\Delta_\lambda^{\rm bubble}=\frac{18}{h^2}\sum_{p,ab}|\Psi_{\lambda ab}|^2\Big\{&(1+n_a+n_b)\big[P(f-f_a-f_b)-P(f+f_a+f_b)\big]\\
+\Delta_\lambda^{\rm bubble}=\frac{18}{h^2}\sum_{p,ab}|\Psi_{-\lambda,ab}|^2\Big\{&(1+n_a+n_b)\big[P(f-f_a-f_b)-P(f+f_a+f_b)\big]\\
 &+(n_a-n_b)\big[P(f+f_a-f_b)-P(f-f_a+f_b)\big]\Big\},
 \end{aligned}
 $$
 
-and the loop is
+The tadpole joins two cubic vertices by an optical mode $\nu$ at Γ,
+
+$$
+\Delta_\lambda^{\rm tadpole}=-\frac{36}{h^2}\sum_\nu\frac{\Psi_{-\lambda,\lambda,\nu}}{f_\nu}\Big[\sum_{pb}(2n_b+1)\,\Psi_{-b,b,\nu}\Big]^* .
+$$
+
+The bracket is proportional to the thermal force on the mode $\nu$. It vanishes when symmetry fixes all atomic positions, as in rocksalt and diamond. In both sums phonon $b$ has the wavevector $p$. The loop is
 
 $$
 \Delta_\lambda^{\rm loop}=\frac{12}{h}\sum_{pb}\Psi_{-\lambda,\lambda,-b,b}\,(2n_b+1).
 $$
+
+A single oscillator at zero temperature is a useful check. Its two cubic terms are $-24\Psi_3^2/(h^2f)$ and $-36\Psi_3^2/(h^2f)$, and the quartic term is $+12\Psi_4/h$, as in textbook perturbation theory. Fu's thesis prints $2n-1$ in the loop term of Eq. (5.5) and $\tau=1/\Gamma$ in Eq. (5.7). The formulas here differ from those on purpose. [The guide](../SELF_ENERGY.md) lists the differences.
 
 These are shifts at a fixed cell. Thermal expansion changes the frequency as well, by about $-\gamma f\,\Delta\Omega/\Omega$. Bubble and loop often cancel in large part. A shift computed without the quartic term can therefore have the wrong sign.
 
@@ -89,10 +97,10 @@ $$
 In reality a scattered phonon reappears in other modes. *Normal* processes, whose wavevectors add up to zero, conserve crystal momentum. They redistribute heat without resisting it. The full solution accounts for this with a symmetric **collision matrix** $M$,
 
 $$
-\kappa_{\alpha\beta}=\frac{1}{N_q\Omega}\sum_{\lambda\lambda'}B_{\lambda\alpha}\,(M^{-1})_{\lambda\lambda'}\,B_{\lambda'\beta},\qquad B_\lambda=\sqrt{C_\lambda}\,v_\lambda .
+\kappa_{\alpha\beta}=\frac{1}{N_q\Omega}\sum_{\lambda\lambda'}B_{\lambda\alpha}\,(M^{+})_{\lambda\lambda'}\,B_{\lambda'\beta},\qquad B_\lambda=\sqrt{C_\lambda}\,v_\lambda ,\qquad M=\mathrm{diag}(4\pi\Gamma)+A .
 $$
 
-The diagonal of $M$ holds the rates $4\pi\Gamma_\lambda$ and the rest couples modes. Without the coupling the RTA is recovered. The difference is small in many crystals at room temperature and large in crystals with strong bonds, such as diamond and graphene. [Transport](../TRANSPORT.md) explains the treatment of degenerate branches, symmetry and boundaries.
+The rates $4\pi\Gamma_\lambda$ are added to the diagonal, and the symmetric matrix $A$ couples modes. $A$ can have diagonal elements of its own, because a mode also couples to itself when the third phonon has the wavevector $2q$. $M^+$ is the pseudoinverse. It leaves out modes without a scattering rate, and the code raises an error if one of them would carry heat. Without $A$ the RTA is recovered. The difference is small in many crystals at room temperature and large in crystals with strong bonds, such as diamond and graphene. [Transport](../TRANSPORT.md) explains the treatment of degenerate branches, symmetry and boundaries.
 
 ```python
 import numpy as np

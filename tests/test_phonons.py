@@ -12,7 +12,7 @@ import numpy as np
 
 from irrephon.dynamical import central_force_model, dynamical_matrix, eigenvalues_to_thz, force_constant_matrix, little_group_matrices
 from irrephon.mechanical import mechanical_matrix
-from irrephon.realspace import outcar_lattice
+from irrephon.realspace import outcar_header
 from irrephon.spectra import phonon_spectrum, symmetry_report
 from irrephon.structure import Crystal, diamond, perovskite
 from irrephon.supercell import minimum_supercell
@@ -1466,10 +1466,10 @@ def test_manifest_geometry_is_rebuilt_from_the_probe():
             cartesian = (reference + 1.009 * displacement)[permutation]
             cartesian += lattice[:, 0]
             rows = callback(1.009 * displacement).reshape(-1, 3)[permutation]
-            lines = [outcar_lattice(lattice) + " POSITION                                       TOTAL-FORCE (eV/Angst)", "-" * 80]
+            lines = [outcar_header(lattice) + " POSITION                                       TOTAL-FORCE (eV/Angst)", "-" * 80]
             for position, force in zip(cartesian, rows):
                 lines.append(" ".join(f"{value: .16f}" for value in list(position) + list(force)))
-            lines.append(" total drift: 0 0 0")
+            lines += [" total drift: 0 0 0", " Elapsed time (sec): 1"]
             with open(os.path.join(folder, record["forces"]), "w") as handle:
                 handle.write("\n".join(lines) + "\n")
         try:
@@ -1668,10 +1668,10 @@ def test_raw_force_tolerance_and_distinct_force_files():
             reference = np.array(record["reference_frac"], dtype=float).reshape(-1, 3) @ lattice.T
             cartesian = (reference + displacement + 0.1 * displacement)[permutation]
             rows = callback(displacement).reshape(-1, 3)[permutation]
-            lines = [outcar_lattice(lattice) + " POSITION                                       TOTAL-FORCE (eV/Angst)", "-" * 80]
+            lines = [outcar_header(lattice) + " POSITION                                       TOTAL-FORCE (eV/Angst)", "-" * 80]
             for position, force in zip(cartesian, rows):
                 lines.append(" ".join(f"{value: .16f}" for value in list(position) + list(force)))
-            lines.append(" total drift: 0 0 0")
+            lines += [" total drift: 0 0 0", " Elapsed time (sec): 1"]
             with open(os.path.join(folder, record["forces"]), "w") as handle:
                 handle.write("\n".join(lines) + "\n")
         with warnings.catch_warnings(record=True) as caught:
@@ -1728,11 +1728,11 @@ def _write_manifest_forces(folder, crystal, pairs, outcar=False, position_decima
             rows = np.round(rows, force_decimals)
         position_format = ".16f" if position_decimals is None else f".{position_decimals}f"
         force_format = ".16f" if force_decimals is None else f".{force_decimals}f"
-        lines = [outcar_lattice(lattice) + " POSITION                                       TOTAL-FORCE (eV/Angst)", "-" * 80]
+        lines = [outcar_header(lattice) + " POSITION                                       TOTAL-FORCE (eV/Angst)", "-" * 80]
         for position, force in zip(cartesian, rows):
             values = [f"{value: {position_format}}" for value in position] + [f"{value: {force_format}}" for value in force]
             lines.append(" ".join(values))
-        lines.append(" total drift: 0 0 0")
+        lines += [" total drift: 0 0 0", " Elapsed time (sec): 1"]
         with open(path, "w") as handle:
             handle.write("\n".join(lines) + "\n")
 
@@ -2158,7 +2158,8 @@ def test_dipole_sum_is_complete_in_elongated_cells():
             hkl = hkl[np.all(hkl % 2 == hkl[:, :1] % 2, axis=1)]
             wave = hkl / np.array([a, b, c]) + reciprocal @ q
             expected = np.sum(np.sum(wave**2, axis=1) < cutoff**2)
-            assert len(_wavevectors(q, reciprocal, lattice, cutoff)) == expected, (a, b, c, q)
+            found = np.rint((_wavevectors(q, reciprocal, lattice, cutoff) - reciprocal @ q) @ lattice).astype(int)
+            assert len(np.unique(found, axis=0)) == len(found) == expected, (a, b, c, q)
 
 
 def _rutile():

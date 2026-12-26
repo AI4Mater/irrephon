@@ -19,7 +19,7 @@ from .harmonic import HarmonicModel, as_harmonic, same_crystal
 from .joint import design_measurements
 from .joint_io import fit_joint_manifest, write_joint_manifest
 from .nac import NacStrainDerivative, NacStrainPath
-from .realspace import check_lattice, read_force_table
+from .realspace import check_converged, check_lattice, check_response_loops, read_force_table
 from .structure import Crystal
 from .symmetry import space_group_operations
 
@@ -144,14 +144,14 @@ def read_dielectric(path, crystal):
     Reads the last tensors of a VASP LEPSILON OUTCAR for this primitive cell.
     """
     text = Path(path).read_text(errors="replace")
-    if "Elapsed time (sec)" not in text:
-        raise ValueError(f"{path} is incomplete")
     order = vasp_site_permutation(crystal.species)
     positions, _ = read_force_table(path, crystal.n_atoms)
     expected = crystal.cartesian[order]
     if positions is None or _cartesian_mismatch(positions, expected, crystal.lattice) > _OUTCAR_TOLERANCE:
         raise ValueError(f"{path} positions missing or from another cell")
     check_lattice(path, crystal.lattice)
+    check_converged(path)
+    check_response_loops(text, path)
     number = r"\s+[-+0-9.Ee]+"
     dielectric = re.findall(
         r"MACROSCOPIC STATIC DIELECTRIC TENSOR \(including local field effects in DFT\)\s*\n\s*-+\s*\n"

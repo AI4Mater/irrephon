@@ -1,0 +1,219 @@
+Excerpt of an OUTCAR from vasp.6.4.0
+--------------------------------------- Iteration      1(   1)  ---------------------------------------
+  free energy    TOTEN  =       198.59195495 eV
+  free energy    TOTEN  =       -28.60661262 eV
+  free energy    TOTEN  =       -37.34103921 eV
+  free energy    TOTEN  =       -37.50346886 eV
+  free energy    TOTEN  =       -37.50664481 eV
+  free energy    TOTEN  =       -31.59109674 eV
+  free energy    TOTEN  =       -31.45460426 eV
+  free energy    TOTEN  =       -31.41028424 eV
+  free energy    TOTEN  =       -31.38154576 eV
+  free energy    TOTEN  =       -31.38145175 eV
+  free energy    TOTEN  =       -31.38123947 eV
+  free energy    TOTEN  =       -31.38124266 eV
+  free energy    TOTEN  =       -31.38124248 eV
+  free energy    TOTEN  =       -31.38124251 eV
+  free energy    TOTEN  =       -31.38124249 eV
+  free energy    TOTEN  =       -31.38124248 eV
+------------------------ aborting loop because EDIFF is reached ----------------------------------------
+      direct lattice vectors                 reciprocal lattice vectors
+     0.000000000  2.515150000  2.515150000    -0.198795300  0.198795300  0.198795300
+     2.515150000  0.000000000  2.515150000     0.198795300 -0.198795300  0.198795300
+     2.515150000  2.515150000  0.000000000     0.198795300  0.198795300 -0.198795300
+ POSITION                                       TOTAL-FORCE (eV/Angst)
+ -----------------------------------------------------------------------------------
+      0.00000      0.00000      0.00000         0.000000      0.000000      0.000000
+      1.25758      1.25758      1.25758         0.000000     -0.000000      0.000000
+      3.77273      3.77273      3.77273        -0.000000     -0.000000     -0.000000
+ -----------------------------------------------------------------------------------
+    total drift:                                0.000000     -0.000000      0.000000
+  free  energy   TOTEN  =       -31.38124248 eV
+----------------------------------------- Iteration    1(   1)  ---------------------------------------
+  free energy    TOTEN  =       -90.14650232 eV
+  free energy    TOTEN  =       -92.70252916 eV
+  free energy    TOTEN  =       -93.35606523 eV
+  free energy    TOTEN  =       -93.49538792 eV
+  free energy    TOTEN  =       -93.52199665 eV
+  free energy    TOTEN  =       -93.52708419 eV
+  free energy    TOTEN  =       -93.52800438 eV
+  free energy    TOTEN  =       -93.52814378 eV
+  free energy    TOTEN  =       -93.52813350 eV
+  free energy    TOTEN  =       -93.52819799 eV
+  free energy    TOTEN  =       -93.52820061 eV
+  free energy    TOTEN  =       -93.52820086 eV
+  free energy    TOTEN  =       -93.52819888 eV
+  free energy    TOTEN  =       -93.52819884 eV
+  free energy    TOTEN  =       -93.52819829 eV
+  free energy    TOTEN  =       -93.52819838 eV
+  free energy    TOTEN  =       -93.52819809 eV
+  free energy    TOTEN  =       -93.52819839 eV
+  free energy    TOTEN  =       -93.52819826 eV
+  free energy    TOTEN  =       -93.52819832 eV
+------------------------ aborting loop because EDIFF is reached ----------------------------------------
+----------------------------------------- Iteration    2(   1)  ---------------------------------------
+  free energy    TOTEN  =       -87.96675778 eV
+  free energy    TOTEN  =       -90.01579923 eV
+  free energy    TOTEN  =       -90.70037639 eV
+  free energy    TOTEN  =       -90.84036986 eV
+  free energy    TOTEN  =       -90.86585164 eV
+  free energy    TOTEN  =       -90.87004892 eV
+  free energy    TOTEN  =       -90.87073028 eV
+  free energy    TOTEN  =       -90.87084554 eV
+  free energy    TOTEN  =       -90.87089811 eV
+  free energy    TOTEN  =       -90.87088288 eV
+  free energy    TOTEN  =       -90.87087462 eV
+  free energy    TOTEN  =       -90.87087038 eV
+  free energy    TOTEN  =       -90.87086907 eV
+  free energy    TOTEN  =       -90.87086808 eV
+  free energy    TOTEN  =       -90.87086795 eV
+  free energy    TOTEN  =       -90.87086792 eV
+  free energy    TOTEN  =       -90.87086800 eV
+  free energy    TOTEN  =       -90.87086804 eV
+  free energy    TOTEN  =       -90.87086796 eV
+------------------------ aborting loop because EDIFF is reached ----------------------------------------
+----------------------------------------- Iteration    3(   1)  ---------------------------------------
+  free energy    TOTEN  =       -92.29948154 eV
+  free energy    TOTEN  =       -92.60298159 eV
+  free energy    TOTEN  =       -93.25035795 eV
+  free energy    TOTEN  =       -93.42195843 eV
+  free energy    TOTEN  =       -93.46998801 eV
+  free energy    TOTEN  =       -93.48020703 eV
+  free energy    TOTEN  =       -93.48194817 eV
+  free energy    TOTEN  =       -93.48225853 eV
+  free energy    TOTEN  =       -93.48231904 eV
+  free energy    TOTEN  =       -93.48233209 eV
+  free energy    TOTEN  =       -93.48233500 eV
+  free energy    TOTEN  =       -93.48233539 eV
+  free energy    TOTEN  =       -93.48233551 eV
+  free energy    TOTEN  =       -93.48233551 eV
+  free energy    TOTEN  =       -93.48233551 eV
+  free energy    TOTEN  =       -93.48233547 eV
+  free energy    TOTEN  =       -93.48233550 eV
+  free energy    TOTEN  =       -93.48233550 eV
+  free energy    TOTEN  =       -93.48233549 eV
+  free energy    TOTEN  =       -93.48233549 eV
+  free energy    TOTEN  =       -93.48233549 eV
+  free energy    TOTEN  =       -93.48233549 eV
+------------------------ aborting loop because EDIFF is reached ----------------------------------------
+----------------------------------------- Iteration    1(   1)  ---------------------------------------
+  free energy    TOTEN  =        -0.41877417 eV
+  free energy    TOTEN  =        -0.43997796 eV
+  free energy    TOTEN  =        -0.44218832 eV
+  free energy    TOTEN  =        -0.44252021 eV
+  free energy    TOTEN  =        -0.44256861 eV
+  free energy    TOTEN  =        -0.44257574 eV
+  free energy    TOTEN  =        -0.44257685 eV
+  free energy    TOTEN  =        -0.44257703 eV
+  free energy    TOTEN  =        -0.44257705 eV
+  free energy    TOTEN  =        -0.44257706 eV
+  free energy    TOTEN  =        -0.44257706 eV
+  free energy    TOTEN  =        -0.44257706 eV
+  free energy    TOTEN  =        -0.44257706 eV
+------------------------ aborting loop because EDIFF is reached ----------------------------------------
+----------------------------------------- Iteration    2(   1)  ---------------------------------------
+  free energy    TOTEN  =        -0.38330570 eV
+  free energy    TOTEN  =        -0.40147801 eV
+  free energy    TOTEN  =        -0.40319338 eV
+  free energy    TOTEN  =        -0.40346155 eV
+  free energy    TOTEN  =        -0.40350072 eV
+  free energy    TOTEN  =        -0.40350650 eV
+  free energy    TOTEN  =        -0.40350732 eV
+  free energy    TOTEN  =        -0.40350744 eV
+  free energy    TOTEN  =        -0.40350746 eV
+  free energy    TOTEN  =        -0.40350746 eV
+  free energy    TOTEN  =        -0.40350746 eV
+  free energy    TOTEN  =        -0.40350746 eV
+  free energy    TOTEN  =        -0.40350746 eV
+  free energy    TOTEN  =        -0.40350746 eV
+------------------------ aborting loop because EDIFF is reached ----------------------------------------
+----------------------------------------- Iteration    3(   1)  ---------------------------------------
+  free energy    TOTEN  =        -0.46398251 eV
+  free energy    TOTEN  =        -0.47549381 eV
+  free energy    TOTEN  =        -0.47686271 eV
+  free energy    TOTEN  =        -0.47711244 eV
+  free energy    TOTEN  =        -0.47715896 eV
+  free energy    TOTEN  =        -0.47716839 eV
+  free energy    TOTEN  =        -0.47717033 eV
+  free energy    TOTEN  =        -0.47717074 eV
+  free energy    TOTEN  =        -0.47717084 eV
+  free energy    TOTEN  =        -0.47717086 eV
+  free energy    TOTEN  =        -0.47717086 eV
+  free energy    TOTEN  =        -0.47717086 eV
+  free energy    TOTEN  =        -0.47717086 eV
+------------------------ aborting loop because EDIFF is reached ----------------------------------------
+----------------------------------------- Iteration    1(   1)  ---------------------------------------
+  free energy    TOTEN  =        -0.42228015 eV
+  free energy    TOTEN  =        -0.43897889 eV
+  free energy    TOTEN  =        -0.43068305 eV
+  free energy    TOTEN  =        -0.43784877 eV
+  free energy    TOTEN  =        -0.44074947 eV
+  free energy    TOTEN  =        -0.44094350 eV
+  free energy    TOTEN  =        -0.44105575 eV
+  free energy    TOTEN  =        -0.44105975 eV
+  free energy    TOTEN  =        -0.44106559 eV
+  free energy    TOTEN  =        -0.44106454 eV
+  free energy    TOTEN  =        -0.44106252 eV
+  free energy    TOTEN  =        -0.44106326 eV
+  free energy    TOTEN  =        -0.44106333 eV
+  free energy    TOTEN  =        -0.44106381 eV
+------------------------ aborting loop because EDIFF is reached ----------------------------------------
+----------------------------------------- Iteration    2(   1)  ---------------------------------------
+  free energy    TOTEN  =        -0.42190013 eV
+  free energy    TOTEN  =        -0.43898677 eV
+  free energy    TOTEN  =        -0.43068591 eV
+  free energy    TOTEN  =        -0.43784943 eV
+  free energy    TOTEN  =        -0.44074887 eV
+  free energy    TOTEN  =        -0.44094424 eV
+  free energy    TOTEN  =        -0.44105553 eV
+  free energy    TOTEN  =        -0.44106033 eV
+  free energy    TOTEN  =        -0.44106459 eV
+  free energy    TOTEN  =        -0.44106493 eV
+  free energy    TOTEN  =        -0.44106310 eV
+  free energy    TOTEN  =        -0.44106403 eV
+  free energy    TOTEN  =        -0.44106309 eV
+  free energy    TOTEN  =        -0.44106368 eV
+------------------------ aborting loop because EDIFF is reached ----------------------------------------
+----------------------------------------- Iteration    3(   1)  ---------------------------------------
+  free energy    TOTEN  =        -0.42188209 eV
+  free energy    TOTEN  =        -0.43898342 eV
+  free energy    TOTEN  =        -0.43068496 eV
+  free energy    TOTEN  =        -0.43784887 eV
+  free energy    TOTEN  =        -0.44074911 eV
+  free energy    TOTEN  =        -0.44094274 eV
+  free energy    TOTEN  =        -0.44105560 eV
+  free energy    TOTEN  =        -0.44105943 eV
+  free energy    TOTEN  =        -0.44106478 eV
+  free energy    TOTEN  =        -0.44106510 eV
+  free energy    TOTEN  =        -0.44106331 eV
+  free energy    TOTEN  =        -0.44106328 eV
+  free energy    TOTEN  =        -0.44106387 eV
+  free energy    TOTEN  =        -0.44106328 eV
+------------------------ aborting loop because EDIFF is reached ----------------------------------------
+ MACROSCOPIC STATIC DIELECTRIC TENSOR (including local field effects in DFT)
+ ------------------------------------------------------
+           5.813705    -0.000000     0.000000
+          -0.000000     5.813705     0.000000
+           0.000000     0.000000     5.813705
+ ------------------------------------------------------
+ MACROSCOPIC STATIC DIELECTRIC TENSOR (including local field effects in DFT)
+ ------------------------------------------------------
+           5.813705    -0.000000     0.000000
+          -0.000000     5.813705     0.000000
+           0.000000     0.000000     5.813705
+ ------------------------------------------------------
+ BORN EFFECTIVE CHARGES (including local field effects) (in |e|, cummulative output)
+ ---------------------------------------------------------------------------------
+ ion    1
+    1     5.74078    -0.00000     0.00000
+    2    -0.00000     5.74078     0.00000
+    3     0.00000     0.00000     5.74078
+ ion    2
+    1    -2.87039     0.00000    -0.00000
+    2     0.00000    -2.87039    -0.00000
+    3    -0.00000    -0.00000    -2.87039
+ ion    3
+    1    -2.87039     0.00000    -0.00000
+    2     0.00000    -2.87039    -0.00000
+    3    -0.00000    -0.00000    -2.87039
+                         Elapsed time (sec):      330.341

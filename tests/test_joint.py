@@ -3,7 +3,7 @@ import numpy as np
 
 from irrephon.fitting import supercell_force_function
 from irrephon.interpolate import expand_mesh, pairs_from_mesh
-from irrephon.realspace import outcar_lattice
+from irrephon.realspace import outcar_header
 from benchmarks.reproduce_prb import fluorite
 from irrephon.structure import diamond
 
@@ -73,22 +73,28 @@ def test_joint_manifest():
                 assert abs(np.max(np.linalg.norm(pattern, axis=2)) - .007) < 1e-10
                 forces = evaluate(pattern).reshape(-1, 3)[order]
                 with (folder / "OUTCAR").open("w") as out:
-                    out.write(outcar_lattice(host.lattice))
+                    out.write(outcar_header(host.lattice))
                     print(" POSITION TOTAL-FORCE (eV/Angst)\n -------------------", file=out)
-                    np.savetxt(out, np.c_[displaced.cartesian, forces], fmt="%.12f")
+                    np.savetxt(out, np.c_[displaced.cartesian, forces], fmt="%.12f", footer="Elapsed time (sec): 1", comments="")
         saved, fit = fit_joint_manifest(root)
         np.testing.assert_allclose(fit.coefficients, values, atol=1e-8)
         assert fit.relative_residual < 1e-8 and saved.pairs(fit)
         paths = [root / f"p000_{sign}/OUTCAR" for sign in ("plus", "minus")]
-        tables = [np.loadtxt(path, skiprows=6) for path in paths]
+        tables = [np.loadtxt(path, skiprows=7, comments="Elapsed") for path in paths]
 
-        cell = outcar_lattice(supercell_crystal(crystal, plan.probes[0].supercell).lattice)
+        text = paths[0].read_text()
+        paths[0].write_text(text.replace("EDIFF is reached", "EDIFF was not reached"))
+        with np.testing.assert_raises_regex(ValueError, "unconverged"):
+            fit_joint_manifest(root)
+        paths[0].write_text(text)
+
+        cell = outcar_header(supercell_crystal(crystal, plan.probes[0].supercell).lattice)
 
         def scale_pair(a, b):
             for path, table, factor in zip(paths, tables, (a, b)):
                 changed = table.copy()
                 changed[:, 3:] *= factor
-                np.savetxt(path, changed, header=cell + "POSITION TOTAL-FORCE\n ----------", comments="")
+                np.savetxt(path, changed, header=cell + "POSITION TOTAL-FORCE\n ----------", footer="Elapsed time (sec): 1", comments="")
 
         scale_pair(1.05, 1.05)
         with np.testing.assert_warns(UserWarning):

@@ -38,6 +38,3 @@ vasprun.xml
 /dft/graphene/gamma_quartic_superseded_0108/
 *.zip
 *.html
-
-# The zirconia dielectric output is read by the tests
-!/dft/zirconia/hkp_results/dielectric/OUTCAR

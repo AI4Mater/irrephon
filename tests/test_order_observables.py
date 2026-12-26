@@ -14,7 +14,7 @@ from irrephon.fitting import supercell_crystal, vasp_site_permutation
 from irrephon.order import OrderMesh
 from irrephon.order_design import OrderCell, _fractions, _simple_basis, design_order
 from irrephon.order_io import fit_order_manifest, write_order_inputs
-from irrephon.realspace import outcar_lattice
+from irrephon.realspace import outcar_header
 from benchmarks.reproduce_order import bond_model
 from irrephon.structure import Crystal
 from irrephon.supercell import cells_in_supercell
@@ -230,7 +230,7 @@ def write_outputs(root, crystal, shifts, order, derivative, sign=1.0):
         table = np.column_stack((host.cartesian + u.reshape(-1, 3), call[1](s, u).reshape(-1, 3)))[order_]
         with (folder / "OUTCAR").open("w") as out:
             out.write("--- Iteration      1(   1)  ---\naborting loop because EDIFF is reached\n")
-            out.write(outcar_lattice(host.lattice))
+            out.write(outcar_header(host.lattice))
             out.write(f"  free  energy   TOTEN  = {call[0](s, u) - 27.0:22.12f} eV\n")
             out.write("POSITION TOTAL-FORCE (eV/Angst)\n----\n")
             np.savetxt(out, table, fmt=["%.5f"] * 3 + ["%.10f"] * 3)
@@ -329,6 +329,20 @@ class FileTests(unittest.TestCase):
             (r'name="initialpos"', 'name="other"', "no input structure"),
         ):
             path.write_text(text[:start] + re.sub(old, new, text[start:], count=1))
+            with self.assertRaisesRegex(ValueError, message):
+                fit_order_manifest(plan, root, STEPS, force_atol=1e-8)
+        # The run starts at the right displacement and computes the Hessian after a move.
+        moved = (root / other["id"] / "vasprun.xml").read_text()
+        wrong = moved[moved.index('<structure name="initialpos">') : moved.index("<calculation>")]
+        hessian = moved[moved.index("<dynmat>") : moved.index("</calculation>")]
+        begin, end = text.index("<calculation>"), text.index("</modeling>")
+        unnamed = wrong.replace(' name="initialpos"', "")
+        for tail, message in (
+            (f"<calculation>{unnamed}{hessian}</calculation>", "calculation 1 positions"),
+            (text[begin:end] + wrong.replace("initialpos", "finalpos"), "finalpos positions"),
+            (2 * text[begin:end], "found 2"),
+        ):
+            path.write_text(text[:begin] + tail + "</modeling>")
             with self.assertRaisesRegex(ValueError, message):
                 fit_order_manifest(plan, root, STEPS, force_atol=1e-8)
         first = re.search(r"<c>(\w+) *</c><c>1</c>", text)

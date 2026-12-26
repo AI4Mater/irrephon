@@ -1,6 +1,6 @@
 """Compare the silicon 2x2x2 Fu fit with phonopy at Gamma, X and L.
 
-OUTCAR files are copied from each run directory onto the manifest force
+Excerpts of each run directory's OUTCAR are written to the manifest force
 names. The fit is judged by the relative residual and the OUTCAR total-drift
 line. Frequencies use asr="project". The keep setting is printed so the
 acoustic branches are visible; agreement of the two settings is not a
@@ -10,7 +10,6 @@ uniform translations.
 
 from __future__ import annotations
 
-import shutil
 from pathlib import Path
 
 import numpy as np
@@ -21,6 +20,8 @@ from irrephon.fitting import phi_from_manifest
 from irrephon.interpolate import expand_mesh, pairs_from_mesh
 from irrephon.spectra import phonon_spectrum
 from irrephon.structure import Crystal
+
+from ..outcar_excerpt import excerpt
 
 ROOT = Path(__file__).resolve().parent / "pilot"
 MESH = 2 * np.eye(3, dtype=int)
@@ -51,7 +52,7 @@ def attach_forces() -> list[tuple[str, np.ndarray]]:
             if not source.is_file() or source.stat().st_size < 1000:
                 raise SystemExit(f"missing force OUTCAR {source}")
             destination = manifest / f"FORCES_{record_id}"
-            shutil.copyfile(source, destination)
+            destination.write_text(excerpt(source.read_text(errors="replace")))
             drift = total_drift(source)
             drifts.append((f"q_{label}_{record_id}", drift))
             print(f"{label} {record_id} total drift {drift} eV/A")

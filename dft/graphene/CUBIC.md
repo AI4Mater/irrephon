@@ -31,7 +31,7 @@ For $u_i=e_i\cdot u$, the cubic term per primitive cell is $d(3u_0^2u_1-u_1^3)/6
 
 [gamma_cubic](gamma_cubic) contains nine static inputs. The manifest covers equilibrium and six signed C1 x displacements at 0.02, 0.04 and 0.06 Å. The analysis separately checks C1 y displacements of ±0.04 Å in `y_plus` and `y_minus`. The predicted even y force on C1 for this pair is $-dh^2/(4\sqrt2)$ to leading order. This pair never enters the x fit. The single-step y estimate can include higher-order terms.
 
-All nine use the primitive Γ-centered 100×100×1 KPOINTS from [forces.json](forces.json). The INCAR comes from [the archived K-cell run](k_cell/xp/INCAR) with only SYSTEM renamed. The original primitive INCAR was unavailable for comparison. The nine local OUTCARs contain the measured forces. POTCAR remains on hkp.
+All nine use the primitive Γ-centered 100×100×1 KPOINTS from [forces.json](forces.json). The INCAR comes from [the archived K-cell run](k_cell/xp/INCAR) with only SYSTEM renamed. The original primitive INCAR was unavailable for comparison. The nine local OUTCARs contain the measured forces. POTCAR files are not included.
 
 The fit uses the measured equilibrium forces and extrapolates the three x responses linearly in $h^2$. Add `--weight-h4` for weights $h^4$ on the differentiated responses. By default the weights are equal. Relative residuals above 1% warn and above 10% raise for the step fit, symmetry fit and y prediction. A common scale error can evade all three checks. This pilot measures one of twelve Γ/K coefficients.
 

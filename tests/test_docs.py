@@ -12,7 +12,7 @@ from pathlib import Path
 import numpy as np
 
 DOCS = Path(__file__).resolve().parents[1] / "docs"
-NUMBER = re.compile(r"[-+]?\d+\.?\d*(?:e[-+]?\d+)?")
+NUMBER = re.compile(r"[-+]?\d+\.?\d*(?:[eE][-+]?\d+)?")
 
 
 def blocks(text):
@@ -22,12 +22,15 @@ def blocks(text):
 
 
 def same(printed, expected):
-    """Equal words, and numbers equal to 2% or two units of the last printed digit."""
-    if NUMBER.sub("#", printed).split() != NUMBER.sub("#", expected).split():
+    """Equal words, equal integers, and decimals equal to one unit of the last printed digit."""
+    # A minus sign can take the place of the space that NumPy puts after a bracket.
+    words = [re.sub(r"\[\s+", "[", NUMBER.sub("#", s)).split() for s in (printed, expected)]
+    if words[0] != words[1]:
         return False
     for a, b in zip(NUMBER.findall(printed), NUMBER.findall(expected), strict=True):
-        digits = len(b.partition(".")[2])
-        if abs(float(a) - float(b)) > max(2.1 * 10.0**-digits if "." in b else 0, 0.02 * abs(float(b)) * ("." in b)):
+        mantissa, _, exponent = b.lower().partition("e")
+        unit = 10.0 ** (int(exponent or 0) - len(mantissa.partition(".")[2])) if "." in b else 0
+        if abs(float(a) - float(b)) > 1.01 * unit:
             return False
     return True
 
@@ -44,6 +47,14 @@ def run(path):
 
 class ManualTests(unittest.TestCase):
     def check(self, name):
+        text = (DOCS / name).read_text()
+        fences = re.findall(r"^```(.*)$", text, re.M)
+        self.assertEqual(set(fences[1::2]), {""})
+        self.assertLessEqual(set(fences[::2]), {"python", "text", "bash"})
+        found = blocks(text)
+        # Every example runs, and every printed output belongs to one.
+        self.assertEqual(len(found), fences.count("python"))
+        self.assertEqual(sum(expected is not None for _, expected in found), fences.count("text"))
         count = 0
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
@@ -54,6 +65,11 @@ class ManualTests(unittest.TestCase):
                     count += 1
         self.assertGreater(count, 0)
 
+    def test_comparison(self):
+        self.assertTrue(same("a 0.12 3 1.0E-05", "a 0.13 3 1.0e-5"))
+        for printed, expected in (("0.0", "0.2"), ("1.9e-5", "1.0e-5"), ("3.473", "3.53"), ("3", "4"), ("a", "b")):
+            self.assertFalse(same(printed, expected), printed)
+
     def test_docstrings(self):
         attempted = 0
         for name in ("differences", "harmonic", "order", "order_design", "spectra", "structure"):
@@ -63,8 +79,8 @@ class ManualTests(unittest.TestCase):
         self.assertGreater(attempted, 0)
 
 
-for page in ["tutorial.md", *sorted(f"theory/{p.name}" for p in (DOCS / "theory").glob("[1-9]*.md"))]:
-    name = re.sub(r"\W+", "_", page.removesuffix(".md"))
+for page in ["../README.md", "tutorial.md", *sorted(f"theory/{p.name}" for p in (DOCS / "theory").glob("[1-9]*.md"))]:
+    name = re.sub(r"\W+", "_", page.removesuffix(".md")).strip("_")
     setattr(ManualTests, f"test_{name}", lambda self, page=page: self.check(page))
 
 

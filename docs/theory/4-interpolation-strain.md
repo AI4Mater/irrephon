@@ -18,7 +18,7 @@ $$
 
 where $\mathcal I_R$ is the set of tied shortest images for the pair of atoms in question. At mesh points all images have the same phase, and the interpolation returns the measured value exactly. Between them it is accurate if interactions beyond the supercell boundary are negligible.
 
-At order $N$ the package measures the images of each leg from the first atom, the *anchor*. If interactions are folded back at the supercell boundary, a different anchor gives a slightly different tensor between mesh points. An average over anchors restores the permutation symmetry and the acoustic sum rule there. The [cubic](../GRUNEISEN.md) and [general](../ORDER_INTERPOLATION.md) guides describe the options.
+At order $N$ the package measures the images of each leg from the first atom, the *anchor*. If interactions are folded back at the supercell boundary, a different anchor gives a slightly different tensor between mesh points. An equal average over the $N$ anchors restores the permutation symmetry, but it can violate the acoustic sum rule. The *weighted* average restores both. Its weights depend on the wavevectors, and a leg at Γ gets no weight as anchor when another leg is away from Γ. The *symmetric* packing averages equally and then projects uniform translations out of every leg. This also changes long-wavelength acoustic terms, so prefer the weighted average for those. The [cubic](../GRUNEISEN.md) and [general](../ORDER_INTERPOLATION.md) guides describe the options.
 
 ## Polar crystals
 

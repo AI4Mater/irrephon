@@ -11,7 +11,7 @@ from irrephon.dynamical import Pair, central_force_model, eigenvalues_to_thz
 from irrephon.harmonic import HarmonicModel
 from irrephon.nac import NonanalyticCorrection
 from irrephon.structure import Crystal
-from irrephon.symmetry import grid_symmetry
+from irrephon.symmetry import grid_symmetry, space_group_operations
 from .test_phonons import _wurtzite
 
 
@@ -179,6 +179,18 @@ class DosTests(unittest.TestCase):
                 np.testing.assert_allclose(delta, np.rint(delta), atol=1e-9)
         # An unequal in-plane mesh keeps only operations that map it to itself.
         self.assertGreater(len(grid_symmetry(c, [3, 2, 2]).representatives), 4)
+
+    def test_symmetry_check_of_a_noisy_cell(self):
+        # Atoms 1.2e-5 Å off their sites map onto each other only at a looser tolerance.
+        c = Crystal(4 * np.eye(3), ["Na", "Cl", "Cl"], np.array([[0, 0, 0], [0.5, 0, 0], [0.5 + 3e-6, 0.5, 0]]), np.ones(3))
+        loose = space_group_operations(c, 1e-4)
+        self.assertGreater(len(loose), len(space_group_operations(c, 1e-6)))
+        born = np.array([2, -1, -1])[:, None, None] * np.eye(3)
+        nac = NonanalyticCorrection(c, born, 3 * np.eye(3), symprec=1e-4, symmetrize_tensors=True)
+        nac.check_symmetry(loose)
+        HarmonicModel(c, [], nac).check_symmetry(loose, symprec=1e-4)
+        with self.assertRaisesRegex(RuntimeError, "map atoms"):
+            HarmonicModel(c, []).check_symmetry(loose)
 
     def test_dipole_must_share_the_grid_symmetry(self):
         # The offset makes the crystal tetragonal at the tolerance of the tensors

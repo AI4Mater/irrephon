@@ -636,7 +636,7 @@ def callback_from_manifest(directory: str):
     from the probe, sign, and step. A plain three-column table has no
     positions and cannot be checked that way.
     """
-    from .realspace import check_lattice, read_force_table
+    from .realspace import check_converged, check_lattice, read_force_table
 
     path = os.path.join(directory, "manifest.json")
     with open(path) as handle:
@@ -663,6 +663,7 @@ def callback_from_manifest(directory: str):
         if positions is not None:
             mismatches.append(_require_force_positions(positions, record, manifest, permutation))
             check_lattice(force_path, host.lattice)
+            check_converged(force_path)
         force = reshape_supercell_forces(table, n_cells, n_atoms, permutation)
         displacement = np.asarray(record["displacement"], dtype=float)
         if displacement.shape != force.shape:

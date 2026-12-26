@@ -1,6 +1,7 @@
 """Rigid translation of graphene's p001 pairs and propagation to the two fit windows."""
 
 import json
+import os
 import re
 import subprocess
 import tarfile
@@ -76,7 +77,7 @@ cmp {name}/POTCAR ../gamma_quartic/{name}/POTCAR
 """
     files = ("POSCAR", "KPOINTS", "INCAR", "OUTCAR", "forces.txt")
     cmd += "tar czf - " + " ".join(f"{name}/{file}" for name in names for file in files)
-    bundle = subprocess.check_output(["ssh", "-oBatchMode=yes", "hkp", cmd], timeout=180)
+    bundle = subprocess.check_output(["ssh", "-oBatchMode=yes", os.environ["VASP_HOST"], cmd], timeout=180)
     with (
         TemporaryDirectory(dir=ROOT) as tmp,
         tarfile.open(fileobj=BytesIO(bundle), mode="r:gz") as archive,

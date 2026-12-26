@@ -13,6 +13,7 @@ from .cubic_io import read_geometry
 from .differences import TailFit, _Geometries, _real
 from .fitting import _OUTCAR_TOLERANCE, _cartesian_mismatch, supercell_crystal, vasp_site_permutation
 from .order_design import Measurement, OrderCell, OrderFit, _repeat, _sample
+from .realspace import check_response_loops
 from .structure import Crystal
 
 
@@ -218,45 +219,44 @@ def _energy(text, name):
     return np.array(float(values[-1]))
 
 
-def _check_loops(text, name):
-    """Require convergence of the ground state and of every linear-response loop."""
-    loops = re.split(r"Iteration\s+\d+\(\s*1\)", text)[1:]
-    if len(loops) < 2:
-        raise ValueError(f"{name}: OUTCAR has no linear-response loops")
-    bad = sum("EDIFF is reached" not in loop for loop in loops)
-    if bad:
-        raise ValueError(f"{name}: {bad} of {len(loops)} electronic loops unconverged")
-
-
 def _check_structure(path, host, permutation, shift):
-    """The input structure in vasprun.xml must be the displaced cell of this record."""
-    species, types, structure = None, None, None
-    # The file can start with a reduced primitive cell, so select by name.
+    """Every structure in vasprun.xml must be the displaced cell of this record.
+
+    The Hessian belongs to the structure of its own calculation, which a run
+    that moves atoms does not share with the input structure.
+    """
+    species, types, structures, hessians = None, None, {}, 0
     for _, node in ElementTree.iterparse(path):
         if node.tag == "atominfo":
             species = [(row.findtext("c") or "").strip() for row in node.findall("array[@name='atoms']/set/rc")]
             # phonopy removes the mass weights of the Hessian with these counts.
             rows = [[c.text or "" for c in row] for row in node.findall("array[@name='atomtypes']/set/rc")]
             types = [row[1].strip() for row in rows for _ in range(int(row[0]))]
-        elif node.tag == "structure" and node.get("name") == "initialpos":
-            structure = node
-            break
-    if structure is None or not species:
+        elif node.tag == "structure" and node.get("name") != "primitive_cell":
+            # The file can start with a reduced primitive cell, which is not computed.
+            structures[node.get("name") or f"calculation {len(structures)}"] = node
+        elif node.tag == "dynmat":
+            hessians += len(node.findall("varray[@name='hessian']"))
+        elif node.tag in ("scstep", "eigenvalues", "projected", "dos"):
+            node.clear()
+    if "initialpos" not in structures or not species:
         raise ValueError(f"{path}: no input structure")
+    if hessians != 1:
+        raise ValueError(f"{path}: expected one Hessian, found {hessians}")
     if not species == types == [host.species[i] for i in permutation]:
         raise ValueError(f"{path}: site order or atom counts differ from the design")
-
-    def table(where):
-        return np.array([(v.text or "").split() for v in structure.findall(where)], float)
-
-    basis, frac = table("crystal/varray[@name='basis']/v"), table("varray[@name='positions']/v")
-    if basis.shape != (3, 3) or not np.max(abs(basis - host.lattice.T)) <= _OUTCAR_TOLERANCE:
-        raise ValueError(f"{path}: lattice belongs to another cell")
     expected = (host.cartesian + shift.reshape(-1, 3))[permutation]
-    if frac.shape != expected.shape or not (
-        _cartesian_mismatch(frac @ host.lattice.T, expected, host.lattice) <= _OUTCAR_TOLERANCE
-    ):
-        raise ValueError(f"{path}: positions inconsistent with the displacement")
+    for name, structure in structures.items():
+        basis, frac = (
+            np.array([(v.text or "").split() for v in structure.findall(where)], float)
+            for where in ("crystal/varray[@name='basis']/v", "varray[@name='positions']/v")
+        )
+        if basis.shape != (3, 3) or not np.max(abs(basis - host.lattice.T)) <= _OUTCAR_TOLERANCE:
+            raise ValueError(f"{path}: {name} lattice belongs to another cell")
+        if frac.shape != expected.shape or not (
+            _cartesian_mismatch(frac @ host.lattice.T, expected, host.lattice) <= _OUTCAR_TOLERANCE
+        ):
+            raise ValueError(f"{path}: {name} positions inconsistent with the displacement")
 
 
 def _force_constants(path, host, permutation, shift):
@@ -293,7 +293,7 @@ def _reader(root, records, hosts, force_atol, warn, fail, derivative=1):
         ):
             raise ValueError(f"{name}: incomplete, unconverged or nonstatic calculation")
         if derivative == 2:
-            _check_loops(text, name)
+            check_response_loops(text, name)
         key = tuple(np.ravel(r["cell"]))
         host = hosts[key]
         u = np.asarray(r["shift"])

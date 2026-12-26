@@ -12,7 +12,7 @@ from .fitting import (
     vasp_site_permutation,
 )
 from .joint import JointPlan, Probe, design_measurements
-from .realspace import check_lattice, read_force_table
+from .realspace import check_converged, check_lattice, read_force_table
 from .structure import Crystal
 
 
@@ -87,6 +87,7 @@ def read_joint_responses(directory):
             if positions is None or _cartesian_mismatch(positions, expected, host.lattice) > _OUTCAR_TOLERANCE:
                 raise ValueError(f"{label} OUTCAR positions missing or inconsistent with displacement")
             check_lattice(path, host.lattice)
+            check_converged(path)
             forces.append(reshape_supercell_forces(table, host.n_atoms // crystal.n_atoms,
                                                    crystal.n_atoms, order))
         difference = forces[0] - forces[1]
