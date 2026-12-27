@@ -25,6 +25,9 @@ extensions = [
 ]
 exclude_patterns = ["_build", "pypi.md"]  # pypi.md is the package description on PyPI
 html_theme = "sphinx_rtd_theme"
+html_theme_options = {"logo_only": True}
+html_logo = "_static/irrephon-logo-dark.svg"
+html_favicon = "_static/irrephon.png"
 html_static_path = ["_static"]
 html_css_files = ["custom.css"]
 html_js_files = [("labs.js", {"defer": "defer"})]

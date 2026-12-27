@@ -1,4 +1,9 @@
-# irrephon
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/_static/irrephon-logo-dark.svg">
+    <img src="docs/_static/irrephon-logo.svg" width="286" alt="irrephon">
+  </picture>
+</h1>
 
 **[Manual](https://irrephon.readthedocs.io/en/latest/)** · **[Tutorial](https://irrephon.readthedocs.io/en/latest/tutorial.html)** · **[Recipes](https://irrephon.readthedocs.io/en/latest/recipes.html)** · **[API](https://irrephon.readthedocs.io/en/latest/api.html)**
 

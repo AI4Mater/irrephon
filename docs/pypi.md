@@ -1,4 +1,4 @@
-# irrephon
+<h1><img src="https://raw.githubusercontent.com/ai4mater/irrephon/main/docs/_static/irrephon-logo.png" width="286" alt="irrephon"></h1>
 
 [Manual](https://irrephon.readthedocs.io/en/latest/) · [Tutorial](https://irrephon.readthedocs.io/en/latest/tutorial.html) · [Source code](https://github.com/ai4mater/irrephon)
 

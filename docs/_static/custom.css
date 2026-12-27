@@ -1,3 +1,6 @@
+.wy-side-nav-search { background-color: #10243b; }
+.wy-side-nav-search a img.logo { width: 190px; height: auto; }
+
 /* Wrap table text, so that wide tables fit the page. */
 .wy-table-responsive table td, .wy-table-responsive table th { white-space: normal; }
 
