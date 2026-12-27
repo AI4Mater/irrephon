@@ -1,0 +1,153 @@
+# Thermal expansion and elastic constants
+
+This guide shows how to get the shape of a crystal, its elastic constants and its sound velocities at any temperature and stress.
+
+**Before you start.** You need a relaxed crystal and a way to calculate stresses or energies and phonons of strained cells. [Strain](theory/4-interpolation-strain.md#strain) explains why crystals expand.
+
+**In short.** `design_strains` lists the strained cells. `fit_strain_energy` turns their stresses into the elastic energy. `Quasiharmonic` adds the phonons of a few strained cells, and its method `state` returns the equilibrium at one temperature and stress.
+
+## How it works
+
+The method is the generalized quasiharmonic approximation of M. A. Mathis, A. Khanolkar, L. Fu and coworkers, [Phys. Rev. B **106**, 014314 (2022)](https://doi.org/10.1103/PhysRevB.106.014314). A strain $\varepsilon$ changes the lattice $A$ to $(1+\varepsilon)A$, where $\varepsilon$ is a symmetric $3\times3$ matrix. The free energy per cell is
+
+$$
+F(T,\varepsilon)=V(\varepsilon)+\frac{1}{N_q}\sum_{qj}\left[\frac{h f_{qj}(\varepsilon)}{2}+k_BT\ln\left(1-e^{-h f_{qj}(\varepsilon)/k_BT}\right)\right].
+$$
+
+$V$ is the energy of the crystal at rest. The phonons are harmonic in each strained cell, but their frequencies depend on the strain. The crystal takes the strain at which $F$ balances the applied stress.
+
+**Symmetry reduces the work.** If a rotation belongs to the point group, a strain and its rotated copy have the same $V$ and the same free energy. Both functions can therefore contain only polynomials of the strain that no such rotation changes. A cubic crystal has $1$, $3$, $6$ and $11$ of them at orders $1$ to $4$. Without symmetry there would be $6$, $21$, $56$ and $126$. `design_strains` looks for a small set of strains that determines them all. A calculated stress has six components and an energy is one number, so stresses need fewer cells. For all orders up to four, a cubic crystal needs $13$ cells with stresses and $45$ with energies.
+
+## Example
+
+One atom per cell of a tetragonal crystal, with Morse bonds. The function `bonds` gives the energy, the stress and the phonons of a strained cell. In a real calculation these numbers come from your force calculator.
+
+```python
+import numpy as np
+from irrephon import Crystal, HarmonicModel
+from irrephon.harmonic.dynamical import Pair
+
+crystal = Crystal(np.diag([3.0, 3.0, 3.6]), ["X"], [[0, 0, 0]], [20.0])
+# cell of the neighbour and depth of the bond in eV
+half = [([1, 0, 0], 0.8), ([0, 1, 0], 0.8), ([0, 0, 1], 0.5), ([1, 1, 0], 0.5), ([1, -1, 0], 0.5)]
+half += [([1, 0, 1], 0.35), ([-1, 0, 1], 0.35), ([0, 1, 1], 0.35), ([0, -1, 1], 0.35)]
+cells = np.array([s * np.array(c) for c, _ in half for s in (1, -1)])
+depth = np.repeat([d for _, d in half], 2)
+rest = np.linalg.norm(cells @ crystal.lattice.T, axis=1)
+
+
+def bonds(strain, alpha=1.6):
+    lattice = (np.eye(3) + strain) @ crystal.lattice
+    r = cells @ lattice.T
+    length = np.linalg.norm(r, axis=1)
+    e = np.exp(-alpha * (length - rest))
+    first = 2 * alpha * depth * (1 - e) * e
+    second = 2 * alpha**2 * depth * e * (2 * e - 1)
+    stress = np.einsum("i,ia,ib->ab", first / length, r, r) / 2 / np.linalg.det(lattice)
+    along = np.einsum("ia,ib->iab", r, r) / length[:, None, None] ** 2
+    phi = -second[:, None, None] * along - (first / length)[:, None, None] * (np.eye(3) - along)
+    pairs = [Pair(0, 0, c, p) for c, p in zip(cells, phi)] + [Pair(0, 0, np.zeros(3, int), -phi.sum(axis=0))]
+    strained = Crystal(lattice, crystal.species, crystal.frac, crystal.masses)
+    return 160.2176634 * stress, HarmonicModel(strained, pairs)
+```
+
+First the elastic energy, here to fourth order.
+
+```python
+from irrephon import design_strains, fit_strain_energy
+
+strains = design_strains(crystal, order=4, amplitudes=(0.01, 0.02))
+energy = fit_strain_energy(crystal, strains, stresses=[bonds(e)[0] for e in strains])
+print(len(strains), "strained cells, relative misfit below 1e-3:", energy.residual < 1e-3)
+print("static elastic constants in GPa")
+print(energy.elastic_constants().round(1) + 0.0)
+```
+
+```text
+25 strained cells, relative misfit below 1e-3: True
+static elastic constants in GPa
+[[361.6 113.9  94.1   0.    0.    0. ]
+ [113.9 361.6  94.1   0.    0.    0. ]
+ [ 94.1  94.1 435.2   0.    0.    0. ]
+ [  0.    0.    0.   94.1   0.    0. ]
+ [  0.    0.    0.    0.   94.1   0. ]
+ [  0.    0.    0.    0.    0.  113.9]]
+```
+
+The misfit measures the terms above fourth order. It falls quickly with the amplitude. Order four needs at least two amplitudes.
+
+Now the phonons. Their free energy is one number for each cell, so this design uses `source="energy"`. Second order in the strain is the default of `Quasiharmonic`.
+
+```python
+from irrephon import Quasiharmonic
+
+cells_for_phonons = design_strains(crystal, order=2, amplitudes=(0.01,), source="energy")
+phonons = [bonds(e)[1] for e in cells_for_phonons]
+qha = Quasiharmonic(crystal, energy, phonons, mesh=(6, 6, 6))
+print(len(phonons), "cells with phonons")
+for t in (0, 100, 300, 600):
+    s = qha.state(t)
+    along_a, along_c = np.diag(s.lattice)[[0, 2]]
+    print(f"{t:3d} K  a {along_a:.4f} Å  c {along_c:.4f} Å  expansion {s.expansion[0, 0] * 1e6:5.2f} {s.expansion[2, 2] * 1e6:5.2f} per 10^6 K")
+```
+
+```text
+13 cells with phonons
+  0 K  a 3.0059 Å  c 3.6067 Å  expansion  0.00  0.00 per 10^6 K
+100 K  a 3.0059 Å  c 3.6068 Å  expansion  0.55  0.89 per 10^6 K
+300 K  a 3.0074 Å  c 3.6091 Å  expansion  4.06  4.92 per 10^6 K
+600 K  a 3.0120 Å  c 3.6155 Å  expansion  5.66  6.47 per 10^6 K
+```
+
+The lattice is larger than the $3\ \mathrm{Å}$ and $3.6\ \mathrm{Å}$ at rest even at $0\ \mathrm{K}$. This is the effect of zero-point motion. The two axes expand by different amounts, which no function of the volume alone can describe.
+
+The same object gives the elastic constants of the warm crystal, also under pressure.
+
+```python
+s = qha.state(300, pressure=2.0)
+print("strain", np.diag(s.strain).round(4))
+print("C11, C33 isothermal", s.isothermal[[0, 2], [0, 2]].round(1), "adiabatic", s.adiabatic[[0, 2], [0, 2]].round(1))
+speeds, polarizations = s.sound_velocities([0, 0, 1])
+print("sound along c in m/s", speeds.round(-1))
+```
+
+```text
+strain [-0.0012 -0.0012 -0.0005]
+C11, C33 isothermal [372.2 446.6] adiabatic [373.9 449.2]
+sound along c in m/s [ 9710.  9710. 20860.]
+```
+
+Sound is too fast for heat to flow between the crests and troughs of the wave, so its speed follows from the adiabatic constants. They are the default of `sound_velocities`.
+
+## Which cells to calculate
+
+* **Only thermal expansion.** Pass `symmetric=True` to `design_strains`, `fit_strain_energy` and `Quasiharmonic`. The strains then keep the full symmetry of the crystal, and a cubic crystal needs just a few volumes. Elastic constants need the lower symmetry.
+* **Large strain.** A polynomial describes the sampled strains and is unreliable beyond them. `state` warns if the equilibrium leaves the sampled range. Add cells with larger amplitudes, and raise the order if the residual grows.
+* **Phonons from force constants.** If you have cubic and quartic force constants, `StrainedPhonons(response, t)` takes the place of a `HarmonicModel` at the strain $t$ along the strain of a [`StrainResponse`](GRUNEISEN.md) or [`HigherStrainResponse`](HIGHER_STRAIN.md). The first gives frequencies to first order in the strain only, which leaves out part of the temperature dependence of the elastic constants.
+* **Atoms that can move.** In many crystals a strain also shifts the atoms inside the cell. Relax them in every strained cell, and calculate the phonons at the relaxed positions. The atoms are then in equilibrium for $V$ and not for $F$, a common approximation at low and moderate temperature.
+* **Polar crystals.** Give each strained cell a `HarmonicModel` with its own Born charges and dielectric tensor.
+
+All strained lattices must be $(1+\varepsilon)A$ with a symmetric $\varepsilon$, without an extra rotation. The code reads $\varepsilon$ from the lattice and refuses a rotated one.
+
+## VASP files
+
+```python
+from irrephon import read_elastic, write_elastic_inputs
+```
+
+`write_elastic_inputs(crystal, "elastic")` writes one folder with a POSCAR for each strained cell. Add INCAR, KPOINTS and POTCAR and relax the atoms at fixed lattice, `ISIF = 2`. Use the same cutoff energy and the same k-point divisions in every cell. Stresses need a high cutoff energy, since a fixed cutoff energy gives each cell a different set of plane waves. `read_elastic("elastic")` checks that each OUTCAR belongs to its cell and has converged, and returns the fitted elastic energy.
+
+For the phonons, build each strained cell, plan its harmonic calculation with `design_order` and write it with `write_order_inputs`, as for any other crystal. See [harmonic models](HARMONIC.md).
+
+## Conventions
+
+* Stress is the true (Cauchy) stress in $\mathrm{GPa}$, positive under tension. A pressure $P$ is the stress $-P\,\mathbf 1$.
+* `expansion` is the tensor $\alpha$ of the current cell. The relative change of a length along the unit vector $n$ is $n^T\alpha n$ per kelvin, and the trace is the volume coefficient.
+* `isothermal` and `adiabatic` are second derivatives of the energy with respect to the Lagrangian strain from the current cell, divided by its volume. Under stress they differ from the coefficients between stress and strain, which `stiffness` returns. The order of the six indices is $xx, yy, zz, yz, xz, xy$.
+* `heat_capacity` is taken at fixed strain and `heat_capacity_stress` at fixed stress. Both are per primitive cell.
+
+## Limits
+
+The phonons are harmonic at each strain. The method leaves out the shift and the broadening of phonons by collisions, which grow with temperature. It needs real frequencies in every strained cell and stops at an unstable mode.
+
+`python -m benchmarks.reproduce_quasiharmonic` compares the elastic constants and the zero-point expansion of $\mathrm{ThO_2}$ with the paper, starting from its printed derivatives.

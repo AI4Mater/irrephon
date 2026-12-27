@@ -361,13 +361,14 @@ class HigherStrainResponse:
         self.strain = strain_tensor(cubic.crystal, dimensions if strain is None else strain)
         self._scale = _projector_scale(self.strain)
         self.cubic = cubic
-        self._orders = 2 if quintic is None else 3
+        self.orders = 2 if quintic is None else 3
         main = "log" if self._scale is None and nac_path is not None else "trace"
+        self.variable = main  # the path every order is available for
         dipole, first_nac = None, None
         if nac_path is not None:
-            if len(nac_path.strains) < self._orders:
+            if len(nac_path.strains) < self.orders:
                 raise ValueError(
-                    f"derivative {self._orders} needs dipole tensors at {self._orders} or more nonzero strains"
+                    f"derivative {self.orders} needs dipole tensors at {self.orders} or more nonzero strains"
                 )
             dipole = _DipolePath(cubic.crystal, harmonic.nac, nac_path, self.strain, main, self._scale)
             start = np.zeros_like(cubic.crystal.frac)
@@ -389,11 +390,11 @@ class HigherStrainResponse:
         self._paths = {main: build(main)}
         self.imbalances = self._paths[main].imbalances
         if dipole is not None:
-            dipole.check(self.internal_derivatives(variable="log")[: self._orders], relax)
+            dipole.check(self.internal_derivatives(variable="log")[: self.orders], relax)
         c = cubic.crystal
         t = np.tile(np.eye(3), (c.n_atoms, 1)) / np.sqrt(c.n_atoms)
         self.acoustic_residuals = []
-        for r in range(1, self._orders + 1):
+        for r in range(1, self.orders + 1):
             h = self.force_derivative(np.zeros(3), r, variable=main)
             err = np.linalg.norm(h @ t)
             self.acoustic_residuals.append(err)
@@ -430,7 +431,7 @@ class HigherStrainResponse:
 
         q_direction is a reduced approach direction, used at Γ in polar crystals.
         """
-        if not isinstance(order, (int, np.integer)) or order not in range(1, self._orders + 1):
+        if not isinstance(order, (int, np.integer)) or order not in range(1, self.orders + 1):
             raise ValueError("requested derivative requires the corresponding higher-order tensor")
         q = np.asarray(q, float)
         if q.shape != (3,) or not np.isfinite(q).all():
@@ -452,7 +453,7 @@ class HigherStrainResponse:
             return h
         h = (h + h.conj().T) / 2
         if path.dipole is not None:
-            h = h + select([path.dipole.matrix(q, r, q_direction) for r in range(1, self._orders + 1)])
+            h = h + select([path.dipole.matrix(q, r, q_direction) for r in range(1, self.orders + 1)])
         return h
 
     def derivative(self, q, order=2, *, variable="trace", q_direction=None):
@@ -496,7 +497,7 @@ class HigherStrainResponse:
         d = self.first.harmonic.dynamical(q, q_direction)
         matrices = [
             self.derivative(q, r, variable=variable, q_direction=q_direction)
-            for r in range(1, self._orders + 1)
+            for r in range(1, self.orders + 1)
         ]
         mass = c.masses[0] if np.all(c.masses == c.masses[0]) else None
         return mode_strain(d, *matrices, variable=variable, mass=mass, **tolerances)

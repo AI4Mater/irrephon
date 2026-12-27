@@ -61,27 +61,30 @@ Folder `irrephon/derivatives`. These modules work for any order. Harmonic force 
 
 ## Phonon interactions, transport and strain
 
-Folder `irrephon/anharmonic`. `self_energy` covers three-phonon processes and `four_phonon` covers four-phonon processes. `gruneisen` gives the first strain derivatives and `higher_strain` those up to third order.
+Folder `irrephon/anharmonic`. `self_energy` covers three-phonon processes and `four_phonon` covers four-phonon processes. `gruneisen` gives the first strain derivatives and `higher_strain` those up to third order. `elastic` fits the elastic energy and `quasiharmonic` gives thermal expansion and elastic constants.
 
 ```{eval-rst}
 .. autosummary::
    :toctree: generated
 
+   irrephon.anharmonic.elastic
    irrephon.anharmonic.four_phonon
    irrephon.anharmonic.gruneisen
    irrephon.anharmonic.higher_strain
+   irrephon.anharmonic.quasiharmonic
    irrephon.anharmonic.self_energy
    irrephon.anharmonic.transport
 ```
 
 ## Files of force calculations
 
-Folder `irrephon/io`. `order` writes the displaced structures of a design and fits the finished calculations. `strain` does the same for strained cells. `vasp` reads and checks single VASP files.
+Folder `irrephon/io`. `order` writes the displaced structures of a design and fits the finished calculations. `strain` does the same for phonons of strained cells and `elastic` for their stresses. `vasp` reads and checks single VASP files.
 
 ```{eval-rst}
 .. autosummary::
    :toctree: generated
 
+   irrephon.io.elastic
    irrephon.io.order
    irrephon.io.strain
    irrephon.io.vasp

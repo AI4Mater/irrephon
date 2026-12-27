@@ -250,6 +250,15 @@ def read_energy(text, name):
     return np.array(float(values[-1]))
 
 
+def read_stress(text, name):
+    """True stress of the last ionic step in GPa, positive under tension. VASP prints the opposite sign in kbar."""
+    rows = re.findall(r"in kB((?:\s+-?\d+\.\d+){6})\s*$", text, re.MULTILINE)
+    if not rows:
+        raise ValueError(f"{name}: missing stress tensor, set ISIF = 2")
+    xx, yy, zz, xy, yz, zx = -0.1 * np.array(rows[-1].split(), float)
+    return np.array([[xx, xy, zx], [xy, yy, yz], [zx, yz, zz]])
+
+
 def _read_hessian(path, host, permutation, shift):
     """Mass-weighted Hessian of vasprun.xml, after comparing its structures with this record.
 

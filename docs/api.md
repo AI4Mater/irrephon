@@ -22,6 +22,7 @@ Import the public classes and functions listed here from `irrephon`. Call method
 | Include LO–TO splitting | {py:meth}`HarmonicModel.from_full <irrephon.HarmonicModel.from_full>` | [Polar crystals](theory/4-interpolation-strain.md#polar-crystals) |
 | Compute a density of states | {py:func}`~irrephon.density_of_states` | [Phonons](theory/1-lattice-dynamics.md#harmonic-phonons) |
 | Get free energy, heat capacity and atomic displacements | {py:func}`~irrephon.thermal_properties` | [Temperature](theory/1-lattice-dynamics.md#vibrations-at-a-temperature) |
+| Get thermal expansion, elastic constants and sound velocities | {py:class}`~irrephon.Quasiharmonic` | [Guide](QUASIHARMONIC.md) |
 | Get Grüneisen parameters | {py:class}`~irrephon.StrainResponse` | [Strain](theory/4-interpolation-strain.md#strain) |
 | Get linewidths and lifetimes | {py:meth}`SelfEnergy.linewidth <irrephon.SelfEnergy.linewidth>`, then `.hwhm` and `.lifetime_ps` for one temperature | [Linewidth](theory/5-interactions-transport.md#linewidth) |
 | Predict neutron intensities | {py:func}`~irrephon.phonon_scattering` | [Neutrons](theory/1-lattice-dynamics.md#seeing-phonons-with-neutrons) |
@@ -126,6 +127,26 @@ Two routes lead to strain derivatives. `StrainResponse` and `HigherStrainRespons
 .. autofunction:: write_strain_inputs
 
 .. autofunction:: read_strain
+```
+
+## Thermal expansion and elasticity
+
+`design_strains` chooses strained cells and `fit_strain_energy` returns a {py:class}`~irrephon.anharmonic.elastic.StrainEnergy`. The method `Quasiharmonic.state` returns a {py:class}`~irrephon.anharmonic.quasiharmonic.QuasiharmonicState`. The [guide](QUASIHARMONIC.md) has a complete example.
+
+```{eval-rst}
+.. currentmodule:: irrephon
+
+.. autofunction:: design_strains
+
+.. autofunction:: fit_strain_energy
+
+.. autoclass:: Quasiharmonic
+
+.. autoclass:: StrainedPhonons
+
+.. autofunction:: write_elastic_inputs
+
+.. autofunction:: read_elastic
 ```
 
 ## Linewidths and transport

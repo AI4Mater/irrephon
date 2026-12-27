@@ -23,6 +23,7 @@ irrephon is an open-source Python package for harmonic and anharmonic lattice dy
 - Phonon linewidths, lifetimes and frequency shifts, with three- and four-phonon scattering
 - Lattice thermal conductivity from the relaxation-time approximation or the full linearized Boltzmann equation
 - Mode Grüneisen parameters and strain derivatives through third order
+- Thermal expansion, elastic constants and sound velocities at any temperature and stress
 
 **Calculators**
 

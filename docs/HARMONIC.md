@@ -78,7 +78,7 @@ print(thermal.displacements[2, 0])                                   # Å², ato
 
 The free energy and the energy include the zero-point part. `displacements` holds the tensors $\langle u_\alpha u_\beta\rangle$ in Cartesian axes. For an isotropic site the crystallographic factor is $B=8\pi^2\langle u_x^2\rangle$.
 
-* **Volume.** All values belong to the fixed cell of the force constants. Thermal expansion needs [strain derivatives](GRUNEISEN.md) and elastic constants.
+* **Volume.** All values belong to the fixed cell of the force constants. For thermal expansion see [this guide](QUASIHARMONIC.md).
 * **Mesh.** The three acoustic modes at $\Gamma$ have zero frequency and are left out. Their share vanishes as the mesh grows, slowest for the displacements, whose error at $T>0$ falls as the inverse of the mesh division in three dimensions. Compare two meshes. In a sheet or a chain the harmonic displacements at $T>0$ grow without limit as the mesh is refined.
 * **Soft and unstable modes.** Modes below `cutoff`, by default $0.01\ \mathrm{THz}$, are left out, with a warning if they are not the acoustic ones. An unstable mode raises an error, since a falling parabola has no harmonic free energy.
 

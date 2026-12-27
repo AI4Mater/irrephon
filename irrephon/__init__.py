@@ -5,9 +5,11 @@ general order. Little-group representations carry the phases of nonsymmorphic
 translations, so every space group is supported.
 """
 
+from .anharmonic.elastic import design_strains, fit_strain_energy
 from .anharmonic.four_phonon import FourPhonon
 from .anharmonic.gruneisen import StrainResponse, internal_response, relaxed_crystal
 from .anharmonic.higher_strain import HigherStrainResponse, mode_strain
+from .anharmonic.quasiharmonic import Quasiharmonic, StrainedPhonons
 from .anharmonic.self_energy import SelfEnergy
 from .anharmonic.transport import Transport
 from .derivatives.design import design_order
@@ -24,6 +26,7 @@ from .harmonic.nac import NacStrainPath
 from .harmonic.scattering import phonon_scattering
 from .harmonic.spectra import phonon_spectrum, symmetry_report
 from .harmonic.thermal import thermal_properties
+from .io.elastic import read_elastic, write_elastic_inputs
 from .io.order import fit_order_manifest, read_order_plan, write_order_inputs
 from .io.strain import read_strain, write_strain_inputs
 from .symmetry.structure import Crystal
@@ -38,17 +41,21 @@ __all__ = [
     "NacStrainPath",
     "OrderInterpolator",
     "OrderMesh",
+    "Quasiharmonic",
     "SelfEnergy",
     "StrainResponse",
+    "StrainedPhonons",
     "SymmetryCoordinates",
     "Transport",
     "band_structure",
     "central_difference",
     "density_of_states",
     "design_order",
+    "design_strains",
     "distortions",
     "enforce_invariance",
     "fit_order_manifest",
+    "fit_strain_energy",
     "internal_response",
     "invariance_residual",
     "invariant_counts",
@@ -58,11 +65,13 @@ __all__ = [
     "phonon_scattering",
     "phonon_spectrum",
     "quadratic_tail",
+    "read_elastic",
     "read_order_plan",
     "read_strain",
     "relaxed_crystal",
     "symmetry_report",
     "thermal_properties",
+    "write_elastic_inputs",
     "write_order_inputs",
     "write_strain_inputs",
 ]

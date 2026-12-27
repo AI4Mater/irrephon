@@ -215,7 +215,7 @@ $$
 \alpha_V=\frac{1}{N_q\,\Omega\,B}\sum_{qj}C_{qj}\,\gamma_{qj},
 $$
 
-with the bulk modulus $B$, the mode heat capacity $C_{qj}$ and the number of wavevectors $N_q$. The package supplies $\gamma$ and $C$. The bulk modulus has to come from elsewhere.
+with the bulk modulus $B$, the mode heat capacity $C_{qj}$ and the number of wavevectors $N_q$. The package supplies $\gamma$ and $C$. The bulk modulus follows from the stresses of strained cells, see [thermal expansion](../QUASIHARMONIC.md).
 
 The sum is often written with the average $\bar\gamma$ of the mode parameters, weighted by the heat capacities, and the total heat capacity $C_V$ per cell:
 
@@ -231,7 +231,7 @@ $$
 \Omega\sum_{mn}C_{klmn}\,\alpha_{mn}=\frac{1}{N_q}\sum_{qj}C_{qj}\,\gamma_{qj,kl} ,
 $$
 
-where $C_{klmn}$ are the elastic constants and $C_{qj}$ is the heat capacity of a mode. The elastic constants couple the axes. A crystal such as graphite can therefore shrink along one direction while it expands along another.
+where $C_{klmn}$ are the elastic constants and $C_{qj}$ is the heat capacity of a mode. The elastic constants couple the axes. A crystal such as graphite can therefore shrink along one direction while it expands along another. `Quasiharmonic` solves this balance without the assumption of small strains, for any crystal and stress. The [guide](../QUASIHARMONIC.md) has an example.
 
 <div class="lab" data-lab="strain">
 <img src="../_static/strain.svg" alt="A stretched anharmonic spring has a shallower tension curve and a lower optical frequency.">
