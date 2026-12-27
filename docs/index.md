@@ -114,4 +114,5 @@ TRANSPORT
 api
 modules
 FU_COVERAGE
+release-notes
 ```

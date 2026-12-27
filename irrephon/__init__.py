@@ -33,7 +33,7 @@ from .io.order import fit_order_manifest, read_order_plan, write_order_inputs
 from .io.strain import read_strain, write_strain_inputs
 from .symmetry.structure import Crystal
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 __all__ = [
     "Crystal",

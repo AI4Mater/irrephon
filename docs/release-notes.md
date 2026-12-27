@@ -1,0 +1,38 @@
+# Release notes
+
+## Version 0.2.0
+
+This version adds thermal expansion and elastic constants, four-phonon scattering, and input files for LAMMPS and Quantum ESPRESSO. Harmonic, cubic and higher orders now share one set of functions.
+
+### New features
+
+* **Thermal expansion and elastic constants.** `Quasiharmonic` gives the lattice, the thermal expansion tensor, isothermal and adiabatic elastic constants, heat capacities and sound velocities at any temperature and stress. `design_strains` chooses the strained cells from symmetry. See the [guide](QUASIHARMONIC.md).
+* **Phonons at any small strain.** `StrainExpansion` expands the harmonic force constants, Born charges, dielectric tensor and atomic positions in a [general strain](QUASIHARMONIC.md#expansion-of-the-force-constants-in-the-strain).
+* **Four-phonon scattering.** `FourPhonon` calculates linewidths from quartic force constants, and `Transport(..., four_phonon=...)` includes them in the thermal conductivity. See [thermal conductivity](TRANSPORT.md).
+* **LAMMPS and Quantum ESPRESSO.** `write_order_inputs`, `write_strain_inputs` and `write_elastic_inputs` accept `code="lammps"` and `code="qe"` with a template of your settings. The Quantum ESPRESSO files were tested with version 7.2 of `pw.x`. The LAMMPS files have not yet been run through LAMMPS itself.
+* **Sensitive derivatives.** `design_lone` measures chosen irreducible derivatives again from energies, and `OrderPlan.replace` puts them into a [complete fit](ORDER.md#measuring-sensitive-derivatives-again).
+* **Plans from folders.** `read_order_plan` recovers a design from the folder of its calculations.
+
+### Better displacement patterns
+
+* Harmonic patterns give every irrep the same weight by default where this lowers the condition number. On the larger test meshes it falls from between $7$ and $12$ to between $2$ and $3$, so errors in the forces matter less.
+* HS-BID leaves out patterns that larger cells make redundant. This is the default for harmonic force constants and an option, `overbundle=True`, at higher orders.
+* LID plans no longer differ between macOS and Linux.
+
+### Changes to existing scripts
+
+Names imported with `from irrephon import ...` stay the same, except for `CubicInterpolator`.
+
+* **Cubic force constants.** Use `OrderMesh(crystal, mesh, 3)` with `design_order`, and `OrderInterpolator` in place of `CubicInterpolator`. The modules `cubic`, `cubic_design`, `cubic_interpolate` and `cubic_io` are gone.
+* **Harmonic force constants.** Use `OrderMesh(crystal, mesh, 2)` with the same functions. `OrderMesh.pairs` turns the fit into the pairs that `HarmonicModel` takes. The modules `joint`, `joint_io`, `measurements` and `fitting` are gone.
+* **`design_order`.** The method `"MIN-BID"` is now `"HS-BID"` with `overbundle=True`. The argument `cost_exponent` is gone.
+* **Module paths.** The modules are grouped in the folders `symmetry`, `harmonic`, `derivatives`, `anharmonic` and `io`. For example, `irrephon.dynamical` is now `irrephon.harmonic.dynamical`. The [module list](modules.md) shows the new places.
+
+### Calculations written by version 0.1.0
+
+* Read a folder of `write_order_inputs` with `plan = read_order_plan(folder)` and pass this plan to `fit_order_manifest`. A new call of `design_order` can choose other patterns, which the folder then refuses.
+* Finish and read folders of `write_strain_inputs`, and folders written by the removed modules `joint_io` and `cubic_io`, with version 0.1.0. You can install it in a separate environment with `python -m pip install irrephon==0.1.0`.
+
+## Version 0.1.0
+
+First release.
