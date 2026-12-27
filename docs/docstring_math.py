@@ -31,7 +31,6 @@ FORMULAS = {
     "+Δ and −Δ": r"+\Delta\ \text{and}\ {-\Delta}",
     "±Δ": r"\pm\Delta",
     "Δ²": r"\Delta^2",
-    "atoms**cost_exponent": r"\mathtt{atoms}^{\mathtt{cost\_exponent}}",
     "atoms**exponent": r"\mathtt{atoms}^{\mathtt{exponent}}",
     "N >= 4": r"N\ge4",
     "u_sym = rows @ u": r"u_{\mathrm{sym}}=\mathtt{rows}\,u",

@@ -522,26 +522,35 @@ def _new_rows(span, rows):
     return axes[sv > 1e-9]
 
 
-def _cheapest(model, cells, basis, derivative, exponent):
-    """Pattern counts per cell with the lowest cost at full joint rank.
+def _overbundled(model, hierarchy, basis, derivative):
+    """Fewest HS-BID patterns per cell that keep full joint rank.
 
-    The rank reached by generic repeated patterns depends only on how many
-    each cell holds, so an exhaustive search over the counts is exact for
-    these cells. Larger cells also resolve the orbits of smaller ones.
+    Larger cells also resolve the orbits of smaller ones, so some patterns
+    are redundant. No cell gets more patterns than it needs for its own
+    orbits. The rank reached by generic repeated patterns depends only on
+    how many each cell holds, so a search over the counts is exact. Among
+    them the lowest cost wins, quadratic in the number of atoms as in PRB
+    Fig. 5(b).
     """
     legs = model.order - derivative
     runs = legs + legs % 2
     width = model.count
     slices = model.slices
     options = []
-    for cell in cells:
+    for s, group in hierarchy:
+        cell = OrderCell(model, s)
         inside = np.zeros(width, bool)
         for orbit in model.orbits:
             if any(all(q in cell.local for q in key) for key in orbit.arms):
                 inside[slices[orbit.indices]] = True
+        own = np.concatenate([np.arange(width)[slices[orbit.indices]] for orbit in group])
         draw = basis(cell.shape)
         patterns, blocks, span = [], [], np.empty((0, width))
         while len(span) < inside.sum():
+            if patterns:
+                sv = np.linalg.svd(np.vstack(blocks)[:, own], compute_uv=False)
+                if len(sv) == len(own) and sv[-1] > sv[0] * 1e-10:
+                    break
             u = draw(1)
             rows = cell.observable(_repeat(u, legs), derivative)
             rows = np.linalg.qr(rows, mode="r") / np.linalg.norm(rows)
@@ -551,7 +560,7 @@ def _cheapest(model, cells, basis, derivative, exponent):
             span = np.vstack([span, new])
             patterns.append(u[0])
             blocks.append(rows)
-        cost = runs * prod(cell.shape[:2]) ** exponent
+        cost = runs * prod(cell.shape[:2]) ** 2
         options.append((cell, inside, patterns, blocks, cost))
     options.sort(key=lambda item: -prod(item[0].shape))
     best_cost, best = np.inf, None
@@ -619,21 +628,21 @@ def design_order(
     seed=123,
     extra_patterns=None,
     trials=None,
-    cost_exponent=2,
+    overbundle=None,
     condition_warn=1e4,
 ):
     r"""Choose supercells and displacement patterns that determine all derivatives.
 
     SS-BID measures everything in the full mesh supercell with few patterns.
     HS-BID uses the smallest supercell of each group of orbits and is usually
-    much cheaper with DFT. MIN-BID searches for the lowest estimated cost. LID
-    and HS-LID probe as few derivatives as possible at a time. Consecutive
+    much cheaper with DFT. With overbundle=True, larger supercells of HS-BID
+    also measure what fits in smaller ones, which saves calculations. LID and
+    HS-LID probe as few derivatives as possible at a time. Consecutive
     random seeds are compared and the best conditioned plan is kept.
 
     derivative is the order supplied by the first-principles code: 0 for
     energies, 1 for forces, 2 for force constants, always below N.
-    MIN-BID chooses pattern counts that minimize the cost when one run
-    scales as atoms**cost_exponent. basis="SBB" selects Fu's simple bundled
+    basis="SBB" selects Fu's simple bundled
     basis. SS-BID and HS-BID at N >= 4 default to 25% extra patterns per
     cell, and random bases to three trials. At N = 2 random bases use 50.
     Specify trials=1, extra_patterns=0 for the first full-rank plan.
@@ -643,7 +652,7 @@ def design_order(
     model
         `OrderMesh` with the derivatives to determine.
     method
-        'SS-BID', 'HS-BID', 'MIN-BID', 'LID' or 'HS-LID'.
+        'SS-BID', 'HS-BID', 'LID' or 'HS-LID'.
     derivative
         Order supplied by the first-principles code.
     basis
@@ -654,8 +663,9 @@ def design_order(
         Patterns per cell beyond full rank.
     trials
         Number of seeds to compare.
-    cost_exponent
-        Scaling of the run time with atoms, used by MIN-BID.
+    overbundle
+        Drop the redundant patterns of HS-BID. The default is True at N = 2
+        and False at higher orders.
     condition_warn
         Condition number that triggers a warning, or None.
 
@@ -687,14 +697,16 @@ def design_order(
     >>> [m.cell.shape[0] for m in plan.measurements]  # primitive cells per supercell
     [2, 4]
     """
-    if method not in ("SS-BID", "HS-BID", "MIN-BID", "LID", "HS-LID"):
+    if method not in ("SS-BID", "HS-BID", "LID", "HS-LID"):
         raise ValueError("unknown measurement method")
     if not isinstance(derivative, (int, np.integer)) or not 0 <= derivative < model.order:
         raise ValueError("expected a supplied derivative order from 0 to N-1")
     if basis not in ("random", "SBB"):
         raise ValueError("unknown bundled basis")
-    if not np.isfinite(cost_exponent) or cost_exponent < 0:
-        raise ValueError("expected a nonnegative cost exponent")
+    if overbundle and method != "HS-BID":
+        raise ValueError("overbundling applies only to HS-BID")
+    if overbundle is None:
+        overbundle = method == "HS-BID" and model.order == 2
     derivative = int(derivative)
     lone = method in ("LID", "HS-LID")
     if extra_patterns is not None and (
@@ -710,7 +722,7 @@ def design_order(
         raise ValueError("bases, extra patterns and multiple trials apply only to bundled designs")
     if basis == "SBB" and trials != 1:
         raise ValueError("the simple bundled basis has no random trials")
-    if extra_patterns is None and (model.order < 4 or method == "MIN-BID"):
+    if extra_patterns is None and (model.order < 4 or overbundle):
         extra_patterns = 0
     active = [o for o in model.orbits if o.count]
     hierarchy = [(model.mesh, active)] if method == "SS-BID" else model.hierarchical_groups()
@@ -722,9 +734,9 @@ def design_order(
             return _simple_basis(shape) if basis == "SBB" else _random_basis(rng, shape)
 
         measurements = []
-        if method == "MIN-BID" and active:
-            measurements = _minimum(model, hierarchy, draws, derivative, cost_exponent, extra_patterns)
-        for s, group in [] if method == "MIN-BID" else hierarchy:
+        if overbundle and active:
+            measurements = _overbundled_measurements(model, hierarchy, draws, derivative, extra_patterns)
+        for s, group in [] if overbundle else hierarchy:
             if not group:
                 continue
             cell = OrderCell(model, s)
@@ -748,14 +760,12 @@ def design_order(
     return best
 
 
-def _minimum(model, hierarchy, draws, derivative, exponent, extra):
-    cells = [OrderCell(model, s) for s, _ in hierarchy]
-    if len(cells[-1].indices) < len(model.points):
-        cells.append(OrderCell(model, model.mesh))
+def _overbundled_measurements(model, hierarchy, draws, derivative, extra):
+    hierarchy = [(s, group) for s, group in hierarchy if group]
     legs = model.order - derivative
     span = np.empty((0, model.count))
     result = []
-    for cell, patterns in _cheapest(model, cells, draws, derivative, exponent):
+    for cell, patterns in _overbundled(model, hierarchy, draws, derivative):
         # Extras continue the simple basis, or are new draws of this trial.
         more = draws(cell.shape)(len(patterns) + extra)[len(patterns) :]
         directions = _repeat([*patterns, *more], legs)

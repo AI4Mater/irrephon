@@ -98,7 +98,7 @@ class ObservableTests(unittest.TestCase):
     def test_recovery(self):
         for order, mesh in [(2, T), (3, K), (4, I), (5, I)]:
             for derivative in range(min(order, 4)):
-                for method in ("SS-BID", "HS-BID", "MIN-BID", "LID"):
+                for method in ("SS-BID", "HS-BID", "LID"):
                     self.recover(graphene(), SHIFTS, mesh, order, derivative, method)
 
     def test_nonsymmorphic(self):
@@ -138,7 +138,7 @@ class ObservableTests(unittest.TestCase):
             {"derivative": -1},
             {"basis": "CNO"},
             {"basis": "SBB", "trials": 2},
-            {"cost_exponent": -1},
+            {"overbundle": True},
             {"method": "LID", "basis": "SBB"},
         ):
             with self.subTest(options), self.assertRaises(ValueError):
@@ -165,12 +165,12 @@ class BasisTests(unittest.TestCase):
             model = OrderMesh(graphene(), mesh, order)
             plan = design_order(model, basis="SBB", extra_patterns=0, condition_warn=None)
             again = design_order(model, basis="SBB", extra_patterns=0, seed=9, condition_warn=None)
-            more = design_order(model, "MIN-BID", basis="SBB", extra_patterns=2, condition_warn=None)
+            more = design_order(model, "HS-BID", overbundle=True, basis="SBB", extra_patterns=2, condition_warn=None)
             for m in more.measurements:
                 expected = _simple_basis(m.cell.shape)(len(m.directions))
                 np.testing.assert_allclose(m.directions[:, 0], expected, atol=1e-14)
             extras = [
-                design_order(model, "MIN-BID", seed=s, trials=1, extra_patterns=1, condition_warn=None)
+                design_order(model, "HS-BID", overbundle=True, seed=s, trials=1, extra_patterns=1, condition_warn=None)
                 .measurements[0].directions[-1]
                 for s in (1, 2)
             ]
@@ -181,41 +181,31 @@ class BasisTests(unittest.TestCase):
 
 class CostTests(unittest.TestCase):
     def test_exhaustive(self):
-        """Compare with every combination of counts, using different patterns."""
+        """Overbundling is the cheapest part of plain HS-BID, over every combination of counts."""
         for order, mesh, derivative in [(2, T, 1), (3, T, 1), (3, T, 2), (4, K, 1), (3, K, 0)]:
             model = OrderMesh(graphene(), mesh, order)
-            hierarchy = model.hierarchical_groups()
-            single = design_order(model, derivative=derivative, extra_patterns=0, trials=1,
-                                  condition_warn=None)
-            layered = design_order(model, "HS-BID", derivative=derivative, extra_patterns=0, trials=1,
-                                   condition_warn=None)
-            for exponent in (0, 2):
-                plan = design_order(model, "MIN-BID", derivative=derivative, cost_exponent=exponent,
-                                    trials=1, condition_warn=None)
-                self.assertLessEqual(plan.cost(exponent), single.cost(exponent))
-                self.assertLessEqual(plan.cost(exponent), layered.cost(exponent))
-                cells = [OrderCell(model, s) for s, _ in hierarchy]
-                if len(cells[-1].indices) < len(model.points):
-                    cells.append(OrderCell(model, model.mesh))
-                r = order - derivative
-                prices = [(r + r % 2) * np.prod(c.shape[:2]) ** exponent for c in cells]
-                limit = int(plan.cost(exponent))
-                rng = np.random.default_rng(77)
-                pools = []
-                for cell, price in zip(cells, prices):
-                    n = min(limit // price, 12 if derivative else model.count)
-                    u = rng.normal(size=(n + 1, *cell.shape))
-                    rows = cell.observable(np.repeat(u[:, None], r, axis=1), derivative)
-                    pools.append(rows.reshape(n + 1, -1, model.count))
-                cheapest = np.inf
-                for counts in product(*(range(len(p)) for p in pools)):
-                    cost = np.dot(counts, prices)
-                    if cost > limit:
-                        continue
-                    stack = np.vstack([p[:n].reshape(-1, model.count) for p, n in zip(pools, counts)])
-                    if len(stack) >= model.count and np.linalg.matrix_rank(stack, tol=1e-8) == model.count:
-                        cheapest = min(cheapest, cost)
-                self.assertEqual(cheapest, plan.cost(exponent), f"N={order} PD{derivative} p={exponent}")
+            plain = design_order(model, "HS-BID", overbundle=False, derivative=derivative,
+                                 extra_patterns=0, trials=1, condition_warn=None)
+            plan = design_order(model, "HS-BID", overbundle=True, derivative=derivative,
+                                trials=1, condition_warn=None)
+            self.assertEqual(plan.rank, model.count)
+            allowed = {tuple(m.cell.cell.ravel()): len(m.directions) for m in plain.measurements}
+            for m in plan.measurements:
+                self.assertLessEqual(len(m.directions), allowed[tuple(m.cell.cell.ravel())])
+            r = order - derivative
+            rng = np.random.default_rng(77)
+            pools, prices = [], []
+            for m in plain.measurements:
+                u = rng.normal(size=(len(m.directions), *m.cell.shape))
+                rows = m.cell.observable(np.repeat(u[:, None], r, axis=1), derivative)
+                pools.append(rows.reshape(len(u), -1, model.count))
+                prices.append((r + r % 2) * np.prod(m.cell.shape[:2]) ** 2)
+            cheapest = np.inf
+            for counts in product(*(range(len(p) + 1) for p in pools)):
+                stack = np.vstack([p[:n].reshape(-1, model.count) for p, n in zip(pools, counts)])
+                if len(stack) >= model.count and np.linalg.matrix_rank(stack, tol=1e-8) == model.count:
+                    cheapest = min(cheapest, np.dot(counts, prices))
+            self.assertEqual(cheapest, plan.cost(), f"N={order} PD{derivative}")
 
 
 def write_outputs(root, crystal, shifts, order, derivative, sign=1.0, units=""):

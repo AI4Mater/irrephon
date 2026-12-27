@@ -1,16 +1,24 @@
 """Analytic checks independent of the order-N force-design implementation."""
 
 import unittest
-from math import factorial
+from math import ceil, factorial
 
 import numpy as np
 
 from irrephon.differences import central_difference, quadratic_tail
+from irrephon.dynamical import symmetry_adapted_basis
+from irrephon.interpolate import irreducible_mesh
 from irrephon.order import OrderMesh
 from irrephon.order_design import OrderPlan, design_order
 from benchmarks.reproduce_order import bond_model
-from benchmarks.reproduce_prb import fluorite
+from benchmarks.reproduce_prb import fluorite, mesh_q
+from irrephon.symmetry import space_group_operations
 from .test_order import I2, K, graphene
+from .test_polar import _wurtzite
+
+
+def _same(a, b):
+    return np.allclose(a - b, np.rint(a - b), atol=1e-7)
 
 
 class DifferenceTests(unittest.TestCase):
@@ -312,16 +320,44 @@ class ReviewTests(unittest.TestCase):
 
 class HarmonicTests(unittest.TestCase):
     def test_pattern_counts_of_table_ii(self):
-        # Fu et al., Table II, zirconia on the conventional cell: 1, 6 and 36 patterns.
+        # Fu et al., Table II, zirconia on the conventional cell. HS-BID needs 8, or 6 with overbundling.
         mesh = 2 * np.ones((3, 3), dtype=int) - 4 * np.eye(3, dtype=int)
         model = OrderMesh(fluorite(), mesh, 2)
-        plans = [design_order(model, method) for method in ("SS-BID", "MIN-BID", "HS-LID")]
+        plans = [design_order(model, method) for method in ("SS-BID", "HS-BID", "HS-LID")]
         self.assertEqual([p.pattern_count for p in plans], [1, 6, 36])
         self.assertLess(plans[1].condition, 12)
+        plain = design_order(model, "HS-BID", overbundle=False)
+        cells = [(m.cell.shape[0], len(m.directions)) for m in plain.measurements]
+        self.assertEqual(sorted(cells), [(1, 1), (2, 1), (2, 2), (4, 1), (4, 1), (4, 2)])
+
+    def test_pattern_counts_from_irreps(self):
+        """Bandi and Marianetti, PRB 107, 174302 (2023), Eq. (3) and its halving when q maps to -q."""
+        conventional = 2 * np.ones((3, 3), dtype=int) - 4 * np.eye(3, dtype=int)
+        for crystal, mesh, total in [
+            (fluorite(), conventional, 8),
+            (_wurtzite(), 2 * np.eye(3, dtype=int), 12),
+            (graphene(), np.diag([6, 6, 1]), 8),
+        ]:
+            predicted = 0
+            for q in irreducible_mesh(crystal, mesh_q(mesh)):
+                images = [np.linalg.inv(op.rotation).T @ q for op in space_group_operations(crystal)]
+                reversed_ = not _same(q, -q) and any(_same(k, -q) for k in images)
+                needed = []
+                for block in symmetry_adapted_basis(crystal, q):
+                    copies = block.multiplicity
+                    if np.allclose(q, 0):
+                        # Uniform translations are not measured.
+                        span = np.linalg.qr(block.basis.reshape(3 * crystal.n_atoms, -1))[0]
+                        shift = np.tile(np.eye(3), (crystal.n_atoms, 1)) / np.sqrt(crystal.n_atoms)
+                        copies -= round(np.linalg.norm(span.conj().T @ shift) ** 2 / block.dimension)
+                    needed.append(ceil(copies / (block.dimension * (2 if reversed_ else 1))))
+                predicted += max(needed)
+            plan = design_order(OrderMesh(crystal, mesh, 2), "HS-BID", overbundle=False, trials=1)
+            self.assertEqual((predicted, plan.pattern_count), (total, total))
 
     def test_saved_patterns(self):
         model = OrderMesh(graphene(), np.diag([2, 2, 1]), 2)
-        plan = design_order(model, "MIN-BID")
+        plan = design_order(model, "HS-BID")
         saved = [(m.cell.cell, u[0]) for m in plan.measurements for u in m.directions]
         again = OrderPlan.from_patterns(model, saved)
         np.testing.assert_allclose(again.matrix, plan.matrix, atol=1e-12)

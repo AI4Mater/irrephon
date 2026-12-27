@@ -10,7 +10,7 @@ This guide is about steps 2 to 4 of a calculation: count the unknown derivatives
 2. `plan = design_order(model, "HS-BID")` chooses the displacements. HS-BID is the recommended design for density functional calculations.
 3. With VASP, `write_order_inputs` writes the structures and `fit_order_manifest` reads the results. See the [VASP workflow](#static-vasp-workflow). With a force function in Python, call `plan.measure`.
 
-For ordinary phonons use `OrderMesh(crystal, mesh, 2)` with `design_order(model, "MIN-BID")`. One signed pair of displacements per pattern is usually enough. Pass `holdout_seed=None` to both VASP functions to leave out the validation runs, and `select=False` to `fit_order_manifest` when there are fewer than four steps. `model.pairs(result.fit.coefficients)` gives the force constants for `HarmonicModel`.
+For ordinary phonons use `OrderMesh(crystal, mesh, 2)` with `design_order(model, "HS-BID")`. One signed pair of displacements per pattern is usually enough. Pass `holdout_seed=None` to both VASP functions to leave out the validation runs, and `select=False` to `fit_order_manifest` when there are fewer than four steps. `model.pairs(result.fit.coefficients)` gives the force constants for `HarmonicModel`.
 
 Check `plan.condition` before running the calculations. After fitting, inspect `fit.relative_residual` and the noise gain for each coefficient, `fit.noise_gain`. If you reserved a displacement pattern, compare its measured forces with the prediction from the fit. [Diagnosing a fit](#diagnosing-an-accepted-fit) explains what these checks tell you.
 
@@ -59,11 +59,11 @@ The callback receives the probe cell matrix and Cartesian displacements in $\mat
 * LID (alias HS-LID) selects mixed single-partner standing waves on the hierarchy. The selector first takes strongly independent singular directions, then revisits weaker ones down to a cutoff of $10^{-9}$. All resulting force components are retained, including contributions from opposite wavevectors. The partner choices and measurement counts can differ from Fu's printed designs.
 * All cells enter a joint least-squares solve. Rank uses a relative singular-value cutoff of $10^{-10}$. A joint condition above `condition_warn=1e4` raises a warning. Pattern counts depend on the design and give upper bounds.
 
-* MIN-BID uses the same cells as HS-BID plus the full cell, and searches all pattern counts for the lowest cost at full rank. Larger cells can then absorb what smaller ones would measure. The cost is the number of displaced structures times atoms to the power `cost_exponent`, 2 by default as in PRB Fig. 5(b). It adds no extra patterns, so its condition number is often higher. Set `extra_patterns` to overmeasure.
+* With `overbundle=True`, HS-BID drops the patterns that its larger cells make redundant. No cell gets more patterns than plain HS-BID gives it, and among the full-rank choices the search keeps the cheapest, with a cost quadratic in the number of atoms as in PRB Fig. 5(b). It adds no extra patterns, so its condition number is often higher. Set `extra_patterns` to overmeasure. This is the default at $N=2$. At higher orders the default is plain HS-BID.
 
 `basis="SBB"` replaces the random patterns by Fu's simple bundled basis, $\cos(2\pi j_n n)$ with $j=0,\frac12,\frac13,\frac23,\dots$. The text does not say where $n$ starts or how the atoms are ordered. We count from one, with components fastest, then atoms, then cells, and restart the sequence in each cell. A random design with many `trials` is his condition-number-optimized basis.
 
-`measurement.pattern_bound` is the counting bound of PRB Sec. III E for the coefficients assigned to that cell, and `plan.cost()` gives the relative cost per amplitude. A design that meets the bound has the fewest patterns possible for that assignment. The MIN-BID search is exact for repeated random patterns on the listed cells. It does not consider other cells or mixed directions.
+`measurement.pattern_bound` is the counting bound of PRB Sec. III E for the coefficients assigned to that cell, and `plan.cost()` gives the relative cost per amplitude. A design that meets the bound has the fewest patterns possible for that assignment. The overbundling search is exact for repeated random patterns on the listed cells. It does not consider other cells or mixed directions.
 
 ### Energies and force constants
 
@@ -77,7 +77,7 @@ The callback receives the probe cell matrix and Cartesian displacements in $\mat
 
 An energy fixes one number per pattern, so an energy design needs at least as many patterns as coefficients. These counts are for first full-rank designs (`extra_patterns=0`) on NaCl, as atoms $\times$ patterns. Costs compare structures of the same kind only, since a linear-response run costs more than a static one.
 
-| Mesh and order | Supplied | SS-BID | HS-BID | MIN-BID | Cost SS / HS / MIN |
+| Mesh and order | Supplied | SS-BID | HS-BID | HS-BID, overbundled | Relative cost, in the same order |
 |---|---|---|---|---|---:|
 | $2\times2\times2$, $N=3$, 33 coefficients | forces | $16\times1$ | $4\times1$, $8\times2$ | $8\times2$ | 512 / 288 / 256 |
 | $3\times3\times3$, $N=3$, 546 coefficients | forces | $54\times4$ | $6\times6$, $18\times12$ | $18\times12$ | 23,328 / 8,208 / 7,776 |

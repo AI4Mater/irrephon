@@ -95,7 +95,7 @@ class OrderIOTests(unittest.TestCase):
         # One signed pair per pattern is enough for phonons, without validation runs.
         crystal = graphene()
         model = OrderMesh(crystal, np.diag([3, 3, 1]), 2)
-        plan = design_order(model, "MIN-BID")
+        plan = design_order(model, "HS-BID")
         data = write_order_inputs(plan, self.root, (0.01,), holdout_seed=None)
         self.assertEqual(len(data["records"]), 2 * plan.pattern_count)
         target = np.random.default_rng(4).normal(size=model.count)

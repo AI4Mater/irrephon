@@ -94,7 +94,15 @@ Interactive figure. Build the manual and open this page in a browser to use it.
 | **LID**, lone irreducible derivatives | Each measurement probes as few derivatives as possible | Transparent and well conditioned, but many calculations |
 | **SS-BID**, single supercell, bundled | Generic patterns in the full mesh supercell probe all derivatives together | Fewest patterns, but every run is large |
 | **HS-BID**, hierarchical supercells, bundled | Bundled patterns in the smallest cell of each group of orbits | Usually much cheaper than SS-BID. Recommended with DFT |
-| **MIN-BID** | Searches pattern counts for the lowest estimated cost | Cheapest estimate, sometimes with worse conditioning |
+| **Overbundled HS-BID** | Larger cells also measure what fits in smaller ones | Fewest calculations, sometimes with worse conditioning |
+
+Fu et al. (2019) introduced these names. In cubic $\mathrm{ZrO}_2$ their plain HS-BID needs $8$ harmonic patterns, and overbundling reduces them to $6$. In `design_order` the option is `overbundle`. It is on for harmonic force constants and off at higher orders unless you ask for it. [Bandi and Marianetti (2023)](https://doi.org/10.1103/PhysRevB.107.174302) write BID for HS-BID, and LID$_0$ or LID$_1$ for LID with energies or forces, which are `derivative=0` and `derivative=1` here.
+
+For phonons they also predict the number of patterns without a computer search. Suppose an irrep $\alpha$ of dimension $\ell_\alpha$ occurs $a_\alpha$ times at $\mathbf q$. Different irreps do not couple, so one pattern can contain all of them. Copies of the same irrep do couple, but copies placed on different partners can still share a pattern. The wavevector therefore needs
+
+$$N_m=\max_\alpha\left\lceil\frac{a_\alpha}{\ell_\alpha}\right\rceil$$
+
+patterns. If a symmetry operation takes $\mathbf q$ to a different wavevector $-\mathbf q$, the cosine and sine waves act as two more partners and $\ell_\alpha$ becomes $2\ell_\alpha$. At $\Gamma$ the three uniform translations are left out of $a_\alpha$. Adding the counts of all wavevectors in the irreducible zone gives plain HS-BID.
 
 LID patterns are real standing waves made from a wave and its complex conjugate. They excite single partners of the irreps.
 
