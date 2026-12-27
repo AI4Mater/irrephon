@@ -43,6 +43,8 @@ You can also [start from an existing phonopy calculation](recipes.md#start-from-
 python -m pip install irrephon
 ```
 
+See [Installation](installation.md) for the requirements and other ways to install.
+
 Plan the cubic force constants of $\mathrm{NaCl}$:
 
 ```python
@@ -81,6 +83,7 @@ irrephon implements the method of L. Fu, M. Kornbluth, Z. Cheng and C. A. Marian
 :caption: Learn
 :maxdepth: 2
 
+installation
 tutorial
 theory/index
 reading-fu

@@ -5,7 +5,7 @@
   </picture>
 </h1>
 
-**[Manual](https://irrephon.readthedocs.io/en/latest/)** · **[Tutorial](https://irrephon.readthedocs.io/en/latest/tutorial.html)** · **[Recipes](https://irrephon.readthedocs.io/en/latest/recipes.html)** · **[API](https://irrephon.readthedocs.io/en/latest/api.html)**
+**[Manual](https://irrephon.readthedocs.io/en/latest/)** · **[Installation](https://irrephon.readthedocs.io/en/latest/installation.html)** · **[Tutorial](https://irrephon.readthedocs.io/en/latest/tutorial.html)** · **[Recipes](https://irrephon.readthedocs.io/en/latest/recipes.html)** · **[API](https://irrephon.readthedocs.io/en/latest/api.html)**
 
 irrephon is an open-source Python package for harmonic and anharmonic lattice dynamics. It extracts force constants of any order from finite displacements in terms of space-group irreducible derivatives, and calculates phonon properties from them.
 
