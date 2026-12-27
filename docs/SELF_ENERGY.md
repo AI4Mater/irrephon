@@ -26,7 +26,7 @@ shifts = calc.shifts(q, 300, epsilon=0.2)
 print(shifts.bubble, shifts.tadpole)
 ```
 
-Use `SelfEnergy(cubic, pairs, mesh)` with an existing `CubicInterpolator`, harmonic pairs, and three positive integer mesh divisions. Pass `quartic=(model4, x4)` to `shifts` for the loop. The tuple interface requires the external and integration points to lie on the quartic mesh. Pass `quartic=OrderInterpolator(model4, x4)` for [off-mesh quartic interpolation](ORDER_INTERPOLATION.md). The interpolated quartic loop uses `packing="weighted"` by default. Setting `SelfEnergy(..., average=False)` selects first-anchor interpolation for both cubic and quartic vertices. This overrides the finite-support packing default of `OrderInterpolator.tensor`. The projected acoustic filter can suppress the leading long-wavelength term on aliased meshes. The tuple path expands only requested quartet blocks. The interpolation path builds a full inverse transform once. Without that input, `loop` is `None` and `total` raises. The three contributions exclude thermal expansion and changes in the macroscopic electric field.
+Use `SelfEnergy(cubic, pairs, mesh)` with a third-order `OrderInterpolator`, harmonic pairs, and three positive integer mesh divisions. Pass `quartic=(model4, x4)` to `shifts` for the loop. The tuple interface requires the external and integration points to lie on the quartic mesh. Pass `quartic=OrderInterpolator(model4, x4)` for [off-mesh quartic interpolation](ORDER_INTERPOLATION.md). The interpolated quartic loop uses `packing="weighted"` by default. Setting `SelfEnergy(..., average=False)` selects first-anchor interpolation for both cubic and quartic vertices. This overrides the finite-support packing default of `OrderInterpolator.tensor`. The projected acoustic filter can suppress the leading long-wavelength term on aliased meshes. The tuple path expands only requested quartet blocks. The interpolation path builds a full inverse transform once. Without that input, `loop` is `None` and `total` raises. The three contributions exclude thermal expansion and changes in the macroscopic electric field.
 
 A sequence of temperatures returns a list, `calc.linewidth(q, [100, 200, 300])`, and computes the vertices once.
 
@@ -38,7 +38,7 @@ $$
 \Psi_r=\frac{N^{1-r/2}}{r!}\,D[L_1,\ldots,L_r].
 $$
 
-Each mode column $L$ includes the eigenvector, inverse square root mass and zero-point displacement in $\mathrm{Å}$. The Fourier convention is that of `CubicInterpolator`, with momenta $(-q,p,q-p)$ for the bubble. At $-q$ the eigenvector is the conjugate of the one at $q$. The normalization in thesis Eq. (5.3) gives $1/\sqrt N$ at cubic order. The quartic factor is $1/N$, since the cell sum gives one factor of $N$ while each normal coordinate gives $N^{-1/2}$.
+Each mode column $L$ includes the eigenvector, inverse square root mass and zero-point displacement in $\mathrm{Å}$. The Fourier convention is that of `OrderInterpolator`, with momenta $(-q,p,q-p)$ for the bubble. At $-q$ the eigenvector is the conjugate of the one at $q$. The normalization in thesis Eq. (5.3) gives $1/\sqrt N$ at cubic order. The quartic factor is $1/N$, since the cell sum gives one factor of $N$ while each normal coordinate gives $N^{-1/2}$.
 
 ## Widths
 

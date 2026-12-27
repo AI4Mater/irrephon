@@ -7,10 +7,10 @@ from math import comb, factorial, prod
 
 import numpy as np
 
-from .cubic import WaveMesh
 from .mechanical import atom_map
 from .supercell import cells_in_supercell, minimum_supercell_waves
 from .symmetry import space_group_operations
+from .wave_mesh import WaveMesh
 
 
 def _degree(n):
@@ -357,6 +357,10 @@ class OrderMesh(WaveMesh):
         if abs(rank - round(rank)) > 1e-7:
             raise ValueError(f"nonintegral rank {rank} at {key}")
         return OrderOrbit(key, self.points[list(key)], arms, stabilizer, round(rank))
+
+    def ordered_keys(self):
+        """Every ordered tuple of mesh indices whose wavevectors sum to a reciprocal lattice vector."""
+        return [arm for key in self.lookup for arm in _permutations(key)]
 
     def tensors(self, coefficients, *, keys=None, cache_basis=True):
         """Stream dense Cartesian derivatives, optionally only specified ordered index tuples."""

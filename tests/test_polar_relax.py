@@ -17,8 +17,8 @@ from tempfile import TemporaryDirectory
 
 import numpy as np
 
-from irrephon.cubic import CubicMesh
-from irrephon.cubic_interpolate import CubicInterpolator
+from irrephon.order import OrderMesh
+from irrephon.order_interpolate import OrderInterpolator
 from irrephon.dynamical import Pair
 from irrephon.gruneisen import StrainResponse, internal_response, relaxed_crystal, strain_tensor, strained_crystal
 from irrephon.harmonic import HarmonicModel
@@ -139,9 +139,9 @@ class Ions:
     def cubic(self, mesh):
         """Short-range third derivatives, without the reciprocal part."""
         c = self.crystal
-        model = CubicMesh(c, mesh)
+        model = OrderMesh(c, mesh, 3)
         d = 3 * c.n_atoms
-        blocks = {key: np.zeros((d, d, d), complex) for key in model.lookup}
+        blocks = {key: np.zeros((d, d, d), complex) for key in model.ordered_keys()}
         alpha = self.alpha(c)
         for bond, n, r in self.vectors(c):
             first, second, third = self.radial(bond, r, alpha)
@@ -155,7 +155,7 @@ class Ions:
             legs[:, :, 3 * bond[1] : 3 * bond[1] + 3] += phase[:, None, None] * np.eye(3)
             for key, block in blocks.items():
                 block += np.einsum("ijk,ia,jb,kc->abc", tensor, *(legs[i] for i in key), optimize=True)
-        return CubicInterpolator.from_tensors(model, blocks)
+        return OrderInterpolator.from_tensors(model, blocks)
 
     def measured(self, strain, h):
         """Internal shift per unit strain from cells relaxed at ∓h."""

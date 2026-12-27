@@ -8,10 +8,9 @@ import csv
 
 import numpy as np
 
-from irrephon.cubic_io import read_cubic_stencil
-
 from .benchmark_3x3 import BASE, designs
 from .fu_modes import coordinates
+from .stencil import solve
 
 
 def reversed_sign(names, irreps, coupling):
@@ -35,11 +34,11 @@ def reversed_sign(names, irreps, coupling):
 
 
 def main():
-    train, stencil, _ = designs()
-    model = train.cell.model
-    y = read_cubic_stencil(stencil, BASE).intercept
-    n = len(train.matrix)
-    x, _ = train.fit(y[:n])
+    stencil, n, _ = designs()
+    model = stencil.cell.model
+    matrix = stencil.design()
+    y = stencil.read()[1]
+    x, _ = solve(matrix[:n], y[:n])
     table, rows, order = coordinates(model)
     fitted = table.values(x)[order]
     fu = np.array([row[3] for row in rows])
@@ -66,7 +65,7 @@ def main():
     published[order] = np.where(flip, -fu, fu)
     imported = table.coefficients(published)
     for name, part in (("training", slice(0, n)), ("holdout", slice(n, None))):
-        errors = [np.linalg.norm(stencil.matrix[part] @ c - y[part]) / np.linalg.norm(y[part]) for c in (x, imported)]
+        errors = [np.linalg.norm(matrix[part] @ c - y[part]) / np.linalg.norm(y[part]) for c in (x, imported)]
         print(f"{name} third-order forces: fit {errors[0]:.2%}, Fu's table {errors[1]:.2%}")
 
 

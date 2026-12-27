@@ -1,7 +1,13 @@
 """Cross-check the cubic zirconia counts in Supplementary Tables IV–VI."""
+from dataclasses import dataclass
+
 import numpy as np
-from irrephon.cubic import CubicMesh
-from irrephon.cubic_design import bundled_design, conditioned_design
+
+from irrephon.order import OrderMesh
+from irrephon.order_design import OrderCell, design_order
+from irrephon.probes import select_lone, snap_waves, standing_waves
+from irrephon.supercell import minimum_supercell_waves
+
 from .reproduce_prb import fluorite
 
 # Table V, in quarters of primitive reciprocal vectors. Minus denotes an overbar.
@@ -21,7 +27,7 @@ LID = [
 
 
 def zirconia():
-    return CubicMesh(fluorite(), 2*np.ones((3, 3), int)-4*np.eye(3, dtype=int))
+    return OrderMesh(fluorite(), 2*np.ones((3, 3), int)-4*np.eye(3, dtype=int), 3)
 
 
 def indices(model, labels):
@@ -30,6 +36,10 @@ def indices(model, labels):
         sign = -1 if label.startswith("-") else 1
         return model.index[tuple(sign * key * (len(model.points)//4) % len(model.points))]
     return tuple(index(label) for label in labels.split())
+
+
+def orbit_of(model, triplet):
+    return model.lookup[tuple(sorted(triplet))]
 
 
 def fluorite_vectors(model, index):
@@ -87,60 +97,104 @@ def real_space_count(crystal, mesh):
     return count
 
 
+@dataclass
+class LoneProbes:
+    """Pairs of standing waves whose force is read at one wavevector only."""
+
+    cell: OrderCell
+    directions: np.ndarray
+    matrix: np.ndarray
+    output: int
+
+    def select(self, forces):
+        """Keep the force at plus and minus the output wavevector, the last axis being arbitrary."""
+        phase = self.cell.phase[[self.cell.local[i] for i in {self.output, self.cell.model.negative[self.output]}]]
+        projector = (phase.T @ phase.conj()).real / self.cell.shape[0]
+        grouped = forces.reshape(len(forces), self.cell.shape[0], -1)
+        return (projector @ grouped).reshape(forces.shape)
+
+    @property
+    def condition(self):
+        sv = np.linalg.svd(self.matrix, compute_uv=False)
+        return sv[0] / sv[-1] if len(sv) else 1.
+
+
+def lone_design(model, triplet, vectors=None):
+    """Fu's choice of leg in Table IV: displace the last two wavevectors and read the first."""
+    orbit = orbit_of(model, triplet)
+    cell = OrderCell(model, minimum_supercell_waves(model.points[list(triplet[:2])]))
+    if not orbit.count:
+        return LoneProbes(cell, np.empty((0, 2, *cell.shape)), np.empty((0, 0)), triplet[0])
+    left = standing_waves(cell, triplet[1], vectors)
+    right = snap_waves(left, standing_waves(cell, triplet[2], vectors))
+
+    def candidates():
+        for wave in left:
+            pairs = np.stack([np.broadcast_to(wave, right.shape), right], axis=1)
+            blocks = cell.design(pairs, [orbit]).reshape(len(pairs), -1, orbit.count)
+            yield from zip(pairs, LoneProbes(cell, pairs, blocks, triplet[0]).select(blocks))
+
+    # The first complete set in basis order has the published size. Fall back
+    # to well separated probes when it is badly conditioned.
+    for staged in (False, True):
+        directions, matrix = select_lone(candidates, orbit.count, staged=staged)
+        plan = LoneProbes(cell, directions, matrix, triplet[0])
+        if plan.condition <= 1e3:
+            break
+    return plan
+
+
 def rank_check(model, seed=123):
     """Table VI row vectors are transposed to package column convention."""
-    from irrephon.cubic_design import CubicCell
-
-    cell = CubicCell(model, np.array([[2,2,0], [0,4,0], [0,0,1]]).T)
-    orbit = model.lookup[indices(model, "D -A L1")]
+    cell = OrderCell(model, np.array([[2,2,0], [0,4,0], [0,0,1]]).T)
+    orbit = orbit_of(model, indices(model, "D -A L1"))
     u, v = np.random.default_rng(seed).normal(size=(2, 8, *cell.shape))
-    repeated = cell.design(u, [orbit])
-    mixed = cell.design(u[:7], [orbit], second=v[:7])
+    repeated = cell.repeated(u, [orbit])
+    mixed = cell.design(np.stack([u[:7], v[:7]], axis=1), [orbit])
     return tuple(int(np.linalg.matrix_rank(a, tol=1e-9))
                  for a in (repeated[:7*int(np.prod(cell.shape))], repeated, mixed))
 
 
 def main():
-    from irrephon.cubic_design import CubicCell, lone_design
-    from irrephon.supercell import minimum_supercell_waves
-
     model = zirconia()
     independent = real_space_count(model.crystal, model.mesh)
     if independent != model.count or len(model.orbits) != 20:
         raise AssertionError("cubic count mismatch")
-    print(f"ZrO2: {len(model.points)} q points, {len(model.lookup)} ordered triplets, "
+    ordered = sum(o.multiplicity for o in model.orbits)
+    print(f"ZrO2: {len(model.points)} q points, {ordered} ordered triplets, "
           f"{len(model.orbits)} classes, {model.count} real coefficients, real-space count {independent}")
-    single = bundled_design(model)
-    print(f"SS-BID: {len(single.patterns)} patterns, rank {len(single.singular_values)}, "
-          f"condition {single.condition:.2f}")
-    print("HS-BID cell     det   new IDs   computed  printed  condition")
-    found = set()
-    total = 0
+    single = design_order(model, "SS-BID")
+    print(f"SS-BID: {single.pattern_count} patterns, rank {single.rank}, condition {single.condition:.2f}")
+    plan = design_order(model, "HS-BID", trials=3)
+    print("HS-BID cell     det   new IDs   computed  printed")
+    remaining = list(plan.measurements)
     for name, printed in BID:
-        cell = minimum_supercell_waves(model.points[list(indices(model, name))])
-        target = CubicCell(model, cell)
-        size = len(target.indices)
-        group = [o for o in model.orbits if abs(round(np.linalg.det(o.cell))) == size
-                 and any(all(i in target.local for i in key) for key in o.arms)]
-        plan = conditioned_design(model, cell, group)
-        found.update(o.indices for o in group)
-        total += len(plan.patterns)
-        print(f"{name:15} {size:3} {plan.matrix.shape[1]:8} {len(plan.patterns):10} "
-              f"{printed:8} {plan.condition:10.1f}")
-    if len(found) != len(model.orbits):
+        key = indices(model, name)
+        # One wavevector stands for the triplet (Γ, q, -q).
+        key += (model.negative[key[0]] if len(key) == 1 else model.index[tuple(
+            -(model.keys[key[0]] + model.keys[key[1]]) % len(model.points))],)
+        key = key if len(key) == 3 else (model.index[0, 0, 0], *key)
+        orbit = orbit_of(model, key)
+        size = abs(round(np.linalg.det(orbit.cell)))
+        found = next(m for m in remaining if m.cell.shape[0] == size
+                     and any(all(i in m.cell.local for i in arm) for arm in orbit.arms))
+        remaining.remove(found)
+        print(f"{name:15} {size:3} {found.target_rank:8} {len(found.directions):10} {printed:8}")
+    if remaining:
         raise AssertionError("incomplete hierarchy")
-    print(f"HS-BID total {total} ({2*total} signs), printed {sum(n for _, n in BID)}")
+    print(f"HS-BID total {plan.pattern_count} ({2*plan.pattern_count} signs), "
+          f"printed {sum(n for _, n in BID)}, joint condition {plan.condition:.0f}")
     print("D -A L1 ranks, repeated 7 / repeated 8 / mixed 7:", rank_check(model))
     print("HS-LID triplet   det   IDs   computed  printed  condition")
     total = 0
-    found.clear()
+    found = set()
     for label, printed, _ in LID:
         key = indices(model, label)
-        orbit = model.lookup[key]
+        orbit = orbit_of(model, key)
         found.add(orbit.indices)
         plan = lone_design(model, key, fluorite_vectors)
-        total += len(plan.patterns)
-        print(f"{label:15} {plan.cell.shape[0]:3} {orbit.count:5} {len(plan.patterns):10} "
+        total += len(plan.directions)
+        print(f"{label:15} {plan.cell.shape[0]:3} {orbit.count:5} {len(plan.directions):10} "
               f"{printed:8} {plan.condition:10.1f}")
     if len(found) != len(model.orbits):
         raise AssertionError("Table V does not cover all triplets")

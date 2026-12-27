@@ -1,12 +1,15 @@
 """Independent energy polynomial and force check of the Γ/K measurement."""
-import numpy as np
+import shutil
+from dataclasses import replace
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from irrephon.cubic_io import read_cubic_stencil, write_cubic_inputs
+
+import numpy as np
+
 from irrephon.fitting import supercell_crystal
 from irrephon.realspace import outcar_header
 from irrephon.structure import Crystal
-from .cubic_k import designs, derivatives, TABLE, STEPS, fit_hierarchy, ROOT
+from .cubic_k import Hierarchy, analyze, archived_checks, derivatives, TABLE
 
 
 def energy(u, cell, d):
@@ -42,8 +45,7 @@ def polynomial_matrix(u, cell):
 
 def audit_sign(model, stencil, values):
     """Fit each pattern separately with the energy expression, including Γ."""
-    from .cubic_k import archived_checks
-    data = read_cubic_stencil(stencil, ROOT/"k_cubic")
+    rows, intercept, _ = stencil.read()
     conversion = np.column_stack([derivatives(model, axis) for axis in np.eye(12)])
     flipped = values.copy()
     flipped[9] *= -1
@@ -54,7 +56,7 @@ def audit_sign(model, stencil, values):
         x = np.linalg.solve(conversion, coeff)
         print(label, "archived even-force errors", ", ".join(
             f"{key}: {err:.3%}" for key, err in archived_checks(stencil.cell, x)))
-    for i, (u, y) in enumerate(zip(stencil.patterns, data.intercept.reshape(2, 18))):
+    for i, (u, y) in enumerate(zip(stencil.patterns, intercept.reshape(2, 18))):
         matrix = polynomial_matrix(u, stencil.cell)
         fit, _, rank, _ = np.linalg.lstsq(matrix, y, rcond=None)
         if rank != 12:
@@ -66,7 +68,7 @@ def audit_sign(model, stencil, values):
         w = col - other @ np.linalg.lstsq(other, col, rcond=None)[0]
         w /= w @ col
         np.testing.assert_allclose(w @ matrix, np.eye(12)[9], atol=1e-10)
-        print("Isolated A2' by amplitude", (data.responses[:, i*18:(i+1)*18] @ w).round(3),
+        print("Isolated A2' by amplitude", (rows[:, i*18:(i+1)*18] @ w).round(3),
               "intercept", round(w @ y, 3))
         for sign in (1, -1):
             adjusted = y - sign*abs(values[9])*col
@@ -78,26 +80,27 @@ def audit_sign(model, stencil, values):
 
 
 def main():
-    model, plans, stencil = designs()
+    plan = Hierarchy()
+    model, stencil = plan.model, plan.stencil
     assert np.allclose(model.points[2], [2/3, 2/3, 0])
     d = TABLE.copy()
     def response(u):
         return polynomial_matrix(u, stencil.cell) @ d
 
     # Uniform translation of each primitive-cell pattern reproduces the Γ measurement.
-    gamma = response(np.tile(plans[0][0].patterns[0], (3,1,1)))[:6]
+    gamma = response(np.tile(plan.gamma.patterns[0], (3,1,1)))[:6]
     train, test = map(response, stencil.patterns)
-    x, _ = fit_hierarchy(model, plans, [gamma, train])
+    x, _ = plan.solve(gamma, train)
     np.testing.assert_allclose(derivatives(model, x), d, atol=1e-7, rtol=0)
-    np.testing.assert_allclose(stencil.matrix[18:] @ x, test, atol=1e-7, rtol=0)
+    np.testing.assert_allclose(plan.matrix[18:] @ x, test, atol=1e-7, rtol=0)
     print("Table I polynomial recovery", max(abs(derivatives(model, x)-d)))
-    print("K pattern condition", plans[1][0].condition)
+    print("K pattern condition", np.linalg.cond(plan.matrix[:18, ~plan.at_gamma]))
     # Reconstruct actual displacements from POSCARs. Add a harmonic term,
     # a constant force and an h⁴ bias before rounding to OUTCAR precision.
     host = supercell_crystal(model.crystal, model.mesh)
     with TemporaryDirectory() as tmp:
         root = Path(tmp)/"stencil"
-        write_cubic_inputs(stencil, root, STEPS)
+        shutil.copytree(stencil.root, root, ignore=shutil.ignore_patterns("OUTCAR*"))
         for path in root.glob("*/POSCAR"):
             crystal = Crystal.from_poscar(path)
             delta = crystal.frac-host.frac
@@ -106,17 +109,16 @@ def main():
             rows = np.c_[crystal.cartesian, force.reshape(-1, 3)]
             np.savetxt(path.with_name("OUTCAR"), rows, fmt=["%.5f"]*3+["%.6f"]*3,
                        header=outcar_header(crystal.lattice) + "POSITION TOTAL-FORCE\n --------", footer="Elapsed time (sec): 1", comments="")
-        intercept = read_cubic_stencil(stencil, root).intercept
-        recovered, _ = fit_hierarchy(model, plans, [gamma, intercept[:18]])
+        intercept = replace(stencil, root=root).read()[1]
+        recovered, _ = plan.solve(gamma, intercept)
         error = max(abs(derivatives(model, recovered)-d))
         print("Rounded synthetic OUTCAR maximum derivative error", error)
         assert error < .05
-        assert np.linalg.norm(stencil.matrix[18:] @ recovered-intercept[18:])/np.linalg.norm(test) < .001
+        assert np.linalg.norm(plan.matrix[18:] @ recovered-intercept[18:])/np.linalg.norm(test) < .001
 
 
 if __name__ == "__main__":
     main()
-    if (ROOT/"k_cubic/h02_p001_plus/OUTCAR").exists():
-        from .cubic_k import analyze
-        model, _, stencil = designs()
-        audit_sign(model, stencil, analyze(ROOT/"k_cubic"))
+    archive = Hierarchy()
+    if (archive.stencil.root/"h02_p001_plus/OUTCAR").exists():
+        audit_sign(archive.model, archive.stencil, analyze())

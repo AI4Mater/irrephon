@@ -1,11 +1,11 @@
-"""Cubic interpolation and analytic strain benchmarks, no DFT required."""
+"""Third-order interpolation and analytic strain benchmarks, no DFT required."""
 import unittest
 from itertools import permutations
 
 import numpy as np
 
-from irrephon.cubic import CubicMesh
-from irrephon.cubic_interpolate import CubicInterpolator
+from irrephon.order import OrderMesh
+from irrephon.order_interpolate import OrderInterpolator
 from benchmarks.reproduce_prb import graphene
 from irrephon.structure import diamond
 
@@ -22,50 +22,49 @@ class FourierTests(unittest.TestCase):
         inv = np.linalg.inv(U)
         other = Crystal(c.lattice @ U, c.species, c.frac @ inv.T, c.masses)
         np.testing.assert_allclose(other.cartesian, c.cartesian, atol=1e-12)
-        model = CubicMesh(c, K_CELL)
-        changed = CubicMesh(other, inv @ K_CELL)
+        model = OrderMesh(c, K_CELL, 3)
+        changed = OrderMesh(other, inv @ K_CELL, 3)
         x = np.random.default_rng(8).normal(size=model.count)
-        original = CubicInterpolator(model, x)
+        original = OrderInterpolator(model, x)
         indices = [changed.index[tuple(row % 3)] for row in model.keys @ U]
         blocks = {tuple(indices[i] for i in key): t for key, t in model.tensors(x)}
-        transformed = CubicInterpolator.from_tensors(changed, blocks)
-        np.testing.assert_allclose(original.tensor(Q), original.tensor(Q, average=False))
-        for average in (False, True):
-            np.testing.assert_allclose(original.tensor(Q, average=average),
-                                       transformed.tensor(Q @ U, average=average), atol=1e-11)
+        transformed = OrderInterpolator.from_tensors(changed, blocks)
+        for packing in ("first", "weighted"):
+            np.testing.assert_allclose(original.tensor(Q, packing=packing),
+                                       transformed.tensor(Q @ U, packing=packing), atol=1e-11)
 
     def test_mesh_and_permutations(self):
         for crystal, mesh in [(graphene(), K_CELL), (diamond(), 2*np.eye(3))]:
-            model = CubicMesh(crystal, mesh)
+            model = OrderMesh(crystal, mesh, 3)
             x = np.random.default_rng(21).normal(size=model.count)
-            interp = CubicInterpolator(model, x)
+            interp = OrderInterpolator(model, x)
             for key, tensor in model.tensors(x):
                 q = model.points[list(key)]
-                np.testing.assert_allclose(interp.tensor(q), tensor, atol=1e-10)
-                np.testing.assert_allclose(interp.tensor(q, average=True), tensor, atol=1e-10)
-            ref = interp.tensor(Q, average=True)
+                np.testing.assert_allclose(interp.tensor(q, packing="first"), tensor, atol=1e-10)
+                np.testing.assert_allclose(interp.tensor(q, packing="weighted"), tensor, atol=1e-10)
+            ref = interp.tensor(Q, packing="weighted")
             for order in permutations(range(3)):
-                np.testing.assert_allclose(interp.tensor(Q[list(order)], average=True), ref.transpose(order), atol=1e-10)
-            np.testing.assert_allclose(interp.tensor(-Q, average=True), ref.conj(), atol=1e-10)
-            np.testing.assert_allclose(interp.tensor(Q+np.eye(3), average=True), ref, atol=1e-10)
+                np.testing.assert_allclose(interp.tensor(Q[list(order)], packing="weighted"), ref.transpose(order), atol=1e-10)
+            np.testing.assert_allclose(interp.tensor(-Q, packing="weighted"), ref.conj(), atol=1e-10)
+            np.testing.assert_allclose(interp.tensor(Q+np.eye(3), packing="weighted"), ref, atol=1e-10)
             with self.assertRaisesRegex(ValueError, "momentum"):
                 interp.tensor(Q+.01)
 
     def test_off_mesh_acoustic_limit(self):
-        model = CubicMesh(graphene(), K_CELL)
-        interp = CubicInterpolator(model, np.random.default_rng(42).normal(size=12))
+        model = OrderMesh(graphene(), K_CELL, 3)
+        interp = OrderInterpolator(model, np.random.default_rng(42).normal(size=12))
         triplet = np.array([Q[0], -Q[0], np.zeros(3)])
         for i in range(3):
-            tensor = interp.tensor(np.roll(triplet, i, axis=0), average=True)
+            tensor = interp.tensor(np.roll(triplet, i, axis=0), packing="weighted")
             axis = (2+i) % 3
             summed = np.moveaxis(tensor, axis, -1).reshape(6,6,2,3).sum(axis=2)
             np.testing.assert_allclose(summed, 0., atol=1e-11)
         # Example (28) has three tied same-site images and one unlike image.
-        np.testing.assert_array_equal(interp._counts.reshape(2,3,2)[0], [[1,1],[3,1],[3,1]])
+        np.testing.assert_array_equal(interp.counts.reshape(2,3,2)[0], [[1,1],[3,1],[3,1]])
 
     def test_diamond_bond_phases(self):
         crystal = diamond()
-        model = CubicMesh(crystal, 2*np.eye(3))
+        model = OrderMesh(crystal, 2*np.eye(3), 3)
         bonds = np.vstack([np.zeros(3), -np.eye(3)])
         axes = (bonds + crystal.frac[1]) @ crystal.lattice.T
         axes /= np.linalg.norm(axes, axis=1)[:, None]
@@ -74,15 +73,15 @@ class FourierTests(unittest.TestCase):
             legs = [np.hstack([-axes, np.exp(2j*np.pi*bonds@p)[:,None]*axes]) for p in q]
             return np.einsum("ia,ib,ic->abc", *legs)
 
-        blocks = {key: exact(model.points[list(key)]) for key in model.lookup}
-        interp = CubicInterpolator.from_tensors(model, blocks)
-        np.testing.assert_allclose(interp.tensor(Q, average=True), exact(Q), atol=1e-11)
+        blocks = {key: exact(model.points[list(key)]) for key in model.ordered_keys()}
+        interp = OrderInterpolator.from_tensors(model, blocks)
+        np.testing.assert_allclose(interp.tensor(Q, packing="weighted"), exact(Q), atol=1e-11)
         blocks[(0,0,0)][0,0,0] += 1
         with self.assertRaisesRegex(ValueError, "acoustic"):
-            CubicInterpolator.from_tensors(model, blocks)
+            OrderInterpolator.from_tensors(model, blocks)
         blocks.pop(next(iter(blocks)))
         with self.assertRaises(ValueError):
-            CubicInterpolator.from_tensors(model, blocks)
+            OrderInterpolator.from_tensors(model, blocks)
 
 
 class StrainTests(unittest.TestCase):
@@ -121,12 +120,12 @@ class StrainTests(unittest.TestCase):
 
     def test_graphene_from_nonlinear_forces(self):
         from irrephon.gruneisen import StrainResponse
-        from irrephon.cubic_design import conditioned_design
+        from irrephon.order_design import design_order
         from irrephon.supercell import cells_in_supercell
         from irrephon.dynamical import dynamical_matrix
         c, pairs, exact = graphene_springs()
-        model = CubicMesh(c, exact.mesh)
-        plan = conditioned_design(model, model.mesh, model.orbits, extra_patterns=2)
+        model = OrderMesh(c, exact.mesh, 3)
+        plan = design_order(model, "SS-BID", extra_patterns=2)
         cells = cells_in_supercell(model.mesh)
         indices = {tuple(cell): i for i, cell in enumerate(cells)}
         edges = []
@@ -146,12 +145,12 @@ class StrainTests(unittest.TestCase):
                 forces[j,1] -= pull
             return forces
 
-        fit = plan.extrapolate(nonlinear, [.001, .002, .003])
-        x, residual = plan.fit(fit.intercept)
-        self.assertEqual(len(x), 121)
-        self.assertLess(residual, 1e-6)
-        cubic = CubicInterpolator(model, x)
-        np.testing.assert_allclose(cubic.tensor(Q), exact.tensor(Q), atol=1e-6, rtol=0)
+        fit = plan.measure(lambda _, u: nonlinear(u), [.0005, .001, .0015], select=False)
+        self.assertEqual(len(fit.coefficients), 121)
+        self.assertLess(fit.residual, 1e-6)
+        cubic = OrderInterpolator(model, fit.coefficients)
+        for packing in ("first", "weighted"):
+            np.testing.assert_allclose(cubic.tensor(Q, packing=packing), exact.tensor(Q, packing=packing), atol=1e-6, rtol=0)
         result = StrainResponse(cubic, pairs(0), dimensions=2)
         h = 1e-5
         errors = []
@@ -189,13 +188,13 @@ def spring_pairs(bonds, hessians):
 
 def bond_interpolator(crystal, mesh, bonds, cubic):
     """Transform independent relative-displacement derivatives onto the mesh."""
-    model = CubicMesh(crystal, mesh)
+    model = OrderMesh(crystal, mesh, 3)
     legs = [np.concatenate([-np.broadcast_to(np.eye(3), (len(bonds),3,3)),
                             np.exp(2j*np.pi*bonds@p)[:,None,None]*np.eye(3)], axis=2)
             for p in model.points]
     blocks = {key: np.einsum("bijk,bia,bjd,bke->ade", cubic, *(legs[i] for i in key),
-                             optimize=True) for key in model.lookup}
-    return CubicInterpolator.from_tensors(model, blocks)
+                             optimize=True) for key in model.ordered_keys()}
+    return OrderInterpolator.from_tensors(model, blocks)
 
 
 def graphene_springs():
@@ -228,14 +227,14 @@ class AdditionalChecks(unittest.TestCase):
         from irrephon.symmetry import space_group_operations
         from .test_phonons import _wurtzite
         c = _wurtzite()
-        model = CubicMesh(c, np.diag([1,1,2]))
-        interp = CubicInterpolator(model, np.random.default_rng(15).normal(size=model.count))
-        ref = interp.tensor(Q, average=True)
+        model = OrderMesh(c, np.diag([1,1,2]), 3)
+        interp = OrderInterpolator(model, np.random.default_rng(15).normal(size=model.count))
+        ref = interp.tensor(Q, packing="weighted")
         for op in space_group_operations(c):
             image = Q @ np.linalg.inv(op.rotation)
             mats = [mechanical_matrix(c, op, q, translation_phase="cell").conj() for q in image]
             expected = np.einsum("ai,bj,ck,ijk->abc", *mats, ref, optimize=True)
-            np.testing.assert_allclose(interp.tensor(image, average=True), expected, atol=1e-10)
+            np.testing.assert_allclose(interp.tensor(image, packing="weighted"), expected, atol=1e-10)
 
     def test_strain_translation_repair(self):
         from irrephon.gruneisen import StrainResponse
@@ -243,8 +242,8 @@ class AdditionalChecks(unittest.TestCase):
         from irrephon.mechanical import mechanical_matrix
         from irrephon.symmetry import space_group_operations
         c = _wurtzite()
-        model = CubicMesh(c, np.diag([1,1,2]))
-        cubic = CubicInterpolator(model, np.random.default_rng(1).normal(size=model.count))
+        model = OrderMesh(c, np.diag([1,1,2]), 3)
+        cubic = OrderInterpolator(model, np.random.default_rng(1).normal(size=model.count))
         with self.assertWarnsRegex(RuntimeWarning, "acoustic"):
             default = StrainResponse(cubic, [])
         for point in (Q[0], np.zeros(3)):
@@ -317,14 +316,14 @@ class AdditionalChecks(unittest.TestCase):
         g = J @ r.ravel()
         third = np.einsum("i,jk->ijk", B.T@g, B.T@J@B)
         third = third + third.transpose(1,2,0) + third.transpose(2,0,1)
-        model = CubicMesh(c, np.diag([3,1,1]))
+        model = OrderMesh(c, np.diag([3,1,1]), 3)
         def leg(q):
             phase = np.exp(2j*np.pi*cells@q)
             return np.kron(phase[:,None]*np.eye(2)[sites], np.eye(3))
         blocks = {key: np.einsum("ijk,ia,jb,kc->abc", third,
                                  *(leg(model.points[i]) for i in key), optimize=True)
-                  for key in model.lookup}
-        cubic = CubicInterpolator.from_tensors(model, blocks)
+                  for key in model.ordered_keys()}
+        cubic = OrderInterpolator.from_tensors(model, blocks)
 
         def strained(s, relax):
             z = np.zeros(3)

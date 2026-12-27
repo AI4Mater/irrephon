@@ -6,9 +6,15 @@ from math import comb, prod
 
 import numpy as np
 
-from .cubic_interpolate import anchor_directions, anchor_weights
-from .interpolate import _shortest_images
+from .interpolate import _shortest_images, anchor_directions, anchor_weights
+from .mechanical import atom_map, cartesian_rotation
 from .supercell import cells_in_supercell
+
+
+def _acoustic(value, sites):
+    """Whether a uniform translation of the first leg leaves the tensor zero."""
+    total = value.reshape(sites, 3, -1).sum(axis=0)
+    return np.max(abs(total)) <= 1e-8 * max(1.0, np.max(abs(value)))
 
 
 def _inverse(grid, transform, legs):
@@ -22,8 +28,10 @@ def _inverse(grid, transform, legs):
 class OrderInterpolator:
     r"""Force constants of any order at arbitrary wavevectors.
 
-    This generalizes `CubicInterpolator` to order N. One atom, the anchor,
-    stays in cell 0, and the other legs use their shortest periodic images.
+    Fitted derivatives on a mesh are transformed to real space. One atom, the
+    anchor, stays in cell 0, and the other legs use their shortest periodic
+    images. Mesh points reproduce the fit. Between them, interactions beyond
+    the supercell boundary cause errors that only a larger mesh reveals.
 
     Parameters
     ----------
@@ -108,7 +116,7 @@ class OrderInterpolator:
                 raise ValueError(f"invalid order-{r} tensor at {key}")
             seen.add(key)
             grid[key[1:]] = value
-            if key[0] == zero and not np.allclose(value.reshape(a, 3, -1).sum(axis=0), 0, atol=1e-8):
+            if key[0] == zero and not _acoustic(np.asarray(value), a):
                 raise ValueError("mesh violates acoustic sum rule")
         if len(seen) != n ** (r - 1):
             raise ValueError("incomplete ordered mesh")
@@ -180,9 +188,7 @@ class OrderInterpolator:
                         value, value.swapaxes(i, i + 1), rtol=1e-8, atol=1e-8
                     ):
                         raise ValueError("mesh violates permutation symmetry")
-                    if key[i] == zero and not np.allclose(
-                        np.moveaxis(value, i, 0).reshape(a, 3, -1).sum(0), 0, atol=1e-8
-                    ):
+                    if key[i] == zero and not _acoustic(np.moveaxis(value, i, 0), a):
                         raise ValueError("mesh violates acoustic sum rule")
         if len(seen) != (n**free if imported else len(keys)):
             raise ValueError("incomplete ordered mesh")
@@ -296,6 +302,94 @@ class OrderInterpolator:
         """Phase for each anchor and each free supercell site, averaged over ties."""
         phase = np.exp(2j * np.pi * (self.images @ q))
         return (np.add.reduceat(phase, self.offsets) / self.counts).reshape(self.crystal.n_atoms, -1)
+
+    def mean_bonds(self):
+        """Mean Cartesian vector from each anchor to the shortest images of each site.
+
+        The shape is (anchor atom, cell, atom, 3), in Å.
+        """
+        a = self.crystal.n_atoms
+        xyz = self.crystal.cartesian
+        shifts = np.add.reduceat(self.images @ self.crystal.lattice.T, self.offsets)
+        shifts = (shifts / self.counts[:, None]).reshape(a, -1, a, 3)
+        return shifts + xyz - xyz[:, None, None]
+
+    def _anchored(self, atom):
+        """All force constants of one anchor atom, in the layout of the dense backend."""
+        return np.concatenate([block for _, block in self._chunks(atom)], axis=1)
+
+    def contract_field(self, field):
+        """Contract the last leg with a displacement field in real space.
+
+        The field has shape (anchor atom, cell, atom, 3) and is measured from
+        the anchor. The result holds force constants of order N-1, with shape
+        (anchor atom, 3, site, 3, ...). A site is cell * n_atoms + atom.
+        """
+        a = self.crystal.n_atoms
+        u = np.asarray(field, float)
+        if self.order < 3 or u.shape != (a, len(self.cells), a, 3):
+            raise ValueError("expected order three or higher and one displacement per anchor, cell and atom")
+        return np.stack(
+            [
+                np.concatenate(
+                    [np.tensordot(block, u[i].reshape(-1, 3), axes=2) for _, block in self._chunks(i)], axis=1
+                )
+                for i in range(a)
+            ]
+        )
+
+    def check_symmetry(self, operations, *, rtol=1e-6, symprec=1e-5):
+        """Raise unless every real-space block maps onto its image.
+
+        The blocks and the point-symmetric image weights fix the tensor at all
+        wavevectors, so this holds away from the mesh as well.
+
+        Parameters
+        ----------
+        operations
+            Space-group operations of the crystal.
+        rtol
+            Largest accepted error relative to the largest force constant.
+        symprec
+            Tolerance in Å with which the operations were found.
+        """
+        blocks = [self._anchored(i) for i in range(self.crystal.n_atoms)]
+        self._check_blocks(blocks, operations, rtol, symprec)
+
+    def _check_blocks(self, blocks, operations, rtol, symprec=1e-5):
+        """Symmetry check on the blocks of every anchor atom, in the layout of the dense backend."""
+        a = self.crystal.n_atoms
+        n = len(self.cells)
+        inverse = np.linalg.inv(self.mesh)
+
+        def labels(cells):
+            # A translation is unique modulo the finite translation group.
+            return np.rint(cells @ inverse.T * n).astype(int) % n
+
+        lookup = {tuple(x): i for i, x in enumerate(labels(self.cells))}
+        scale = max(np.max(abs(block)) for block in blocks)
+        for op in operations:
+            mapped = inverse @ op.rotation @ self.mesh
+            if np.max(abs(mapped - np.rint(mapped))) > 1e-9:
+                raise ValueError("the supercell breaks the crystal symmetry, use symmetry=False")
+            images, shifts = atom_map(self.crystal, op, symprec)
+            turn = cartesian_rotation(self.crystal, op)
+            base = (self.cells @ op.rotation.T)[:, None] + shifts
+            for i, image in enumerate(images):
+                # Site reached by every site, relative to the image of the anchor.
+                moved = labels(base - shifts[i]).reshape(-1, 3)
+                sites = np.array([lookup[tuple(x)] for x in moved]) * a + np.tile(images, n)
+                turned, target = blocks[i], blocks[image]
+                for leg in range(self.order):
+                    turned = np.moveaxis(np.tensordot(turn, turned, axes=(1, 2 * leg)), 0, 2 * leg)
+                    if leg:
+                        target = np.take(target, sites, axis=2 * leg - 1)
+                error = np.max(abs(turned - target))
+                if error > rtol * scale:
+                    raise ValueError(
+                        f"order-{self.order} tensor breaks the crystal symmetry, "
+                        f"relative error {error / scale:.2g}, use symmetry=False"
+                    )
 
     def _anchor(self, phases, legs):
         # Contract specified modes before forming the Cartesian output.

@@ -246,6 +246,12 @@ def _check_strained_cells(crystal, nac_strain, strain, internal):
         raise ValueError("nac_strain cells do not match these internal shifts, build them with relaxed_crystal")
 
 
+def _strained(cubic, motion):
+    """Third-order tensor contracted with bond displacements, shape (anchor, cell, atom, 3, 3)."""
+    a = cubic.crystal.n_atoms
+    return cubic.contract_field(motion).reshape(a, 3, -1, a, 3).transpose(0, 2, 3, 1, 4)
+
+
 def _contained_dipole(cubic, nac_strain, strain, bonds, relative):
     """Dipole part of the strain contraction of a full-force cubic tensor."""
     values, axes = np.linalg.eigh(strain)
@@ -282,7 +288,7 @@ class StrainResponse:
     Parameters
     ----------
     cubic
-        Cubic force constants as a `CubicInterpolator`.
+        Third-order `OrderInterpolator`.
     pairs
         Harmonic force constants, a list of `Pair` in eV/Å² or a `HarmonicModel`.
     dimensions
@@ -314,6 +320,8 @@ class StrainResponse:
 
     def __init__(self, cubic, pairs, *, dimensions=3, relax=False, repair_asr=False, nac_strain=None,
                  strain=None, full_tensors=True):
+        if cubic.order != 3:
+            raise ValueError("expected third-order force constants")
         self.cubic = cubic
         crystal = cubic.crystal
         self.harmonic = as_harmonic(crystal, pairs)
@@ -344,7 +352,7 @@ class StrainResponse:
                 self._contained = _contained_dipole(cubic, nac_strain, self.strain, bonds, relative)
         # The acoustic sum rule permits subtracting the anchor displacement.
         motion = bonds @ self.strain.T + relative
-        self.blocks = np.einsum("atbucijk,auck->atbij", cubic.blocks, motion, optimize=True)
+        self.blocks = _strained(cubic, motion)
 
         # Project Cartesian displacements along translations onto the
         # mass-orthogonal optical space. P T = 0 and P v_opt = v_opt.
@@ -379,7 +387,7 @@ class StrainResponse:
         q = np.asarray(q, float)
         if q.shape != (3,) or not np.isfinite(q).all():
             raise ValueError("expected one finite reduced wavevector")
-        phases = self.cubic.phases(q-np.rint(q))
+        phases = self.cubic.phases(q-np.rint(q)).reshape(self.blocks.shape[:3])
         d = len(self.weights)
         blocks = self.blocks if raw or self._contained is None else self.blocks - self._contained
         matrix = np.einsum("atbij,atb->aibj", blocks, phases).reshape(d,d)

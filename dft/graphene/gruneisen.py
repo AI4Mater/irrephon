@@ -3,17 +3,17 @@ import json
 
 import numpy as np
 
-from irrephon.cubic_design import fit_hierarchy
-from irrephon.cubic_interpolate import CubicInterpolator
-from irrephon.cubic_io import read_cubic_responses, read_cubic_stencil
 from irrephon.gruneisen import StrainResponse
 from irrephon.interpolate import pairs_from_mesh
+from irrephon.order_interpolate import OrderInterpolator
 from . import fit_derivatives as harmonic
-from .cubic_k import ROOT, designs, primitive_design
+from .cubic_gamma import ROOT, read_responses
+from .cubic_k import Hierarchy
 
 
 def response():
-    model, plans, stencil = designs()
+    plan = Hierarchy()
+    model = plan.model
     c = model.crystal
     cell = harmonic.reference._load(json.loads((ROOT/"k_forces.json").read_text())["cells"]["k"])
     sites = harmonic._sites(c, cell["crystal"].cartesian)
@@ -27,11 +27,9 @@ def response():
             raise ValueError("incomplete harmonic fit")
         matrices.append(fit["phi"])
     pairs = pairs_from_mesh(c, model.mesh, matrices, model.points)
-    gamma = read_cubic_responses(primitive_design(), ROOT/"gamma_cubic")
-    measured = read_cubic_stencil(stencil, ROOT/"k_cubic")
     # Only p000 trains the tensor. p001 is the held-out pattern.
-    x, _ = fit_hierarchy(model, plans, [gamma.intercept, measured.intercept[:18]])
-    cubic = CubicInterpolator(model, x)
+    x, _ = plan.solve(read_responses(plan.gamma)[1], plan.stencil.read()[1])
+    cubic = OrderInterpolator(model, x)
     return StrainResponse(cubic, pairs, dimensions=2)
 
 

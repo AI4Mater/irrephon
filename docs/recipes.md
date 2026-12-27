@@ -123,6 +123,19 @@ To test your own crystal, call `compare(crystal, q)` from `benchmarks.check_spgr
 
 **What the test does not cover.** Both sides use the symmetry operations and the displacement matrices of irrephon. An error in those would not show up here. They are tested separately, for example by checking that the [dynamical matrix](theory/2-symmetry.md) commutes with them.
 
+## Check nonsymmorphic crystals in real space
+
+In crystals with screw axes or glide planes, some operations move an atom into another cell. A wave then picks up an extra phase, and a mistake in it can stay hidden if every check uses the same phases. This benchmark uses none of them. It is ready to run in a copy of the repository:
+
+```bash
+python -m benchmarks.check_nonsymmorphic
+```
+
+It has two parts:
+
+* **Counting.** The number of irreducible derivatives is found a second time from the way the symmetry operations permute the atoms of a supercell. This is done for all 157 nonsymmorphic space groups, in a $2\times2\times2$ supercell and for orders two to four.
+* **Measuring.** Eleven crystals, among them hexagonal magnesium, tellurium in both hands, $\alpha$-uranium, rutile and pyrite, are given springs with cubic and angular terms. irrephon obtains the derivatives from the forces. The frequencies must agree with those of the full supercell matrix. For nine of the crystals, the third-order derivatives must also predict the forces of random displacements that were not used in the fit.
+
 ## Find what an unstable mode leads to
 
 A calculated branch has a negative frequency. Which structure does the crystal want to adopt? Our stand-in is a cubic perovskite with springs that make the tilts of the octahedra unstable:

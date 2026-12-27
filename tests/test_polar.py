@@ -9,8 +9,8 @@ from tempfile import TemporaryDirectory
 import numpy as np
 
 from benchmarks.check_polar import engine
-from irrephon.cubic import CubicMesh
-from irrephon.cubic_interpolate import CubicInterpolator
+from irrephon.order import OrderMesh
+from irrephon.order_interpolate import OrderInterpolator
 from irrephon.dynamical import central_force_model, force_constant_matrix
 from irrephon.fitting import supercell_crystal, supercell_force_function, vasp_site_permutation
 from irrephon.gruneisen import StrainResponse, strained_crystal
@@ -306,8 +306,8 @@ class PolarTests(unittest.TestCase):
 
     def test_tadpole_gauge(self):
         c = _wurtzite()
-        grid = CubicMesh(c, np.diag([1, 1, 2]))
-        cubic = CubicInterpolator(grid, np.random.default_rng(15).normal(size=grid.count))
+        grid = OrderMesh(c, np.diag([1, 1, 2]), 3)
+        cubic = OrderInterpolator(grid, np.random.default_rng(15).normal(size=grid.count))
         pairs = central_force_model(c, 2.0, 8.0)
         for pair in pairs:
             pair.phi[:] += np.trace(pair.phi) * 0.1 * np.eye(3)

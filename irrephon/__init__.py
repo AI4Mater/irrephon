@@ -6,10 +6,10 @@ translations, so every space group is supported.
 """
 
 from .bands import band_structure
-from .cubic_interpolate import CubicInterpolator
 from .differences import central_difference, quadratic_tail
 from .distortion import distortions, mode_patterns
 from .dos import density_of_states
+from .four_phonon import FourPhonon
 from .gruneisen import StrainResponse, internal_response, relaxed_crystal
 from .harmonic import HarmonicModel
 from .invariance import enforce_invariance, invariance_residual
@@ -32,7 +32,7 @@ __version__ = "0.1.0"
 
 __all__ = [
     "Crystal",
-    "CubicInterpolator",
+    "FourPhonon",
     "HarmonicModel",
     "HigherStrainResponse",
     "NacStrainPath",

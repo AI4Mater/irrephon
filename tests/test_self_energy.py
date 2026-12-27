@@ -4,7 +4,7 @@ import unittest
 
 import numpy as np
 
-from irrephon.cubic_interpolate import CubicInterpolator
+from irrephon.order_interpolate import OrderInterpolator
 from irrephon.self_energy import KB, H, SelfEnergy, bubble_kernel, vertex
 from irrephon.structure import Crystal
 from .test_gruneisen import spring_pairs
@@ -15,7 +15,7 @@ def oscillator():
     c = Crystal(np.diag([4.0, 5.0, 6.0]), ["C", "O"], [[0, 0, 0], [0.2, 0.13, 0.22]], [12.0, 16.0])
     v = np.array([-1.0, 0, 0, 1, 0, 0])
     s = np.eye(3, dtype=int)
-    cubic = CubicInterpolator(*pack(c, s, 3, lambda _: 7 * np.einsum("i,j,k->ijk", v, v, v)))
+    cubic = OrderInterpolator(*pack(c, s, 3, lambda _: 7 * np.einsum("i,j,k->ijk", v, v, v)))
     quartic = pack(c, s, 4, lambda _: 9 * np.einsum("i,j,k,l->ijkl", v, v, v, v))
     return cubic, spring_pairs(np.zeros((1, 3), int), [np.diag([2.0, 3.0, 4.0])]), quartic
 
@@ -46,12 +46,12 @@ class Tests(unittest.TestCase):
         pairs = central_force_model(grid.crystal, 2.0, 8.0)
         for pair in pairs:
             pair.phi[:] += 0.1 * np.trace(pair.phi) * np.eye(3)
-        engine = SelfEnergy(SimpleNamespace(crystal=grid.crystal), pairs, [2, 1, 1])
+        engine = SelfEnergy(SimpleNamespace(crystal=grid.crystal, order=3), pairs, [2, 1, 1])
         coarse, fine = [engine._loop(np.array([h, 0.0, 0.0]), 300, fc)[:3] for h in (0.002, 0.001)]
         self.assertGreater(np.linalg.norm(fine), 1e-7)
         np.testing.assert_allclose(coarse, 2 * fine, rtol=0.001, atol=1e-11)
         for options, mode in [({}, "weighted"), ({"average": False}, "first")]:
-            calc = SelfEnergy(SimpleNamespace(crystal=grid.crystal), pairs, [2, 1, 1], **options)
+            calc = SelfEnergy(SimpleNamespace(crystal=grid.crystal, order=3), pairs, [2, 1, 1], **options)
             with patch.object(fc, "tensor", wraps=fc.tensor) as calls:
                 result = calc._loop(np.array([0.013, 0.0, 0.0]), 300, fc)
             self.assertTrue(np.isfinite(result).all())
@@ -182,7 +182,7 @@ class Tests(unittest.TestCase):
 
     def test_rebased_silicon(self):
         from benchmarks.check_self_energy import engine
-        from irrephon.cubic import CubicMesh
+        from irrephon.order import OrderMesh
         from irrephon.dynamical import Pair
 
         model = engine([3, 3, 3])
@@ -192,10 +192,10 @@ class Tests(unittest.TestCase):
         # Keep the same Cartesian atom representatives to isolate the q gauge.
         # Use a negative shear so the transformed basis sites remain inside.
         other = Crystal(c.lattice @ U, c.species, c.frac @ inv.T, c.masses)
-        new = CubicMesh(other, inv @ model.cubic.mesh)
-        blocks = {key: model.cubic.tensor(new.points[list(key)] @ inv) for key in new.lookup}
+        new = OrderMesh(other, inv @ model.cubic.mesh, 3)
+        blocks = {key: model.cubic.tensor(new.points[list(key)] @ inv, packing="first") for key in new.ordered_keys()}
         pairs = [Pair(p.kappa, p.kappa_prime, inv @ p.cell, p.phi) for p in model.pairs]
-        transformed = SelfEnergy(CubicInterpolator.from_tensors(new, blocks), pairs, model.mesh)
+        transformed = SelfEnergy(OrderInterpolator.from_tensors(new, blocks), pairs, model.mesh)
         q = np.array([1 / 3, 1 / 3, 0])
         np.testing.assert_allclose(
             model.linewidth(q, 300.0, sigma=0.45).hwhm,

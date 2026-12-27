@@ -188,7 +188,7 @@ class SelfEnergy:
     Parameters
     ----------
     cubic
-        Cubic force constants as a `CubicInterpolator`.
+        Third-order `OrderInterpolator`.
     pairs
         Harmonic force constants, a list of `Pair` in eV/Å² or a `HarmonicModel`.
     mesh
@@ -214,6 +214,8 @@ class SelfEnergy:
     """
 
     def __init__(self, cubic, pairs, mesh, *, cutoff=1e-4, average=True):
+        if cubic.order != 3:
+            raise ValueError("expected third-order force constants")
         self.crystal = cubic.crystal
         self.cubic = cubic
         self.harmonic = as_harmonic(self.crystal, pairs)
@@ -234,6 +236,10 @@ class SelfEnergy:
         self.nq = len(self.points)
         self._corners = None
         self._cache = {}
+
+    @property
+    def _packing(self):
+        return "weighted" if self.average else "first"
 
     def _modes(self, q, q_direction=None):
         q = np.asarray(q, float)
@@ -287,7 +293,7 @@ class SelfEnergy:
         for p in self.points:
             a, v = self._modes(p, inner)
             b, w = self._modes(q - p, inner)
-            tensor = self.cubic.tensor([-q, p, q - p], average=self.average)
+            tensor = self.cubic.tensor([-q, p, q - p], packing=self._packing)
             yield a, b, abs(vertex(tensor, [u.conj(), v, w], self.nq)) ** 2
 
     def _tetra(self, f, energies):
@@ -356,8 +362,7 @@ class SelfEnergy:
             raise ValueError("expected fourth-order model for the same crystal and masses")
 
         if interpolated:
-            packing = "weighted" if self.average else "first"
-            points = ((p, model.tensor([-q, q, -p, p], packing=packing)) for p in self.points)
+            points = ((p, model.tensor([-q, q, -p, p], packing=self._packing)) for p in self.points)
         else:
             # Keep the exact mesh path streaming for large quartic datasets.
             points = self._mesh_quartets(q, model, quartic[1])
@@ -418,7 +423,7 @@ class SelfEnergy:
         optical, z = self._modes(np.zeros(3))
 
         def pair(k, legs):
-            t = self.cubic.tensor([-k, k, np.zeros(3)], average=self.average)
+            t = self.cubic.tensor([-k, k, np.zeros(3)], packing=self._packing)
             return np.einsum("iij->ij", vertex(t, [legs.conj(), legs, z], self.nq))
 
         drive = np.zeros(len(f), complex)

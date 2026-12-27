@@ -49,7 +49,7 @@ $$
 \partial_a\partial_b H=\tfrac12\left(H''_{E_a+E_b}-H''_{E_a}-H''_{E_b}\right).
 $$
 
-Pass the existing harmonic pairs, a `CubicInterpolator` and pairs of `(OrderMesh, coefficients)` from the [order workflow](ORDER.md). The cubic and higher orders must share the same primitive structure, site ordering, origins and supercell matrix. Omit the quintic argument to stop at the second derivative.
+Pass the existing harmonic pairs, a third-order `OrderInterpolator` and pairs of `(OrderMesh, coefficients)` from the [order workflow](ORDER.md). The cubic and higher orders must share the same primitive structure, site ordering, origins and supercell matrix. Omit the quintic argument to stop at the second derivative.
 
 ```python
 from irrephon import HigherStrainResponse

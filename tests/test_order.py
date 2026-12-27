@@ -4,7 +4,6 @@ import unittest
 
 import numpy as np
 
-from irrephon.cubic import CubicMesh
 from irrephon.order import OrderMesh, invariant_counts
 from benchmarks.reproduce_prb import graphene
 from irrephon.structure import diamond
@@ -67,14 +66,6 @@ class SymmetryTests(unittest.TestCase):
                 approx = (columns @ coeff).reshape(h.shape)
                 np.testing.assert_allclose(approx, h, atol=1e-9)
             self.assertEqual(total, second.count)
-            old = CubicMesh(c, s)
-            new = OrderMesh(c, s, 3)
-            self.assertEqual(old.count, new.count)
-            reference = dict(old.tensors(rng.normal(size=old.count)))
-            recovered = dict(new.tensors(new.project(reference)))
-            self.assertEqual(reference.keys(), recovered.keys())
-            for key, t in reference.items():
-                np.testing.assert_allclose(recovered[key], t, atol=1e-9)
 
 
 if __name__ == "__main__":

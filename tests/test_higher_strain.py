@@ -4,7 +4,7 @@ import unittest
 
 import numpy as np
 
-from irrephon.cubic_interpolate import CubicInterpolator
+from irrephon.order_interpolate import OrderInterpolator
 from irrephon.dynamical import dynamical_matrix
 from irrephon.higher_strain import HigherStrainResponse, mode_strain
 from irrephon.order import OrderMesh
@@ -39,7 +39,7 @@ def graphene_model(mesh):
         return pack(c, mesh, n, lambda q: f * tensor(q))
 
     return HigherStrainResponse(
-        CubicInterpolator(*terms(3, -3)), hessian(0), terms(4, 5), terms(5, 7), dimensions=2
+        OrderInterpolator(*terms(3, -3)), hessian(0), terms(4, 5), terms(5, 7), dimensions=2
     ), hessian
 
 
@@ -124,7 +124,7 @@ class StrainTests(unittest.TestCase):
                 )
             return pairs, z
 
-        sr = HigherStrainResponse(CubicInterpolator(*third), direct(0)[0], fourth, relax=True)
+        sr = HigherStrainResponse(OrderInterpolator(*third), direct(0)[0], fourth, relax=True)
         q = np.array([0.0, 0.0, 0.187])
         expected = difference(lambda s: dynamical_matrix(c, direct(s)[0], q))
         shifts = difference(lambda s: direct(s)[1])
@@ -193,7 +193,7 @@ class StrainTests(unittest.TestCase):
 
         for relax in (False, True):
             sr = HigherStrainResponse(
-                CubicInterpolator(*cubic), direct(0, False)[0], quartic, relax=relax
+                OrderInterpolator(*cubic), direct(0, False)[0], quartic, relax=relax
             )
             expected = difference(lambda s, relax=relax: dynamical_matrix(c, direct(s, relax)[0], Q[0]))
             z = sr.internal_derivatives()[1]
@@ -207,7 +207,7 @@ class StrainTests(unittest.TestCase):
         values, axes = np.linalg.eigh(e)
         for relax in (False, True):
             sr = HigherStrainResponse(
-                CubicInterpolator(*cubic), direct(0, False)[0], quartic, strain=e, relax=relax
+                OrderInterpolator(*cubic), direct(0, False)[0], quartic, strain=e, relax=relax
             )
             for variable, deform in (
                 ("trace", lambda t: np.eye(3) + t * e),
@@ -254,7 +254,7 @@ class StrainTests(unittest.TestCase):
             return spring_pairs(shifts, hess), z
 
         sr = HigherStrainResponse(
-            CubicInterpolator(*source(3, g)),
+            OrderInterpolator(*source(3, g)),
             direct(0)[0],
             source(4, f),
             source(5, l),

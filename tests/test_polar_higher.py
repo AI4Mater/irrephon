@@ -13,7 +13,7 @@ from unittest.mock import patch
 
 import numpy as np
 
-from irrephon.cubic_interpolate import CubicInterpolator
+from irrephon.order_interpolate import OrderInterpolator
 from irrephon.gruneisen import relaxed_crystal, strained_crystal
 from irrephon.harmonic import HarmonicModel
 from irrephon.higher_strain import HigherStrainResponse, mode_strain
@@ -180,7 +180,7 @@ class PolarHigherStrainTests(unittest.TestCase):
     def setUpClass(cls):
         c = Crystal(np.diag([3.4, 3.4, 3.7]), ["Na", "Cl"], [[0, 0, 0], [0.5, 0.5, 0.53]], [22.99, 35.45])
         cls.ions = ions = Quintic(c, [1.3, -1.3])
-        cls.cubic = CubicInterpolator.from_tensors(BondTensor(ions, 3), dict(BondTensor(ions, 3).tensors()))
+        cls.cubic = OrderInterpolator.from_tensors(BondTensor(ions, 3), dict(BondTensor(ions, 3).tensors()))
         cls.quartic, cls.quintic = ((BondTensor(ions, n), None) for n in (4, 5))
 
     def response(self, base, path, **options):
@@ -349,7 +349,7 @@ class PolarHigherStrainTests(unittest.TestCase):
         # bond leaves an error at Γ that no mesh removes unless it is accounted for.
         ions, c = self.ions, self.ions.crystal
         third, fourth = (IonTensor(ions, n) for n in (3, 4))
-        cubic = CubicInterpolator.from_tensors(third, dict(third.tensors()))
+        cubic = OrderInterpolator.from_tensors(third, dict(third.tensors()))
         for strain, relax in ((3, False), (2, True), (SHEAR, True)):
             def exact(s, d=strain, relax=relax):
                 cell = strained_crystal(c, s, d)

@@ -15,6 +15,7 @@ import warnings
 
 import numpy as np
 
+from .realspace import check_converged, check_lattice, read_force_table
 from .spectra import symmetry_report
 from .structure import Crystal
 from .symmetry import is_time_reversal_invariant
@@ -636,7 +637,6 @@ def callback_from_manifest(directory: str):
     from the probe, sign, and step. A plain three-column table has no
     positions and cannot be checked that way.
     """
-    from .realspace import check_converged, check_lattice, read_force_table
 
     path = os.path.join(directory, "manifest.json")
     with open(path) as handle:
@@ -791,6 +791,25 @@ def phi_from_manifest(
         callback.relative_position_mismatch,
     )
     return ForceFit(reconstruct_phi(basis, coefficients), rank, residual, diagnostics)
+
+
+def read_geometry(root, host, order, shape, label, shift, seen):
+    """Read one static force table in cell-major order for an expected displacement."""
+    record = dict(id=label, poscar=f"{label}/POSCAR")
+    _require_poscar(root, record, host, shift, order)
+    path = root / label / "OUTCAR"
+    stat = path.stat()
+    key = (stat.st_dev, stat.st_ino)
+    if key in seen:
+        raise ValueError(f"{label}: reused OUTCAR")
+    seen.add(key)
+    positions, table = read_force_table(path, host.n_atoms)
+    target = (host.cartesian + shift.reshape(-1, 3))[order]
+    if positions is None or _cartesian_mismatch(positions, target, host.lattice) > _OUTCAR_TOLERANCE:
+        raise ValueError(f"{label}: OUTCAR positions missing or inconsistent")
+    check_lattice(path, host.lattice)
+    check_converged(path)
+    return reshape_supercell_forces(table, shape[0], shape[1], order)
 
 
 def _empty_fit(dimension: int) -> ForceFit:

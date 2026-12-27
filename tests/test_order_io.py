@@ -24,7 +24,8 @@ def synthetic(root, plan, precision=13, scale_holdout=1.0, strength=1.0, curvatu
     m = plan.model
     bonds = np.array([[0, 0, 0], [0, -1, 0], [-1, -1, 0]])
     forces, tensor = bond_model(m.crystal, bonds, m.order)
-    lower, _ = bond_model(m.crystal, bonds, m.order - 2)
+    # Two orders below a cubic term is a constant force, which vanishes at equilibrium.
+    lower = bond_model(m.crystal, bonds, m.order - 2)[0] if m.order > 3 else lambda s, u: np.zeros_like(u)
     higher, _ = bond_model(m.crystal, bonds, m.order + 2)
     eighth, _ = bond_model(m.crystal, bonds, 8)
     for rec in data["records"]:
@@ -54,6 +55,8 @@ class OrderIOTests(unittest.TestCase):
 
     def test_round_trip(self):
         for degree, method, mesh in [
+            (3, "HS-BID", K),
+            (3, "LID", K),
             (4, "HS-BID", K),
             (4, "LID", np.eye(3)),
             (5, "SS-BID", np.eye(3)),
@@ -69,14 +72,12 @@ class OrderIOTests(unittest.TestCase):
             self.assertEqual(result.evaluations, len(list(root.glob("*/OUTCAR"))))
             self.assertEqual(len(list(root.glob("*/POSCAR"))), result.evaluations)
             self.assertLess(result.fit.evaluations, result.evaluations)
-            if degree == 5:
-                self.assertEqual(
-                    sum(
-                        not np.any(r["shift"])
-                        for r in json.loads((root / "manifest.json").read_text())["records"]
-                    ),
-                    1,
-                )
+            # The undisplaced structure is computed once per supercell.
+            records = json.loads((root / "manifest.json").read_text())["records"]
+            still = [tuple(np.ravel(r["cell"])) for r in records if not np.any(r["shift"])]
+            self.assertEqual(len(still), len(set(still)))
+            if degree in (3, 5):
+                self.assertTrue(still)
 
     def test_corruption(self):
         p = design_order(OrderMesh(graphene(), np.eye(3), 4))
@@ -87,6 +88,16 @@ class OrderIOTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "manifest"):
             fit_order_manifest(p, self.root, [0.011, *STEPS[1:]])
         a, b, *_ = self.root.glob("*/OUTCAR")
+        text = a.read_text()
+        second = text[text.index("POSITION") : text.index("Elapsed")]
+        for bad in (
+            text.replace("EDIFF is reached", "EDIFF was not reached"),
+            text.replace("Elapsed time (sec)", ""),
+            text.replace("Elapsed", second + "Elapsed"),
+        ):
+            a.write_text(bad)
+            with self.assertRaisesRegex(ValueError, "unconverged"):
+                fit_order_manifest(p, self.root, STEPS)
         a.write_bytes(b.read_bytes())
         with self.assertRaisesRegex(ValueError, "positions"):
             fit_order_manifest(p, self.root, STEPS)

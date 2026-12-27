@@ -1,10 +1,15 @@
-"""Full-mesh silicon bond benchmarks against phono3py."""
+"""Full-mesh bond benchmarks against phono3py.
+
+Silicon has glide planes and a cubic conductivity. The hexagonal close-packed
+crystal has a screw axis, and its conductivity along c differs from the plane.
+"""
 
 from copy import copy
 
 import numpy as np
 
 from .check_self_energy import engine, reference, silicon
+from irrephon.structure import Crystal
 from irrephon.transport import Transport
 
 
@@ -17,6 +22,21 @@ def radial():
     transverse = np.eye(3) - axis[:, :, None] * axis[:, None, :]
     cross = (7.5 / length)[:, None, None, None] * transverse[:, :, :, None] * axis[:, None, None, :]
     return c, cells, k, g + cross + cross.transpose(0, 2, 3, 1) + cross.transpose(0, 3, 1, 2)
+
+
+def hexagonal():
+    """Close-packed crystal with springs to the six neighbours in the adjacent layers."""
+    a, c = 3.21, 5.21
+    lattice = np.array([[a, -a / 2, 0], [0, a * np.sqrt(3) / 2, 0], [0, 0, c]])
+    crystal = Crystal(lattice, ["Mg"] * 2, [[1 / 3, 2 / 3, 0.25], [2 / 3, 1 / 3, 0.75]], [24.305] * 2)
+    cells = np.array([(x, y, z) for z in (0, -1) for x, y in ((0, 0), (0, 1), (-1, 0))])
+    v = (cells + crystal.frac[1] - crystal.frac[0]) @ lattice.T
+    length = np.linalg.norm(v, axis=1)
+    if not np.allclose(length, length[0], rtol=0.02):
+        raise RuntimeError("the six neighbours are not at the same distance")
+    v /= length[:, None]
+    k = 1.2 * np.eye(3) + 3.0 * v[:, :, None] * v[:, None, :]
+    return crystal, cells, k, -14 * np.einsum("bi,bj,bk->bijk", v, v, v)
 
 
 def components(a):
@@ -76,13 +96,17 @@ def compare(model, boundary, temperatures, size=5):
             ):
                 error = np.max(abs(components(x) - target))
                 print(
-                    f"{name} xx {x[0, 0]:.7f} reference {target[0]:.7f} max tensor gap {error:.3e}",
+                    f"{name} xx {x[0, 0]:.7f} zz {x[2, 2]:.7f} reference {target[0]:.7f} {target[2]:.7f} max tensor gap {error:.3e}",
                     flush=True,
                 )
-                np.testing.assert_allclose(components(x), target, atol=4e-6, rtol=5e-6)
+                floor = max(4e-6, 1e-8 * np.abs(intra).max())  # for elements that symmetry makes zero
+                np.testing.assert_allclose(components(x), target, atol=floor, rtol=5e-6)
 
 
 if __name__ == "__main__":
     compare(radial, None, [300.0], size=4)
     compare(radial, None, [300.0, 600.0])
     compare(silicon, 0.1, [300.0])
+    # Even meshes contain M, where a mode has neither velocity nor scattering. phono3py
+    # then divides rounding errors, and its conductivity loses the hexagonal symmetry.
+    compare(hexagonal, None, [100.0, 300.0])

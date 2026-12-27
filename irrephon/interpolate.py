@@ -7,6 +7,8 @@ true pairs already lie in the supercell.
 
 from __future__ import annotations
 
+from itertools import product
+
 import numpy as np
 
 from .dynamical import Pair, force_constant_matrix
@@ -314,3 +316,25 @@ def _closest_coordinates(basis: np.ndarray, target: np.ndarray, tol: float) -> l
 def interpolate_phi(crystal: Crystal, pairs: list[Pair], q: np.ndarray) -> np.ndarray:
     """Φ(q) from real-space pairs. Same transform as the forward dynamical matrix."""
     return force_constant_matrix(crystal, pairs, q)
+
+
+def anchor_directions(crystal):
+    """Shortest lattice vectors, including ties, of the seven nonzero classes modulo twice the lattice."""
+    # A unimodular rebasing permutes the seven nonzero classes of L/2L.
+    # Keep every shortest representative including ties. Even highly
+    # anisotropic lattices then have directions spanning all three axes.
+    doubled = 2*np.eye(3, dtype=int)
+    return np.array([
+        image for parity in product(range(2), repeat=3) if any(parity)
+        for image in _shortest_images(crystal, doubled, parity, 0, 0)
+    ], dtype=int)
+
+
+def anchor_weights(q, directions):
+    """Periodic leg weights. At all Γ use the anchor mean."""
+    sine = np.sin(np.pi * (q @ directions.T))
+    scale = np.max(abs(sine))
+    if scale == 0:
+        return np.full(len(q), 1 / len(q))
+    weights = np.sum((sine / scale) ** 2, axis=1)
+    return weights / weights.sum()

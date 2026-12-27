@@ -11,9 +11,9 @@ from math import ceil, comb, factorial, gcd, prod
 
 import numpy as np
 
-from .cubic_design import ForceCell, _select_lone, _snap_waves, _standing_waves
 from .differences import TailFit, _Geometries, _real, central_stencil, quadratic_tail
 from .order import groups, occupations
+from .probes import ForceCell, select_lone, snap_waves, standing_waves
 
 
 class OrderCell(ForceCell):
@@ -566,9 +566,9 @@ def _lone(cell, group, derivative):
             choices = []
             for q, m in groups(key[derivative:]):
                 if q not in waves:
-                    v = _standing_waves(cell, q, None)
+                    v = standing_waves(cell, q, None)
                     opposite = cell.model.negative[q]
-                    waves[q] = _snap_waves(waves[opposite], v) if opposite in waves else v
+                    waves[q] = snap_waves(waves[opposite], v) if opposite in waves else v
                 choices.append(combinations_with_replacement(waves[q], m))
             cases = product(*choices)
             while batch := list(islice(cases, 16)):
@@ -576,7 +576,7 @@ def _lone(cell, group, derivative):
                 matrices = cell.observable(probes, derivative, group).reshape(len(batch), -1, width)
                 yield from zip(probes, matrices)
 
-    return _select_lone(candidates, width)
+    return select_lone(candidates, width)
 
 
 def design_order(

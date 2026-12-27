@@ -38,11 +38,10 @@ The fit uses the measured equilibrium forces and extrapolates the three x respon
 ```sh
 python -m dft.graphene.cubic_gamma
 python -m dft.graphene.check_cubic_gamma
-python -m dft.graphene.cubic_gamma --prepare /tmp/new_graphene_gamma
 python -m dft.graphene.cubic_gamma --fit dft/graphene/gamma_cubic
 ```
 
-The second command uses synthetic force tables in a temporary copy. The third creates a fresh directory. The fourth needs the real OUTCARs.
+The second command uses synthetic force tables in a temporary copy. The third needs the real OUTCARs.
 
 ## Pilot diagnostics
 

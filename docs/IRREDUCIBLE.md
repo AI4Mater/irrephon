@@ -14,7 +14,7 @@ The coefficients of a fit are listed in a basis chosen by the program. This guid
 from irrephon import SymmetryCoordinates, little_group_partners
 
 partners = little_group_partners(model)          # or a published table
-table = SymmetryCoordinates(model, partners)     # CubicMesh or OrderMesh
+table = SymmetryCoordinates(model, partners)     # an OrderMesh of any order
 d = table.values(x)                              # eV/Å^N, ordered as table.derivatives
 x = table.coefficients(d)                        # exact inverse
 ```
@@ -40,7 +40,13 @@ This compares the archived $3\times3$ forces with Fu entry by entry and writes [
 - 21 entries need the opposite coupling sign. They are the nine $(\sqrt3,-1)$ couplings of $E_{2g}$ at $\Gamma\Delta_1\Delta_4$ and the twelve couplings that are antisymmetric under exchange of two legs from one star. Both rules were inferred from this comparison.
 - With these two rules, 119 of 121 signs agree. The exceptions are small, $\Delta_5\Delta_0K$ with $A_1\,{}^1\!A_1\,A_2'$ (1.822 against $-3.898\ \mathrm{eV}/\mathrm{Å}^3$) and $\Delta_2\Delta_0\Delta_4$ with $A_1B_1B_1$ ($-0.807$ against $0.789$).
 
-The $2\times2$ and $2K$ values are transcribed and complete, but no archived forces test their magnitudes or signs.
+The $2\times2$ mesh is compared with its own bundled forces by `python -B -m dft.graphene.compare_table_iii_2x2`.
+
+- All 21 values agree in sign and differ by $8.07\%$. The common factor is $0.920$, as on the $3\times3$ mesh, and $1.43\%$ remains after that scaling.
+- The agreement needs one further convention, inferred from the comparison. For $\Gamma M_aM_a$ with two different $M$ modes, Fu prints twice our derivative. This applies to four entries. The table then reproduces our force constants to $8.92\%$, against $48.57\%$ if these entries are used as printed.
+- The six $E_{2g}$ entries of $\Gamma M_aM_a$ with two equal modes need the opposite sign, like the $(\sqrt3,-1)$ couplings above.
+
+The $2K$ values are transcribed and complete, but no forces test them yet.
 
 ## Verification
 

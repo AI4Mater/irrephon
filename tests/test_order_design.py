@@ -219,8 +219,6 @@ class ReviewTests(unittest.TestCase):
             plan.fit(corrupted, response_atol=fit.response_atol)
 
     def test_screw_lid(self):
-        from irrephon.cubic import CubicMesh
-        from irrephon.cubic_design import lone_design
         from irrephon.structure import Crystal
         from .test_phonons import _p21
 
@@ -234,10 +232,6 @@ class ReviewTests(unittest.TestCase):
             self.assertLess(plan.condition, 100)
             x = np.random.default_rng(3).normal(size=count)
             np.testing.assert_allclose(plan.fit(plan.matrix @ x).coefficients, x, atol=1e-9)
-        cubic = CubicMesh(c, I2)
-        for orbit in cubic.orbits:
-            if orbit.count:
-                self.assertLess(lone_design(cubic, orbit.indices).condition, 1e5)
 
     def test_rounding_does_not_choose_the_plan(self):
         """Linear algebra libraries round differently. The plan must be the same on every computer."""

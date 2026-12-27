@@ -35,17 +35,17 @@ class FourierTests(unittest.TestCase):
                 np.testing.assert_allclose(interp.tensor(q, packing=mode), exact(q), atol=1e-10)
 
     def test_anchor_weights(self):
-        from irrephon.cubic import CubicMesh
-        from irrephon.cubic_interpolate import CubicInterpolator
+        from irrephon.interpolate import anchor_directions, anchor_weights
 
-        m = CubicMesh(graphene(), K)
-        x = np.random.default_rng(7).normal(size=m.count)
-        ref = CubicInterpolator(m, x)
-        grid = OrderMesh(m.crystal, K, 3)
-        obj = OrderInterpolator.from_tensors(grid, dict(m.tensors(x)))
+        m = OrderMesh(graphene(), K, 3)
+        obj = OrderInterpolator(m, np.random.default_rng(7).normal(size=m.count))
         q = momenta(3)
         vectors = np.random.default_rng(3).normal(size=(3, 6)) + 1j
-        expected = ref.tensor(q, average=True)
+        # Put each leg first once and combine the three first-anchor tensors.
+        expected = sum(
+            w * np.moveaxis(obj.tensor(np.roll(q, -i, axis=0), packing="first"), range(3), np.roll(range(3), -i))
+            for i, w in enumerate(anchor_weights(q, anchor_directions(m.crystal)))
+        )
         for k in range(4):
             np.testing.assert_allclose(
                 obj.contract(q, vectors[:k], packing="weighted"), expected, atol=1e-11
@@ -156,15 +156,11 @@ class FourierTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "acoustic"):
             OrderInterpolator.from_tensors(m, data)
 
-    def test_cubic_limit_and_periodicity(self):
-        from irrephon.cubic_interpolate import CubicInterpolator
-
+    def test_rigid_legs_and_periodicity(self):
         model = OrderMesh(graphene(), K, 3)
         x = np.random.default_rng(8).normal(size=model.count)
-        raw = CubicInterpolator(model, x)
         q = momenta(3)
         obj = OrderInterpolator(model, x)
-        np.testing.assert_allclose(obj.tensor(q, packing="first"), raw.tensor(q), atol=1e-11)
         np.testing.assert_allclose(obj.tensor(q + np.eye(3)), obj.tensor(q), atol=1e-11)
         # Two independent rigid legs can be removed at the same time.
         v = np.vstack([q[0], -q[0], np.zeros(3)])

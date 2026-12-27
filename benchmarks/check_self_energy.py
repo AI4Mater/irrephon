@@ -38,7 +38,8 @@ def reference(mesh, *, model=silicon):
         cutoff_frequency=1e-4,
         frequency_factor_to_THz=15.633302,
     )
-    frac = ph.supercell.scaled_positions * 2
+    # Measured from the first atom, so that its copies have integer coordinates.
+    frac = ph.supercell.scaled_positions * 2 - c.frac[0]
     n = len(frac)
     fc2 = np.zeros((n, n, 3, 3))
     fc3 = np.zeros((n, n, n, 3, 3, 3))
@@ -46,13 +47,15 @@ def reference(mesh, *, model=silicon):
         if not np.allclose(r, np.rint(r)):
             continue
         for t, h, v in zip(cells, k, g):
-            diff = frac - (r + t + c.frac[1])
+            diff = frac - (r + t + c.frac[1] - c.frac[0])
             (j,) = np.flatnonzero(np.linalg.norm(diff - 2 * np.rint(diff / 2), axis=1) < 1e-7)
             for a, s in ((i, -1), (j, 1)):
                 for b, u in ((i, -1), (j, 1)):
                     fc2[a, b] += s * u * h
                     fc3[a, b, j] += s * u * v
                     fc3[a, b, i] -= s * u * v
+    if np.count_nonzero(fc2.any(axis=(1, 2, 3))) != n:
+        raise RuntimeError("an atom of the reference model has no bond")
     ph.fc2 = fc2
     ph.fc3 = fc3
     ph.mesh_numbers = mesh

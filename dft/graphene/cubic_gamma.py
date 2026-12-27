@@ -1,16 +1,15 @@
 """Graphene Γ E2g cubic pilot in the convention of Fu thesis Eq. 7.4."""
 import argparse
 import json
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
 
-from irrephon.cubic import CubicMesh
-from irrephon.cubic_design import CubicCell, CubicDesign, check_residual
-from irrephon.cubic_io import read_cubic_responses, read_geometry, write_cubic_inputs
-from irrephon.structure import Crystal
-from irrephon.fitting import _cartesian_mismatch
+from irrephon.fitting import _cartesian_mismatch, read_geometry
+from irrephon.order import OrderMesh
 from .compare_table_i import ROOT, STEP, _load
+from .stencil import Stencil, check_residual, solve
 
 STEPS = (.02, .04, .06)
 Y_STEP = .04
@@ -19,21 +18,25 @@ REFERENCE = 425.751
 
 def primitive_design():
     source = json.loads((ROOT / "forces.json").read_text())["cells"]["p"]
-    crystal = _load(source)["crystal"]
-    mesh = np.eye(3, dtype=int)
-    model = CubicMesh(crystal, mesh)
+    model = OrderMesh(_load(source)["crystal"], np.eye(3, dtype=int), 3)
     if model.count != 1 or model.space_group != "P6/mmm (191)":
         raise ValueError("expected one cubic Γ coefficient in P6/mmm graphene")
-    cell = CubicCell(model, mesh)
-    u = np.zeros((1, *cell.shape))
-    u[0, 0, 0, 0] = 1
-    matrix = cell.design(u)
-    return CubicDesign(cell, u, matrix, np.linalg.svd(matrix, compute_uv=False))
+    return Stencil.open(ROOT / "gamma_cubic", model)
+
+
+def read_responses(plan, **options):
+    """Archived responses, whose zero-step limit must obey the crystal symmetry."""
+    rows, limit, residual = plan.read(**options)
+    matrix = plan.design()
+    if np.linalg.norm(limit) <= 1e-10:
+        raise ValueError("no measurable cubic response")
+    check_residual("symmetry fit", limit, matrix @ solve(matrix, limit)[0], len(plan.patterns))
+    return rows, limit, residual
 
 
 def fu_gamma(plan, response):
     """Project the reconstructed derivative onto the normalized E2g coordinates."""
-    coefficients, residual = plan.fit(response)
+    coefficients, residual = solve(plan.design(), response)
     _, tensor = next(plan.cell.model.tensors(coefficients))
     # Fu x points from C1 to C2 (+y in the archived cell). Fu y is -x.
     # Supplement Table II gives (y1-y2)/sqrt(2), (-x1+x2)/sqrt(2).
@@ -69,22 +72,6 @@ def y_pair(plan):
         shift = np.zeros(plan.cell.shape)
         shift[0, 0, 1] = sign * Y_STEP
         yield name, shift
-
-
-def complete_inputs(plan, root):
-    """Keep the two y geometries separate from the x training manifest."""
-    c = plan.cell.model.crystal
-    incar = (ROOT/"k_cell/xp/INCAR").read_text().replace("graphene phonon FD K", "graphene cubic Gamma")
-    kpoints = json.loads((ROOT/"forces.json").read_text())["cells"]["p"]["kpoints"]
-    for name, shift in y_pair(plan):
-        folder = root/name
-        folder.mkdir()
-        frac = c.frac + np.linalg.solve(c.lattice, shift[0].T).T
-        Crystal(c.lattice, c.species, frac, c.masses).write_poscar(folder/"POSCAR")
-    for poscar in root.glob("*/POSCAR"):
-        for filename, data in (("INCAR", incar), ("KPOINTS", kpoints)):
-            with poscar.with_name(filename).open("x") as out:
-                out.write(data)
 
 
 def equilibrium_energy(root):
@@ -131,7 +118,6 @@ def check_y(plan, root, d):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     options = parser.add_mutually_exclusive_group()
-    options.add_argument("--prepare", type=Path)
     options.add_argument("--fit", type=Path)
     parser.add_argument("--weight-h4", action="store_true", help="weight step fits by h⁴")
     options.add_argument("--energy", type=Path, help="check equilibrium TOTEN before displacements")
@@ -140,24 +126,21 @@ def main():
     value, residual = archived_estimate(plan)
     print(f"Archived h={STEP} Å, symmetry-zero F(0): {value:.6f} eV/Å³, residual {residual:.4g} eV/Å³")
     print(f"Fu Table I: {REFERENCE} eV/Å³, single-step difference {value/REFERENCE-1:+.2%}")
-    if args.prepare:
-        write_cubic_inputs(plan, args.prepare, STEPS)
-        complete_inputs(plan, args.prepare)
     if args.energy or args.fit:
         energy = equilibrium_energy(args.energy or args.fit)
         print(f"Equilibrium TOTEN {energy:.8f} eV, offset from −20.18603 eV: {(energy+20.18603)*1e6:+.1f} µeV")
     if args.fit:
-        result = read_cubic_responses(plan, args.fit, weight_h4=args.weight_h4)
-        if not np.array_equal(result.steps, STEPS):
+        rows, limit, error = read_responses(replace(plan, root=args.fit), weight_h4=args.weight_h4)
+        if not np.array_equal(plan.steps, STEPS):
             raise ValueError(f"expected graphene pilot steps {STEPS}")
         print(f"Odd x stiffness at {STEPS[0]} Å: {odd_stiffness(plan, args.fit):.4f} eV/Å² (archive 111.19)")
-        for h, y in zip(result.steps, result.responses, strict=True):
+        for h, y in zip(plan.steps, rows, strict=True):
             print(f"h={h:g} Å: {fu_gamma(plan, y)[0]:.6f} eV/Å³")
-        value, residual = fu_gamma(plan, result.intercept)
+        value, residual = fu_gamma(plan, limit)
         print(f"h→0: {value:.6f} eV/Å³, difference {value/REFERENCE-1:+.2%}")
-        print(f"Step fit residual {result.residual:.6g}, symmetry residual {residual:.6g} eV/Å³")
+        print(f"Step fit residual {error:.6g}, symmetry residual {residual:.6g} eV/Å³")
         y, error = check_y(plan, args.fit, value)
-        x = fu_gamma(plan, result.responses[STEPS.index(Y_STEP)])[0]
+        x = fu_gamma(plan, rows[STEPS.index(Y_STEP)])[0]
         print(f"Equal-step y minus x: {y-x:+.6f} eV/Å³")
         print(f"Held-out y at {Y_STEP:g} Å: {y:.6f} eV/Å³, prediction residual {error:.6g} eV/Å³")
 

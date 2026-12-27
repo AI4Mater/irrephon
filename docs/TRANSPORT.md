@@ -43,6 +43,34 @@ Sizes are matrix dimensions and storage in double precision. For Gaussian integr
 
 The constructor compares every real-space harmonic and cubic block with its symmetry images and rejects a model that lacks the crystal symmetry. `symmetry_rtol` sets the [harmonic limit](HARMONIC.md), which is global and should be tightened when soft modes matter. With `symmetry=True`, `result.collision` and the eigenvalues of `result.spectral` belong to the reduced system. `result.spectral.solution`, rates and per-mode arrays remain on the full grid.
 
+## Four-phonon scattering
+
+Three-phonon processes are not always enough. In boron arsenide, and in many crystals at high temperature, the direct interaction of four phonons lowers the conductivity noticeably. Feng and Ruan worked out [the rates](https://arxiv.org/pdf/1510.00706). They need the fourth-order force constants, which irrephon measures [like those of any order](ORDER.md).
+
+```python
+from irrephon import FourPhonon, OrderInterpolator, SelfEnergy, Transport
+
+calc = SelfEnergy(cubic, pairs, mesh)
+quartic = OrderInterpolator(model4, coefficients4)   # an OrderMesh of order 4 and its fit
+four = FourPhonon(calc, quartic, symmetry=True)
+result = Transport(calc, symmetry=True, four_phonon=four).solve(1000, sigma=0.3)
+print(result.rta)
+print(result.hwhm, result.four_phonon)   # half widths from three and from four phonons, in THz
+```
+
+Three processes contribute. A phonon can split into three. It can meet a thermal phonon and turn into two others. Or it can merge with two thermal phonons into one. `FourPhonon.linewidth` returns the three parts separately, and `FourPhonon` states the formula. The rates are second order in the fourth-order force constants and grow roughly as $T^2$ at high temperature. Three-phonon rates grow as $T$.
+
+Keep four limits in mind:
+
+* **A Gaussian width is required.** Symmetry lets a pair of phonons scatter into an equivalent pair with exactly the same energy. Linear tetrahedra give such a process an infinite weight, so pass `sigma` in $\mathrm{THz}$ and check how the conductivity changes with it.
+* **The full solution treats the two processes differently.** `result.kappa` returns phonons scattered by three-phonon processes to the modes they enter. Four-phonon rates only remove phonons, as in the relaxation-time approximation.
+* **Frequencies stay harmonic.** The fourth-order force constants also [shift the frequencies](SELF_ENERGY.md), which `Transport` does not include.
+* **The effort grows quickly.** The sum runs over pairs of wavevectors, so doubling each mesh division makes one linewidth 64 times as expensive. Start with a coarse mesh, and check how the conductivity changes with it.
+
+The rates were compared with the [FourPhonon](https://arxiv.org/pdf/2104.04895) code for silicon described by the Stillinger–Weber potential. Both codes received the same force constants, a $4\times4\times4$ mesh, a temperature of 300 K and a fixed Gaussian width of 0.3 THz. FourPhonon was modified for this test to use the fixed width and to keep every process. The three-phonon rates agree to four decimals. The four-phonon rates from FourPhonon are up to 1.3% higher, because it gives full weight to processes in which two partners are the same mode, where irrephon gives them half. With FourPhonon's weights in irrephon, every mode agrees within 0.04%. The difference comes from a few terms of the sum and shrinks on a finer mesh. The conductivities in the relaxation-time approximation are 335 W/(m K) from irrephon and 318 W/(m K) from FourPhonon. Nearly all of that gap comes from the velocities of degenerate modes, for which irrephon uses the full velocity matrix.
+
+`python -m benchmarks.compare_fourth_order` measures the fourth-order force constants of a silicon potential in two ways, with waves that move every atom and with triples of single displaced atoms. It prints the number of force calculations and the errors that random noise in the forces causes.
+
 ## Polar crystals
 
 Pass a `HarmonicModel` with a [nonanalytic correction](HARMONIC.md) to `SelfEnergy`. Frequencies, eigenvectors and analytic velocities then include the dipole term. At $\Gamma$ the grid point uses zero macroscopic field.
@@ -75,7 +103,7 @@ Averaging the coupling rows and columns within multiplets leaves the traceless c
 Here $r$ contains the population rates, including any boundary contribution, and $M^+$ is the spectral pseudoinverse of the symmetric collision operator in $\mathrm{ps}^{-1}$. In the notation of [chapter 5](theory/5-interactions-transport.md#beyond-the-rta), $M=\mathrm{diag}(r)+A$. For the ordered triplet $(-q,p,q-p)$, the coupling $A$ connects the row at $q$ to the column at $-p$. Its weight sums all three energy delta functions with positive signs, times $1/\sinh(x/2)$ for the third mode, where $x=hf/k_BT$. We average inside degenerate subspaces, symmetrize over the row and column, and add the population rates on the diagonal. The RTA uses the independent linewidth rates. The comparison therefore uses phono3py's standalone RTA calculation, since its reducible LBTE diagnostic can include extra diagonal contributions from coupling.
 
 * `calc.frequencies`, `calc.velocities` and `calc.engine.points` follow the same full-grid order. `calc.velocities` holds the trace means, `calc.velocity_covariance` the traceless contribution per partner and `calc.speeds` the RMS speeds.
-* `result.hwhm` is the intrinsic three-phonon half width. `result.rates` includes optional boundaries. `result.capacities` is per mode.
+* `result.hwhm` is the intrinsic three-phonon half width. `result.rates` includes optional [four-phonon](#four-phonon-scattering) and boundary rates. `result.capacities` is per mode.
 * `result.mode_kappa` and `result.mode_rta` are symmetric Cartesian contributions of shape (points, branches, 3, 3). Sum over both leading axes to obtain the tensors.
 * With LBTE, `result.collision` has flattened (point, branch) indices. `result.spectral` provides eigenvalues, the solution for all three drives, the number of discarded eigenmodes and the relative drive norm in that subspace.
 
@@ -104,7 +132,7 @@ The table gives native $xx$ values in $\mathrm{W}/(\mathrm{m\,K})$. Intrinsic ro
 
 For the boundary comparison only, the script also reruns the package with the directional speeds returned by each phono3py solver. This checks the conversion and collision solve at common boundary rates. Native RMS speeds change the example RTA by up to $0.22\ \mathrm{W}/(\mathrm{m\,K})$ relative to those directional speeds. A separate kinetic test checks RMS speeds against one-sided finite differences.
 
-This comparison tests implementations on shared interaction models. It does not establish mesh convergence or validate experimental conductivity. Converge both the force-constant meshes and the transport integration mesh. The dense full-grid LBTE matrix alone requires $8(3n_a N_q)^2$ bytes, with additional arrays during diagonalization. RTA avoids that matrix. The current scope excludes isotope disorder, four-phonon scattering and temperature-renormalized modes.
+This comparison tests implementations on shared interaction models. It does not establish mesh convergence or validate experimental conductivity. Converge both the force-constant meshes and the transport integration mesh. The dense full-grid LBTE matrix alone requires $8(3n_a N_q)^2$ bytes, with additional arrays during diagonalization. RTA avoids that matrix. The current scope excludes isotope disorder and temperature-renormalized modes.
 
 `python -m benchmarks.check_polar` repeats the comparison for a synthetic rocksalt crystal with Born charges $\pm1.1$ and dielectric constant $2.3$ on a $4^3$ grid. Both codes include the Gonze dipole term. At $300\ \mathrm{K}$ the $xx$ values in $\mathrm{W}/(\mathrm{m\,K})$ are below. The largest difference in any component is $2.2\times10^{-5}$.
 

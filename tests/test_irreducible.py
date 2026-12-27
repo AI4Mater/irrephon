@@ -9,7 +9,6 @@ import numpy as np
 
 from dft.graphene.fu_modes import TABLE_III, coordinates, mesh_index
 
-from irrephon.cubic import CubicMesh
 from irrephon.irreducible import SymmetryCoordinates, check_partners, little_group_partners, write_table
 from irrephon.order import OrderMesh
 from benchmarks.reproduce_prb import graphene
@@ -46,14 +45,14 @@ class SymmetryCoordinateTests(unittest.TestCase):
         doubled = np.diag([2, 2, 1])
         cells = [np.eye(3, dtype=int), K_CELL, doubled, np.diag([3, 3, 1]), K_CELL @ doubled]
         for cell, count in zip(cells, (1, 12, 21, 121, 215), strict=True):
-            model = CubicMesh(graphene(), cell)
+            model = OrderMesh(graphene(), cell, 3)
             table, rows, order = coordinates(model)
             self.assertEqual((len(rows), len(set(order))), (count, count))
             self.check(model, table)
         self.assertEqual(len(TABLE_III), 324)
 
     def test_published_normalization(self):
-        model = CubicMesh(graphene(), np.diag([3, 3, 1]))
+        model = OrderMesh(graphene(), np.diag([3, 3, 1]), 3)
         table = coordinates(model)[0]
         theta = {(d.points, d.irreps, d.copy): c[d.irreps] for d, c in zip(table.derivatives, table.couplings)}
         names = lambda *q: tuple(mesh_index(model, p) for p in q)  # noqa: E731
@@ -80,22 +79,8 @@ class SymmetryCoordinateTests(unittest.TestCase):
             model = OrderMesh(crystal, np.diag(cell), order)
             self.check(model, SymmetryCoordinates(model, little_group_partners(model)))
 
-    def test_both_mesh_classes_agree(self):
-        crystal, cell = diamond(), np.diag([2, 2, 2])
-        a, b = CubicMesh(crystal, cell), OrderMesh(crystal, cell, 3)
-        x = np.random.default_rng(5).normal(size=a.count)
-        y = b.project({k: t for k, t in a.tensors(x) if tuple(sorted(k)) == k})
-        partners = little_group_partners(a)
-        first, second = (SymmetryCoordinates(m, partners) for m in (a, b))
-        left = {(d.points, d.irreps, d.copy): v for d, v in zip(first.derivatives, first.values(x))}
-        right = {(d.points, d.irreps, d.copy): v for d, v in zip(second.derivatives, second.values(y))}
-        shared = left.keys() & right.keys()
-        self.assertGreater(len(shared), 40)
-        for key in shared:
-            self.assertAlmostEqual(left[key], right[key], places=9)
-
     def test_rejected_input(self):
-        model = CubicMesh(graphene(), K_CELL)
+        model = OrderMesh(graphene(), K_CELL, 3)
         partners = coordinates(model)[0].partners
         k = mesh_index(model, "K")
 
@@ -121,7 +106,7 @@ class SymmetryCoordinateTests(unittest.TestCase):
             coordinates(model)[0].values(np.zeros(3))
 
     def test_table_file(self):
-        model = CubicMesh(graphene(), K_CELL)
+        model = OrderMesh(graphene(), K_CELL, 3)
         table = coordinates(model)[0]
         values = np.arange(1.0, 13.0)
         with TemporaryDirectory() as tmp:

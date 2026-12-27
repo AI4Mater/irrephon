@@ -161,13 +161,15 @@ class Conductivity:
     hwhm
         Three-phonon half widths in THz.
     rates
-        Total scattering rates in 1/ps, including boundaries.
+        Total scattering rates in 1/ps, including four-phonon processes and boundaries.
     collision
         Symmetrized collision matrix in 1/ps, None for RTA.
     spectral
         Details of the collision solver, None for RTA.
     collision_asymmetry
         Relative asymmetry removed from the collision matrix, None for RTA.
+    four_phonon
+        Four-phonon half widths in THz, None without fourth-order force constants.
     """
 
     temperature: float
@@ -181,6 +183,7 @@ class Conductivity:
     collision: np.ndarray | None
     spectral: CollisionSolution | None
     collision_asymmetry: float | None
+    four_phonon: np.ndarray | None = None
 
 
 class Transport:
@@ -193,8 +196,8 @@ class Transport:
     points and solves the LBTE for the vector response allowed by the crystal.
     Gaussian results equal the full grid. Linear tetrahedra break the point
     group slightly, so their two results differ until the mesh converges.
-    `symmetry_rtol` limits the symmetry error of the harmonic force constants,
-    see `HarmonicModel.check_symmetry`.
+    `symmetry_rtol` limits the symmetry error of the harmonic and fourth-order
+    force constants, see `HarmonicModel.check_symmetry`.
 
     Parameters
     ----------
@@ -206,6 +209,11 @@ class Transport:
         Reduce the external points by symmetry.
     symmetry_rtol
         Largest accepted symmetry error.
+    four_phonon
+        `FourPhonon` built on the same engine. Its rates are added to the
+        three-phonon rates. The full solution keeps them on the diagonal of
+        the collision matrix, so it returns phonons scattered by three-phonon
+        processes only.
 
     Notes
     -----
@@ -219,8 +227,12 @@ class Transport:
     matrix, which returns scattered phonons to the modes they enter.
     """
 
-    def __init__(self, engine, *, volume=None, symmetry=False, symmetry_rtol=1e-4):
+    def __init__(self, engine, *, volume=None, symmetry=False, symmetry_rtol=1e-4,
+                 four_phonon=None):
+        if four_phonon is not None and four_phonon.engine is not engine:
+            raise ValueError("four_phonon must use the same SelfEnergy")
         self.engine = engine
+        self.four_phonon = four_phonon
         self.volume = abs(np.linalg.det(engine.crystal.lattice)) if volume is None else float(volume)
         if not np.isfinite(self.volume) or self.volume <= 0:
             raise ValueError("positive primitive-cell volume required")
@@ -236,6 +248,8 @@ class Transport:
             operations = {op.rotation.tobytes(): op for op in self.symmetry.operations}.values()
             engine.harmonic.check_symmetry(operations, rtol=symmetry_rtol)
             engine.cubic.check_symmetry(operations)
+            if four_phonon is not None:
+                four_phonon.check_symmetry(operations, rtol=symmetry_rtol)
 
     def solve(self, temperature, *, sigma=None, lbte=False, boundary_mfp_um=None, rtol=1e-10):
         """Conductivity tensor in W/(m K), optionally with diffuse boundary scattering.
@@ -245,7 +259,8 @@ class Transport:
         temperature
             Temperature in K.
         sigma
-            Gaussian width in THz. None selects linear tetrahedra.
+            Gaussian width in THz. None selects linear tetrahedra, which
+            four-phonon rates do not support.
         lbte
             Solve the linearized Boltzmann equation, otherwise the relaxation-time approximation only.
         boundary_mfp_um
@@ -276,10 +291,13 @@ class Transport:
             raise ValueError("positive boundary mean free path in micrometres required")
         if not 0 <= rtol < 1:
             raise ValueError("expected relative rate tolerance in [0,1)")
+        if self.four_phonon is not None and sigma is None:
+            raise ValueError("four-phonon rates need a positive Gaussian width sigma in THz")
         n, d = self.frequencies.shape
         g = self.symmetry
         rows = np.arange(n) if g is None else g.representatives
         gamma = np.empty((len(temperatures), len(rows), d))
+        four = None if self.four_phonon is None else np.empty_like(gamma)
         sector = _Sector(g, d) if lbte and g is not None else None
         matrices = None
         if lbte:
@@ -288,6 +306,9 @@ class Transport:
             opposite = np.ravel_multi_index((-np.rint(m.points * m.mesh).astype(int) % m.mesh).T, m.mesh)
         for i, row in enumerate(rows):
             channels = m.channels(m.points[row], sigma=sigma)
+            if four is not None:
+                widths = self.four_phonon.linewidth(m.points[row], temperatures, sigma=sigma)
+                four[:, i] = [w.hwhm for w in widths]
             for j, t in enumerate(temperatures):
                 widths, block = channels.evaluate(t, coupled=lbte)
                 gamma[j, i] = widths.hwhm
@@ -299,18 +320,19 @@ class Transport:
                         matrices[j, sector.rows(i)] = sector.contract(i, block)
         if g is not None:
             gamma = gamma[:, g.star]
+            four = None if four is None else four[:, g.star]
         return [
             self._finish(
                 t, capacities[j], gamma[j], None if matrices is None else matrices[j], sector,
-                sigma, boundary_mfp_um, rtol,
+                sigma, boundary_mfp_um, rtol, None if four is None else four[j],
             )
             for j, t in enumerate(temperatures)
         ]
 
-    def _finish(self, temperature, capacities, gamma, matrix, sector, sigma, boundary_mfp_um, rtol):
+    def _finish(self, temperature, capacities, gamma, matrix, sector, sigma, boundary_mfp_um, rtol, four):
         m = self.engine
         n, d = self.frequencies.shape
-        rates = 4 * np.pi * gamma
+        rates = 4 * np.pi * (gamma if four is None else gamma + four)
         if boundary_mfp_um is not None:
             rates += self.speeds * 1e-6 / boundary_mfp_um
         drive = np.sqrt(capacities)[:, :, None] * self.velocities
@@ -370,6 +392,7 @@ class Transport:
             matrix,
             spectral,
             asymmetry,
+            four,
         )
 
 

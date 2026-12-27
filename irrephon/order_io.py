@@ -9,10 +9,9 @@ from pathlib import Path
 
 import numpy as np
 
-from .cubic_io import read_geometry
 from .differences import TailFit, _Geometries, _real
 from .dynamical import _EV_OVER_AMU_TO_THZ2
-from .fitting import _OUTCAR_TOLERANCE, _cartesian_mismatch, supercell_crystal, vasp_site_permutation
+from .fitting import _OUTCAR_TOLERANCE, _cartesian_mismatch, read_geometry, supercell_crystal, vasp_site_permutation
 from .order_design import Measurement, OrderCell, OrderFit, _repeat, _sample
 from .realspace import check_response_loops
 from .structure import Crystal

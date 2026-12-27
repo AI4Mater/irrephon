@@ -83,4 +83,4 @@ python -m dft.graphene.cubic_k
 python -m dft.graphene.cubic_k --weight-h4
 ```
 
-The synthetic check evaluates a separate cubic energy polynomial on Cartesian displacements, extracts forces by polarization, and checks recovery after rounding artificial OUTCARs. The real-force fit reads both the primitive and six-atom OUTCARs. Use `--prepare` only to generate a fresh K directory in a workspace where it does not already exist.
+The synthetic check evaluates a separate cubic energy polynomial on Cartesian displacements, extracts forces by polarization, and checks recovery after rounding artificial OUTCARs. The real-force fit reads both the primitive and six-atom OUTCARs. The [reader](stencil.py) takes the displacement patterns from the manifest.

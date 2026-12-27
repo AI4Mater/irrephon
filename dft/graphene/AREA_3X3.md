@@ -2,7 +2,7 @@
 
 The 18-atom cell uses a Γ-centered 33×33×1 grid (99×99×1 in the primitive basis). The six-atom K cells use 58×58×1 at both strains. The primitive reference has in-plane lattice constant 2.44994 Å and vacuum height 20 Å. All runs use the archived carbon PAW dataset and electronic settings. The 36 generic displacements use KPAR=4, with KPAR=16 retained for equilibrium and direct strain.
 
-Run from the workspace root. The `prepare` action creates a new `area_3x3` directory and refuses to overwrite it. The remaining actions read local OUTCARs.
+Run from the workspace root. Every action reads local OUTCARs. The displacement patterns come from the manifest in `area_3x3`.
 
 ```sh
 python -m dft.graphene.check_benchmark_3x3

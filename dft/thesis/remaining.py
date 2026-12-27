@@ -110,7 +110,8 @@ def graphene_plan(name):
 def mode(cell, point, irrep, partner):
     """Fu's symmetry mode as a real displacement of every atom in a supercell, cell-major."""
     axes = np.kron(np.eye(2), [[0, 1, 0], [-1, 0, 0], [0, 0, 1]])
-    vector = (np.array(PARTNERS[point][irrep][partner]) @ axes).reshape(2, 3)
+    # The rows of PARTNERS project a displacement onto a mode. The mode itself is the conjugate.
+    vector = (np.conj(PARTNERS[point][irrep][partner]) @ axes).reshape(2, 3)
     b, ab = POINTS[point]
     phase = np.exp(2j * np.pi * (cells_in_supercell(cell) @ [ab - b, b, 0]))
     u = (phase[:, None, None] * vector).real
@@ -198,6 +199,8 @@ READY = {
     # name: crystal, phonon meshes, k mesh, INCAR, potentials
     "auzn_lda": (simple(3.0999, CUBIC, ["Au", "Zn"], [[0, 0, 0], [0.5] * 3]), (8,), 24, metal(520), "LDA Au Zn"),
     "auzn_pbe": (simple(3.1875, CUBIC, ["Au", "Zn"], [[0, 0, 0], [0.5] * 3]), (8,), 24, metal(520), "PBE Au Zn"),
+    # The PBE curve of Fig. 7.17 matches PBE at the LDA lattice constant, not at the 3.1875 Å of Table 7.1.
+    "auzn_pbe_3.0999": (simple(3.0999, CUBIC, ["Au", "Zn"], [[0, 0, 0], [0.5] * 3]), (8,), 24, metal(520), "PBE Au Zn"),
     "gamma_u": (simple(3.4325, BODY, ["U"], [[0, 0, 0]]), (4, 8), 16, metal(520), "PBE U"),
 }
 

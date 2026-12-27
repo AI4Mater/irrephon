@@ -30,7 +30,7 @@ Import the public classes and functions listed here from `irrephon`. Call method
 The [tutorial](tutorial.md) builds two models from the same force calculator.
 
 1. Fit harmonic force constants with `design_measurements` from `irrephon.joint`. Pass the fitted pairs to `HarmonicModel` for frequencies and the density of states.
-2. Fit cubic derivatives with `OrderMesh` and `design_order`. Pass the mesh and the fitted coefficients to `CubicInterpolator`.
+2. Fit cubic derivatives with `OrderMesh` and `design_order`. Pass the mesh and the fitted coefficients to `OrderInterpolator`.
 3. Combine the harmonic and cubic models in `StrainResponse` for Grüneisen parameters or in `SelfEnergy` for linewidths. Pass the latter to `Transport` for thermal conductivity.
 
 ## Crystals and symmetry
@@ -99,8 +99,6 @@ These objects take fitted force constants to any wavevector. `density_of_states`
 
 .. autofunction:: phonon_scattering
 
-.. autoclass:: CubicInterpolator
-
 .. autoclass:: OrderInterpolator
 ```
 
@@ -130,12 +128,14 @@ Two routes lead to strain derivatives. `StrainResponse` and `HigherStrainRespons
 
 ## Linewidths and transport
 
-`SelfEnergy` holds the force constants and the integration mesh. Its methods return {py:class}`~irrephon.self_energy.Widths` and {py:class}`~irrephon.self_energy.Shifts`. `Transport` uses it for the conductivity and returns a {py:class}`~irrephon.transport.Conductivity`.
+`SelfEnergy` holds the force constants and the integration mesh. Its methods return {py:class}`~irrephon.self_energy.Widths` and {py:class}`~irrephon.self_energy.Shifts`. `Transport` uses it for the conductivity and returns a {py:class}`~irrephon.transport.Conductivity`. `FourPhonon` adds the rates of four-phonon processes.
 
 ```{eval-rst}
 .. currentmodule:: irrephon
 
 .. autoclass:: SelfEnergy
+
+.. autoclass:: FourPhonon
 
 .. autoclass:: Transport
 ```

@@ -229,7 +229,7 @@ The two predictions can differ substantially when normal collisions rapidly redi
 
 * Perturbation theory requires $\Gamma_\lambda\ll f_\lambda$: a phonon must oscillate many times before it decays. Strongly anharmonic crystals and those near a phase transition need renormalized frequencies.
 * Unstable harmonic modes have no phonon operators. The code raises an error when it meets one.
-* The conductivity contains three-phonon and optional boundary scattering. Isotopes, defects, electrons, four-phonon processes and coherence between branches of different frequency are not included.
+* The conductivity contains three-phonon scattering and, on request, [four-phonon](../TRANSPORT.md#four-phonon-scattering) and boundary scattering. Isotopes, defects, electrons and coherence between branches of different frequency are not included.
 * Force constants are taken at one volume and do not depend on temperature.
 
 ## Summary

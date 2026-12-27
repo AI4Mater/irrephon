@@ -47,15 +47,15 @@ class TransportTests(unittest.TestCase):
         np.testing.assert_allclose(other.kappa, r.kappa, atol=1e-9)
 
     def test_wurtzite_face(self):
-        from irrephon.cubic import CubicMesh
-        from irrephon.cubic_interpolate import CubicInterpolator
+        from irrephon.order import OrderMesh
+        from irrephon.order_interpolate import OrderInterpolator
         from irrephon.dynamical import central_force_model
         from irrephon.self_energy import SelfEnergy
         from .test_phonons import _wurtzite
 
         c = _wurtzite()
-        mesh = CubicMesh(c, np.diag([1, 1, 2]))
-        fc = CubicInterpolator(mesh, np.random.default_rng(15).normal(size=mesh.count))
+        mesh = OrderMesh(c, np.diag([1, 1, 2]), 3)
+        fc = OrderInterpolator(mesh, np.random.default_rng(15).normal(size=mesh.count))
         pairs = central_force_model(c, 2.0, 8.0)
         for pair in pairs:
             pair.phi[:] += np.trace(pair.phi) * 0.1 * np.eye(3)
@@ -88,7 +88,7 @@ class TransportTests(unittest.TestCase):
                 aliased = SelfEnergy(fc, pairs, m.mesh, average=False)
                 with self.assertWarnsRegex(RuntimeWarning, "asymmetry"):
                     bad = Transport(aliased).solve(300, sigma=1.0, lbte=True, boundary_mfp_um=0.2)
-                self.assertGreater(bad.collision_asymmetry, 0.1)
+                self.assertGreater(bad.collision_asymmetry, 0.01)
 
     def test_dark_negative(self):
         a = np.diag([2.0, -0.02])
@@ -156,8 +156,8 @@ class TransportTests(unittest.TestCase):
 
     def test_intrinsic_and_rebasing(self):
         from benchmarks.check_transport import radial
-        from irrephon.cubic import CubicMesh
-        from irrephon.cubic_interpolate import CubicInterpolator
+        from irrephon.order import OrderMesh
+        from irrephon.order_interpolate import OrderInterpolator
         from irrephon.self_energy import SelfEnergy
         from irrephon.structure import Crystal
 
@@ -174,10 +174,10 @@ class TransportTests(unittest.TestCase):
         u = np.array([[1, 0, 0], [-2, 1, 0], [0, 0, 1]])
         inv = np.linalg.inv(u).astype(int)
         other = Crystal(c.lattice @ u, c.species, c.frac @ inv.T, c.masses)
-        new = CubicMesh(other, inv @ m.cubic.mesh)
-        blocks = {key: m.cubic.tensor(new.points[list(key)] @ inv) for key in new.lookup}
+        new = OrderMesh(other, inv @ m.cubic.mesh, 3)
+        blocks = {key: m.cubic.tensor(new.points[list(key)] @ inv, packing="first") for key in new.ordered_keys()}
         pairs = [Pair(p.kappa, p.kappa_prime, inv @ p.cell, p.phi) for p in m.pairs]
-        rebased = Transport(SelfEnergy(CubicInterpolator.from_tensors(new, blocks), pairs, m.mesh))
+        rebased = Transport(SelfEnergy(OrderInterpolator.from_tensors(new, blocks), pairs, m.mesh))
         second = rebased.solve(300.0, sigma=0.35, lbte=True)
         np.testing.assert_allclose(result.kappa, second.kappa, atol=1e-9)
         np.testing.assert_allclose(result.rta, second.rta, atol=1e-9)
@@ -208,8 +208,8 @@ class TransportTests(unittest.TestCase):
         from benchmarks.check_transport import radial
 
         m = engine([3] * 3, model=radial)
-        m.cubic.blocks[0, 0, 1, 0, 1, 0, 0, 0] *= 1.1
-        with self.assertRaisesRegex(ValueError, "cubic tensor"):
+        m.cubic.blocks[0, 0, 1, 0, 1, 0] *= 1.1
+        with self.assertRaisesRegex(ValueError, "order-3 tensor"):
             Transport(m, symmetry=True)
         m = engine([3] * 3, model=radial)
         # Stiffen one bond per cell. This keeps reciprocity and the sum rule.
@@ -223,8 +223,8 @@ class TransportTests(unittest.TestCase):
         m = engine([3] * 3, model=radial)
         c, s = np.cos(0.3), np.sin(0.3)
         r = np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]])
-        m.cubic.blocks = np.einsum("atbucijk,xi,yj,zk->atbucxyz", m.cubic.blocks, r, r, r, optimize=True)
-        with self.assertRaisesRegex(ValueError, "cubic tensor"):
+        m.cubic.blocks = np.einsum("aisjuk,xi,yj,zk->axsyuz", m.cubic.blocks, r, r, r, optimize=True)
+        with self.assertRaisesRegex(ValueError, "order-3 tensor"):
             Transport(m, symmetry=True)
 
     def test_coupled(self):

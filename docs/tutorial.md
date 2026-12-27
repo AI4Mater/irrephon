@@ -173,7 +173,7 @@ Theory: [finite differences](theory/3-measurement.md#finite-differences).
 At third order the forces are differentiated twice. `design_order` plans the patterns and `measure` calls the force function at every displaced structure. Four amplitudes let it extrapolate the quadratic error tail to zero.
 
 ```python
-from irrephon import CubicInterpolator, design_order
+from irrephon import OrderInterpolator, design_order
 
 cubic_model = OrderMesh(crystal, mesh, 3)
 cubic_plan = design_order(cubic_model, "HS-BID")
@@ -181,7 +181,7 @@ cubic_fit = cubic_plan.measure(forces, steps=[0.010, 0.015, 0.020, 0.025])
 print(cubic_plan.pattern_count, "patterns,", cubic_fit.evaluations, "force calculations")
 print("condition number:", round(float(cubic_plan.condition)))
 print("relative residual below 1e-5:", cubic_fit.relative_residual < 1e-5)
-cubic = CubicInterpolator(cubic_model, cubic_fit.coefficients)
+cubic = OrderInterpolator(cubic_model, cubic_fit.coefficients)
 ```
 
 ```text

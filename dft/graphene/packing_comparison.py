@@ -5,27 +5,23 @@ from itertools import pairwise, permutations
 
 import numpy as np
 
-from irrephon import OrderInterpolator, OrderMesh
-from irrephon.cubic_design import fit_hierarchy
-from irrephon.cubic_interpolate import CubicInterpolator
-from irrephon.cubic_io import read_cubic_responses, read_cubic_stencil
+from irrephon import OrderInterpolator
 
 from . import benchmark_3x3 as bench
-from .cubic_k import ROOT, designs, primitive_design
+from .cubic_gamma import ROOT, read_responses
+from .cubic_k import Hierarchy
+from .stencil import solve
 
 OUT = ROOT / "packing_comparison"
 
 
 def models():
-    model, plans, stencil = designs()
-    gamma = read_cubic_responses(primitive_design(), ROOT / "gamma_cubic")
-    measured = read_cubic_stencil(stencil, ROOT / "k_cubic")
-    x, _ = fit_hierarchy(model, plans, [gamma.intercept, measured.intercept[:18]])
-    yield "SK", model, x
-    train, all_probes, _ = bench.designs()
-    response = read_cubic_stencil(all_probes, bench.BASE).intercept
-    x, _ = train.fit(response[: len(train.matrix)])
-    yield "3x3", train.cell.model, x
+    plan = Hierarchy()
+    x, _ = plan.solve(read_responses(plan.gamma)[1], plan.stencil.read()[1])
+    yield "SK", plan.model, x
+    stencil, n, _ = bench.designs()
+    x, _ = solve(stencil.design()[:n], stencil.read()[1][:n])
+    yield "3x3", stencil.cell.model, x
 
 
 def evaluate(interp, q, packing):
@@ -120,10 +116,7 @@ def main():
     previous = {}
     rows = []
     for mesh, model, x in models():
-        reference = CubicInterpolator(model, x)
-        grid = OrderMesh(model.crystal, model.mesh, 3)
-        np.testing.assert_allclose(grid.points, model.points)
-        obj = OrderInterpolator.from_tensors(grid, dict(model.tensors(x)))
+        obj = OrderInterpolator(model, x)
         replay = max(abs(obj.tensor(model.points[list(key)]) - t).max() for key, t in model.tensors(x))
         print(mesh, model.count, "mesh max component error", replay, flush=True)
         if replay > 1.0e-8:
@@ -133,7 +126,6 @@ def main():
                 v = np.array(points)
                 raw, perm, asr = evaluate(obj, v, "first")
                 sym, perm2, asr2 = evaluate(obj, v, "symmetric")
-                np.testing.assert_allclose(raw, reference.tensor(v), atol=1e-9, rtol=0)
                 if j in (0, 2 * samples, 3 * samples) and probe == "acoustic":
                     np.testing.assert_allclose(raw, sym, atol=1e-9, rtol=0)
                 if mesh == "SK":
@@ -186,10 +178,10 @@ def main():
 
 def held_out():
     """Predict the archived sixth even force pattern from the independent small-cell data."""
-    train, probes, _ = bench.designs()
-    cell = train.cell
-    response = read_cubic_stencil(probes, bench.BASE).intercept
-    target = response[len(train.matrix) :].reshape(9, 6)
+    probes, trained, _ = bench.designs()
+    cell = probes.cell
+    response = probes.read()[1]
+    target = response[trained:].reshape(9, 6)
     amplitudes = cell.phase @ probes.patterns.reshape(6, 9, 6) / 9
     q = cell.model.points[cell.indices]
     small = next(models())[1].mesh
@@ -198,10 +190,7 @@ def held_out():
     measured = cell.phase.conj() @ target / 9
     rows = []
     for label, m, x in models():
-        grid = OrderMesh(m.crystal, m.mesh, 3)
-        np.testing.assert_allclose(grid.points, m.points)
-        obj = OrderInterpolator.from_tensors(grid, dict(m.tensors(x)))
-        ref = CubicInterpolator(m, x)
+        obj = OrderInterpolator(m, x)
         for packing in ("first", "symmetric", "mean", "weighted"):
             result = np.zeros_like(amplitudes)
             for i, u in enumerate(q):
@@ -216,15 +205,13 @@ def held_out():
                     ]
                     pts = np.array([u, v, q[k]])
                     t = obj.tensor(pts, packing=packing)
-                    if packing == "weighted":
-                        np.testing.assert_allclose(t, ref.tensor(pts, average=True), atol=1e-9, rtol=0)
                     result[:, k] -= np.einsum("abc,ia,ib->ic", t, amplitudes[:, i], amplitudes[:, j])
             all_forces = cell.phase.T @ result
             pred = all_forces[-1]
             np.testing.assert_allclose(pred.imag, 0, atol=1e-10)
             if label == "3x3":
                 np.testing.assert_allclose(
-                    pred.real.ravel(), probes.matrix[len(train.matrix) :] @ x, atol=1e-9
+                    pred.real.ravel(), probes.design()[trained:] @ x, atol=1e-9
                 )
             rel = np.linalg.norm(pred - target) / np.linalg.norm(target)
             partial = np.linalg.norm(result[-1, unseen] - measured[unseen]) / np.linalg.norm(

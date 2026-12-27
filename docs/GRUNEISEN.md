@@ -4,7 +4,7 @@ This guide shows how to use fitted cubic derivatives at wavevectors outside the 
 
 **Before you start.** You need a harmonic model and a cubic fit. [Interpolation and strain](theory/4-interpolation-strain.md) explains why cubic terms determine Grüneisen parameters. [Step 6 of the tutorial](tutorial.md) computes them and checks them against a direct calculation.
 
-**In short.** `CubicInterpolator(model, x)` evaluates the cubic tensor anywhere. `StrainResponse` combines it with the harmonic model and returns $\gamma$ for each mode. If the strained crystal allows internal motion by symmetry, decide whether to hold fractional coordinates fixed or let the atoms relax. For polar crystals read the section on [other strains and polar crystals](#other-strains-and-polar-crystals) first. As an independent test, [direct strain calculations](#direct-strain-calculations) give the same quantity from phonons at two volumes.
+**In short.** `OrderInterpolator(model, x)` evaluates the cubic tensor anywhere. `StrainResponse` combines it with the harmonic model and returns $\gamma$ for each mode. If the strained crystal allows internal motion by symmetry, decide whether to hold fractional coordinates fixed or let the atoms relax. For polar crystals read the section on [other strains and polar crystals](#other-strains-and-polar-crystals) first. As an independent test, [direct strain calculations](#direct-strain-calculations) give the same quantity from phonons at two volumes.
 
 ## How it works
 
@@ -12,32 +12,31 @@ First transform the fitted cubic tensor from the wavevector mesh to real space. 
 
 ## Usage
 
-Given a `CubicMesh` named `model`, a fitted vector `x` in its native basis, and harmonic `Pair` objects in the same primitive cell and site order:
+Given `model = OrderMesh(crystal, mesh, 3)`, a fitted vector `x`, and harmonic `Pair` objects in the same primitive cell and site order:
 
 ```python
-from irrephon.cubic_interpolate import CubicInterpolator
-from irrephon.gruneisen import StrainResponse
+from irrephon import OrderInterpolator, StrainResponse
 
-fc3 = CubicInterpolator(model, x)
-tensor = fc3.tensor([[.1, .2, 0], [.2, .1, 0], [-.3, -.3, 0]])
+fc3 = OrderInterpolator(model, x)
+tensor = fc3.tensor([[.1, .2, 0], [.2, .1, 0], [-.3, -.3, 0]], packing="weighted")
 response = StrainResponse(fc3, pairs, dimensions=2, relax=False)
 modes = response.modes([1/3, 1/3, 0])
 print(modes.frequencies, modes.gamma)
 ```
 
-Use the fitted coefficients in `model.orbits` order. The printed graphene invariants use a different basis. See [named derivatives](IRREDUCIBLE.md). For an external Cartesian tensor use `CubicInterpolator.from_tensors(model, blocks)`, where keys are ordered triples of indices into `model.points`. The complete tensor must obey permutation, time reversal and the acoustic sum rule.
+Use the fitted coefficients in `model.orbits` order. The printed graphene invariants use a different basis. See [named derivatives](IRREDUCIBLE.md). For an external Cartesian tensor use `OrderInterpolator.from_tensors(model, blocks)`, where `model.ordered_keys()` lists the required keys. Each is an ordered triple of indices into `model.points`. The complete tensor must obey permutation, time reversal and the acoustic sum rule.
 
 ## Fourier convention
 
 Each of the three legs is an incoming reduced wavevector. Their sum must be reciprocal. With cell-phase displacements $u(R)=\sum_q e^{2\pi i q\cdot R}u(q)$, the Cartesian energy tensor has positive Fourier phases. The inverse uses negative phases and normalization $1/N_q^2$ on the two free legs. This follows the package energy convention. The output has shape $(3n,3n,3n)$ in atom-major Cartesian order and units $\mathrm{eV}/\mathrm{Å}^3$, without masses or a factorial.
 
-`fc3.blocks[a,t,b,u,c]` is the compact real block on $(0a,tb,uc)$. The translation indices refer to `fc3.cells`. For each leg relative to the anchor, all shortest interatomic images share equal weight. Taking the product of the two mean phases implements the image multiplicities of Eq. (29).
+`fc3.real_space(atoms, cells)` returns the real block of one cluster of three atoms. [Real-space representation](ORDER_INTERPOLATION.md#real-space-representation) describes how the blocks are stored. For each leg relative to the first atom, the anchor, all shortest interatomic images share equal weight. Taking the product of the two mean phases implements the image multiplicities of Eq. (29).
 
-The default `tensor(Q)` uses Fu's first-atom construction (`average=False`). It has finite real-space support. When the mesh aliases interactions, changing the anchor can change an off-mesh result even after permuting tensor indices back.
+Fu's construction anchors the first atom. Request it with `tensor(Q, packing="first")`. `StrainResponse` uses it too. It has finite real-space support. When the mesh aliases interactions, changing the anchor can change an off-mesh result even after permuting tensor indices back. The default, `packing="symmetric"`, removes this ambiguity with a [projection](ORDER_INTERPOLATION.md#real-space-representation) that can also change the tensor away from the mesh.
 
-To average over the three choices of anchor with momentum-dependent weights, request `tensor(Q, average=True)`. The weight for leg $i$ is proportional to $\sum_R\sin^2(\pi q_i\cdot R)$. We use all shortest translations in each of the seven nonzero parity classes of the direct lattice modulo twice that lattice. A unimodular basis change permutes these classes. Including all ties retains point symmetry, and the classes span even a highly anisotropic lattice.
+To average over the three choices of anchor with momentum-dependent weights, request `tensor(Q, packing="weighted")`. The weight for leg $i$ is proportional to $\sum_R\sin^2(\pi q_i\cdot R)$. We use all shortest translations in each of the seven nonzero parity classes of the direct lattice modulo twice that lattice. A unimodular basis change permutes these classes. Including all ties retains point symmetry, and the classes span even a highly anisotropic lattice.
 
-This optional average preserves leg permutations and suppresses a $\Gamma$ anchor so that translations on that leg sum to zero. Both methods agree on the mesh. The weights can depend on the approach direction at simultaneous $\Gamma$, where the interpolated tensor may lack a linear derivative. Avoid using the average as a compact real-space model or for long-wavelength three-acoustic scattering.
+This optional average preserves leg permutations and suppresses a $\Gamma$ anchor so that translations on that leg sum to zero. All of these choices agree on the mesh. The weights can depend on the approach direction at simultaneous $\Gamma$, where the interpolated tensor may lack a linear derivative. Avoid using the average as a compact real-space model or where all three wavevectors approach $\Gamma$ together.
 
 ## Strain and normalization
 

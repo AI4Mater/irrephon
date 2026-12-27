@@ -10,6 +10,7 @@ from .dynamical import eigenvalues_to_thz
 from .gruneisen import (
     StrainResponse,
     _internal_response,
+    _strained,
     displaced_crystal,
     relaxed_crystal,
     strain_tensor,
@@ -278,9 +279,6 @@ class _Path:
                 dipole.place(list(self.internal))
             motions.append(mean @ powers[order].T + _relative(z))
 
-        def cubic_term(u):
-            return np.einsum("atbucijk,auck->atbij", cubic.blocks, u, optimize=True)
-
         # The first motion is common to all paths, and with it these moments.
         if "second" not in shared:
             shared["second"] = _moment(cubic, quartic, v, v)
@@ -291,14 +289,14 @@ class _Path:
         short = self.blocks[0] - self.contained[0]
         move([(1, short, v)])
         w = motions[1]
-        self.blocks.append(shared["second"] + cubic_term(w) if moving else shared["second"])
+        self.blocks.append(shared["second"] + _strained(cubic, w) if moving else shared["second"])
         contain()
         if quintic is not None:
             # d²/dt² of the force rate H·(v + tw), whose cubic part sums to 3Φ₃[v, w].
             move([(1, self.blocks[1] - self.contained[1], v), (2, short, w)])
             h = shared["third"]
             if moving:
-                h = h + 3 * _moment(cubic, quartic, v, w) + cubic_term(motions[2])
+                h = h + 3 * _moment(cubic, quartic, v, w) + _strained(cubic, motions[2])
             self.blocks.append(h)
             contain()
 
@@ -326,7 +324,7 @@ class HigherStrainResponse:
     Parameters
     ----------
     cubic
-        Cubic force constants as a `CubicInterpolator`.
+        Third-order `OrderInterpolator`.
     pairs
         Harmonic force constants, a list of `Pair` in eV/Å² or a `HarmonicModel`.
     quartic
@@ -439,7 +437,7 @@ class HigherStrainResponse:
             raise ValueError("expected one finite reduced wavevector")
         if q_direction is not None and self._dipole is None:
             raise ValueError("q_direction requires a nonanalytic correction")
-        phase = self.cubic.phases(q - np.rint(q))
+        phase = self.cubic.phases(q - np.rint(q)).reshape(self.first.blocks.shape[:3])
         d = len(self.first.weights)
         path, scale = self._path(variable)
 

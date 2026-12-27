@@ -6,16 +6,15 @@ from dataclasses import replace
 
 import numpy as np
 
-from irrephon.cubic import CubicMesh
-from irrephon.cubic_design import conditioned_design, check_residual
-from irrephon.cubic_io import write_cubic_inputs, read_geometry, read_cubic_stencil
-from irrephon.fitting import supercell_crystal, vasp_site_permutation
-from irrephon.cubic_interpolate import CubicInterpolator
 from irrephon.dynamical import dynamical_matrix, eigenvalues_to_thz
+from irrephon.fitting import read_geometry, supercell_crystal, vasp_site_permutation
 from irrephon.gruneisen import StrainResponse
 from irrephon.joint import Probe, design_measurements
+from irrephon.order import OrderMesh
+from irrephon.order_interpolate import OrderInterpolator
 from .cubic_gamma import ROOT, STEPS, primitive_design
 from .prepare_k_cell import SHIFTS, STEP, SUPERCELL
+from .stencil import Stencil, check_residual, solve
 
 MESH = np.diag([3, 3, 1])
 STRAINS = {"compression": .995, "tension": 1.005}
@@ -23,54 +22,17 @@ BASE = ROOT / "area_3x3"
 
 
 def designs():
+    """Archived patterns, the number of rows that train the fits, and the harmonic plan of these rows."""
     crystal = primitive_design().cell.model.crystal
-    model = CubicMesh(crystal, MESH)
-    train = conditioned_design(model, MESH, model.orbits, extra_patterns=2)
-    u = np.random.default_rng(2026).normal(size=train.cell.shape)
-    u -= u.mean(axis=(0, 1))
-    u /= np.linalg.norm(u, axis=-1).max()
-    patterns = np.concatenate([train.patterns, u[None]])
-    matrix = np.vstack([train.matrix, train.cell.design(u[None])])
-    all_patterns = replace(train, patterns=patterns, matrix=matrix,
-                           singular_values=np.linalg.svd(matrix, compute_uv=False))
-    probes = [Probe(MESH, p) for p in patterns]
-    harmonic = design_measurements(crystal, MESH, "SS-BID", probes=probes[:-1])
-    if train.matrix.shape != (270, 121) or harmonic.matrix.shape != (270, 15):
+    stencil = Stencil.open(BASE, OrderMesh(crystal, MESH, 3))
+    harmonic = design_measurements(crystal, MESH, "SS-BID", probes=[Probe(MESH, p) for p in stencil.patterns[:-1]])
+    if len(stencil.patterns) != 6 or stencil.cell.model.count != 121 or harmonic.matrix.shape != (270, 15):
         raise ValueError("unexpected graphene design dimensions")
-    return train, all_patterns, harmonic
+    return stencil, 270, harmonic
 
 
 def strained(c, factor):
     return replace(c, lattice=np.diag([factor, factor, 1.]) @ c.lattice)
-
-
-def prepare():
-    train, stencil, harmonic = designs()
-    c = train.cell.model.crystal
-    print("Training condition numbers", train.condition, harmonic.condition)
-    write_cubic_inputs(stencil, BASE, STEPS)
-    for label, factor in STRAINS.items():
-        host = supercell_crystal(strained(c, factor), SUPERCELL)
-        for sign, shift in SHIFTS.items():
-            folder = BASE / label / sign
-            folder.mkdir(parents=True)
-            coords = host.frac.copy()
-            coords[0] += np.linalg.solve(host.lattice, shift)
-            replace(host, frac=coords).write_poscar(folder / "POSCAR")
-    settings = ROOT / "k_cubic" / "equilibrium"
-    inputs = sorted(BASE.rglob("POSCAR"))
-    if len(inputs) != 45:
-        raise ValueError("unexpected input count")
-    for pos in inputs:
-        k = 58 if pos.parent.parent.name in STRAINS else 33
-        incar = (settings / "INCAR").read_bytes()
-        if pos.parent.name.startswith("h"):
-            incar = incar.replace(b"KPAR = 16", b"KPAR = 4")
-        (pos.parent / "INCAR").write_bytes(incar)
-        (pos.parent / "KPOINTS").write_text(f"Gamma\n0\nGamma\n{k} {k} 1\n0 0 0\n")
-    (BASE / "benchmark.json").write_text(json.dumps(dict(
-        training=list(range(5)), holdout=5, linear_factors=STRAINS,
-        step=STEP, shifts={s: v.tolist() for s, v in SHIFTS.items()}), indent=2)+"\n")
 
 
 def check_run(folder):
@@ -103,18 +65,17 @@ def report_fit(name, measured, predicted, count):
 
 def fit(root):
     equilibrium(root)
-    train, stencil, harmonic = designs()
-    model = train.cell.model
+    stencil, n, harmonic = designs()
+    matrix = stencil.design()
+    model = stencil.cell.model
     c = model.crystal
     host = supercell_crystal(c, MESH)
     if json.loads((root / "manifest.json").read_text())["steps"] != list(STEPS):
         raise ValueError("unexpected amplitudes")
-    even = read_cubic_stencil(stencil, root)
-    y = even.intercept
-    n = train.matrix.shape[0]
-    x, _ = train.fit(y[:n])
-    report_fit("Cubic training", y[:n], train.matrix @ x, 5)
-    report_fit("Cubic holdout", y[n:], stencil.matrix[n:] @ x, 1)
+    y = replace(stencil, root=root).read()[1]
+    x, _ = solve(matrix[:n], y[:n])
+    report_fit("Cubic training", y[:n], matrix[:n] @ x, 5)
+    report_fit("Cubic holdout", y[n:], matrix[n:] @ x, 1)
     seen = set()
     rows = []
     for j, h in enumerate(STEPS):
@@ -129,11 +90,11 @@ def fit(root):
     limits = np.linalg.lstsq(basis, rows, rcond=None)[0]
     check_residual("Odd extrapolation", np.array(rows), basis @ limits, 6)
     odd = limits[0]
-    hfit = harmonic.fit(odd[:n].reshape(train.patterns.shape))
+    hfit = harmonic.fit(odd[:n].reshape(stencil.patterns[:-1].shape))
     report_fit("Harmonic training", odd[:n], harmonic.matrix @ hfit.coefficients, 5)
     hold = design_measurements(c, MESH, "SS-BID", probes=[Probe(MESH, stencil.patterns[-1])])
     report_fit("Harmonic holdout", odd[n:], hold.matrix @ hfit.coefficients, 1)
-    result = StrainResponse(CubicInterpolator(model, x), harmonic.pairs(hfit), dimensions=2)
+    result = StrainResponse(OrderInterpolator(model, x), harmonic.pairs(hfit), dimensions=2)
     print("Unapplied Γ correction, eV/Å² and relative", result.acoustic_correction_norm,
           result.acoustic_correction_relative)
     return result
@@ -176,11 +137,9 @@ def compare(root, predict=True):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["prepare", "equilibrium", "direct", "compare"])
+    parser.add_argument("action", choices=["equilibrium", "direct", "compare"])
     action = parser.parse_args().action
-    if action == "prepare":
-        prepare()
-    elif action == "equilibrium":
+    if action == "equilibrium":
         equilibrium(BASE)
     else:
         compare(BASE, action == "compare")
