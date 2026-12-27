@@ -170,7 +170,7 @@ class BasisTests(unittest.TestCase):
                 expected = _simple_basis(m.cell.shape)(len(m.directions))
                 np.testing.assert_allclose(m.directions[:, 0], expected, atol=1e-14)
             extras = [
-                design_order(model, "HS-BID", overbundle=True, seed=s, trials=1, extra_patterns=1, condition_warn=None)
+                design_order(model, "HS-BID", overbundle=True, basis="random", seed=s, trials=1, extra_patterns=1, condition_warn=None)
                 .measurements[0].directions[-1]
                 for s in (1, 2)
             ]

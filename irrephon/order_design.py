@@ -13,6 +13,7 @@ import numpy as np
 
 from .differences import TailFit, _Geometries, _real, central_stencil, quadratic_tail
 from .order import groups, occupations
+from .irrep_patterns import irrep_patterns
 from .probes import ForceCell, select_lone, snap_waves, standing_waves
 
 
@@ -624,7 +625,7 @@ def design_order(
     method="SS-BID",
     *,
     derivative=1,
-    basis="random",
+    basis=None,
     seed=123,
     extra_patterns=None,
     trials=None,
@@ -643,7 +644,9 @@ def design_order(
     derivative is the order supplied by the first-principles code: 0 for
     energies, 1 for forces, 2 for force constants, always below N.
     basis="SBB" selects Fu's simple bundled
-    basis. SS-BID and HS-BID at N >= 4 default to 25% extra patterns per
+    basis. For harmonic force constants from forces, basis="CNO" gives every
+    irrep the same weight, following Bandi and Marianetti, PRB 107, 174302
+    (2023). The default there compares it with random patterns. SS-BID and HS-BID at N >= 4 default to 25% extra patterns per
     cell, and random bases to three trials. At N = 2 random bases use 50.
     Specify trials=1, extra_patterns=0 for the first full-rank plan.
 
@@ -656,7 +659,7 @@ def design_order(
     derivative
         Order supplied by the first-principles code.
     basis
-        'random' or 'SBB'.
+        'random', 'SBB', 'CNO', or None for the default of the order.
     seed
         First random seed.
     extra_patterns
@@ -701,7 +704,7 @@ def design_order(
         raise ValueError("unknown measurement method")
     if not isinstance(derivative, (int, np.integer)) or not 0 <= derivative < model.order:
         raise ValueError("expected a supplied derivative order from 0 to N-1")
-    if basis not in ("random", "SBB"):
+    if basis not in (None, "random", "SBB", "CNO"):
         raise ValueError("unknown bundled basis")
     if overbundle and method != "HS-BID":
         raise ValueError("overbundling applies only to HS-BID")
@@ -709,6 +712,13 @@ def design_order(
         overbundle = method == "HS-BID" and model.order == 2
     derivative = int(derivative)
     lone = method in ("LID", "HS-LID")
+    harmonic = model.order == 2 and derivative == 1 and not lone
+    only_irreps = basis == "CNO"
+    if only_irreps and not harmonic:
+        raise ValueError("the condition number optimized basis needs forces and a bundled design of order 2")
+    irreps = harmonic and basis in (None, "CNO")
+    if basis != "SBB":
+        basis = "random"
     if extra_patterns is not None and (
         not isinstance(extra_patterns, (int, np.integer)) or extra_patterns < 0
     ):
@@ -751,12 +761,34 @@ def design_order(
         plan.seed = None if lone or basis == "SBB" else seed + trial
         if best is None or plan.condition < best.condition:
             best = plan
+    if irreps and active:
+        equal = _equal_weights(best, range(seed, seed + trials))
+        if equal is None and only_irreps:
+            raise ValueError("no condition number optimized design of full rank, try basis='random'")
+        if equal is not None and (only_irreps or equal.condition < best.condition):
+            best = equal
     if condition_warn is not None and best.condition > condition_warn:
         warnings.warn(
             f"{method} design condition number {best.condition:.3g} exceeds {condition_warn:g}",
             RuntimeWarning,
             stacklevel=2,
         )
+    return best
+
+
+def _equal_weights(plan, seeds):
+    """Best plan with equal irrep weights in the same cells, or None below full rank."""
+    model = plan.model
+    cells = [m.cell for m in plan.measurements for _ in m.directions]
+    best = None
+    for patterns in irrep_patterns(model, cells, seeds):
+        try:
+            equal = OrderPlan.from_patterns(model, [(c.cell, u) for c, u in zip(cells, patterns)], plan.method)
+        except ValueError:  # below full rank
+            continue
+        equal.derivative, equal.seed = plan.derivative, None
+        if best is None or equal.condition < best.condition:
+            best = equal
     return best
 
 

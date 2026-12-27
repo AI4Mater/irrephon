@@ -355,6 +355,23 @@ class HarmonicTests(unittest.TestCase):
             plan = design_order(OrderMesh(crystal, mesh, 2), "HS-BID", overbundle=False, trials=1)
             self.assertEqual((predicted, plan.pattern_count), (total, total))
 
+    def test_equal_irrep_weights(self):
+        """Condition numbers of the CNO basis against 50 random designs of the same size."""
+        for crystal, mesh, bound in [
+            (fluorite(), 4 * np.eye(3, dtype=int), 4),
+            (graphene(), np.diag([6, 6, 1]), 2.5),
+        ]:
+            model = OrderMesh(crystal, mesh, 2)
+            random = design_order(model, "HS-BID", basis="random")
+            equal = design_order(model, "HS-BID", basis="CNO", trials=1)
+            self.assertEqual(equal.pattern_count, random.pattern_count)
+            self.assertLess(equal.condition, bound)
+            self.assertLess(equal.condition, random.condition / 2)
+            target = np.random.default_rng(5).normal(size=model.count)
+            np.testing.assert_allclose(equal.fit(equal.matrix @ target).coefficients, target, atol=1e-10)
+        with self.assertRaisesRegex(ValueError, "order 2"):
+            design_order(OrderMesh(graphene(), I2, 3), "HS-BID", basis="CNO")
+
     def test_saved_patterns(self):
         model = OrderMesh(graphene(), np.diag([2, 2, 1]), 2)
         plan = design_order(model, "HS-BID")

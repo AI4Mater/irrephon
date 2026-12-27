@@ -63,6 +63,16 @@ The callback receives the probe cell matrix and Cartesian displacements in $\mat
 
 `basis="SBB"` replaces the random patterns by Fu's simple bundled basis, $\cos(2\pi j_n n)$ with $j=0,\frac12,\frac13,\frac23,\dots$. The text does not say where $n$ starts or how the atoms are ordered. We count from one, with components fastest, then atoms, then cells, and restart the sequence in each cell. A random design with many `trials` is his condition-number-optimized basis.
 
+At $N=2$ with forces, `basis="CNO"` builds the patterns directly, following Sec. II of [Bandi and Marianetti (2023)](https://doi.org/10.1103/PhysRevB.107.174302). Every irrep in a pattern has the same weight, and copies of one irrep go to different patterns, partners, arms of the star or phases. The default compares this design with the best of $50$ random ones and keeps the lower condition number. A few irreps have no real standing waves of their own, for example in wurtzite and pyrite. They get random weights, and random patterns can then be the better choice.
+
+| Mesh | Patterns | Condition number, random | Condition number, `"CNO"` |
+|---|---:|---:|---:|
+| Fluorite, $32$ wavevectors | 6 | 7.0 | 1.9 |
+| Diamond, $4\times4\times4$ | 6 | 7.6 | 2.3 |
+| Fluorite, $4\times4\times4$ | 9 | 10.2 | 3.2 |
+| Wurtzite, $2\times2\times2$ | 10 | 7.7 | 10.8 |
+| Graphene, $6\times6$ | 4 | 11.8 | 1.9 |
+
 `measurement.pattern_bound` is the counting bound of PRB Sec. III E for the coefficients assigned to that cell, and `plan.cost()` gives the relative cost per amplitude. A design that meets the bound has the fewest patterns possible for that assignment. The overbundling search is exact for repeated random patterns on the listed cells. It does not consider other cells or mixed directions.
 
 ### Energies and force constants

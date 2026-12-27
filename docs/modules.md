@@ -63,6 +63,7 @@ These modules work for any order. Cubic force constants are the case `OrderMesh(
    irrephon.order_io
    irrephon.wave_mesh
    irrephon.probes
+   irrephon.irrep_patterns
 ```
 
 ## Phonon interactions and transport
