@@ -229,15 +229,47 @@ class ReviewTests(unittest.TestCase):
         c = Crystal(c.lattice, c.species[:2], c.frac[:2], c.masses[:2])
         for n, count in [(3, 116), (4, 738)]:
             with self.assertWarnsRegex(RuntimeWarning, "condition number"):
-                plan = design_order(OrderMesh(c, I2, n), "LID", condition_warn=100)
+                plan = design_order(OrderMesh(c, I2, n), "LID", condition_warn=1)
             self.assertEqual(plan.rank, count)
-            self.assertLess(plan.condition, 1e5)
+            self.assertLess(plan.condition, 100)
             x = np.random.default_rng(3).normal(size=count)
             np.testing.assert_allclose(plan.fit(plan.matrix @ x).coefficients, x, atol=1e-9)
         cubic = CubicMesh(c, I2)
         for orbit in cubic.orbits:
             if orbit.count:
                 self.assertLess(lone_design(cubic, orbit.indices).condition, 1e5)
+
+    def test_rounding_does_not_choose_the_plan(self):
+        """Linear algebra libraries round differently. The plan must be the same on every computer."""
+        from unittest import mock
+
+        from irrephon.dynamical import symmetry_adapted_basis
+        from irrephon.structure import Crystal
+
+        from .test_phonons import _p212121
+
+        rng = np.random.default_rng(4)
+        exact = np.linalg.eigh
+
+        def rounded(a, *args, **kwargs):
+            noise = rng.normal(size=a.shape) * 3e-16 * abs(a).max()
+            return exact(a + noise + np.swapaxes(noise, -1, -2), *args, **kwargs)
+
+        fcc = 2.83 * (1 - np.eye(3))
+        nacl = Crystal(fcc, ["Na", "Cl"], [[0, 0, 0], [0.5, 0.5, 0.5]], [22.99, 35.45])
+        model = OrderMesh(nacl, 2 * np.eye(3, dtype=int), 3)
+        points = [(c, q) for c in (nacl, graphene(), _p212121()) for q in ([0, 0, 0], [0.5, 0.5, 0], [0.5, 0.5, 0.5])]
+        plan = design_order(model, "LID")
+        bases = [[b.basis for b in symmetry_adapted_basis(c, np.array(q, float))] for c, q in points]
+        with mock.patch("numpy.linalg.eigh", rounded):
+            for _ in range(3):
+                other = design_order(OrderMesh(nacl, 2 * np.eye(3, dtype=int), 3), "LID")
+                for a, b in zip(plan.measurements, other.measurements, strict=True):
+                    np.testing.assert_allclose(a.directions, b.directions, atol=1e-10)
+                for (c, q), expected in zip(points, bases, strict=True):
+                    found = [b.basis for b in symmetry_adapted_basis(c, np.array(q, float))]
+                    for a, b in zip(expected, found, strict=True):
+                        np.testing.assert_allclose(a, b, atol=1e-9)
 
     def test_force_weighted_intercept(self):
         plan = design_order(OrderMesh(graphene(), np.eye(3), 4))

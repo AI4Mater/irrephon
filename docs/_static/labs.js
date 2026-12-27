@@ -327,7 +327,7 @@ const physics = (() => {
       fullCells: 8,
       ssRuns: 2,
       lidCells: [
-        { name: "2", det: 2, runs: 16 }, { name: "4", det: 4, runs: 64 },
+        { name: "2", det: 2, runs: 16 }, { name: "4", det: 4, runs: 48 },
       ],
       points: [
         { name: "\\Gamma, L, X", det: 2, ids: 5, runs: 2, carrier: "L_1 X" },

@@ -140,10 +140,10 @@ The $2\times2$ synthetic benchmark mixes bond energies of orders $N-2,N,N+2$ and
 |---|---|---:|---:|---:|---:|
 | $4$ | SS-BID | $10$ | $200$ | $65.0$ | $9.75\times10^{5}$ |
 | $4$ | HS-BID | $18$ | $360$ | $50.7$ | $6.14\times10^{5}$ |
-| $4$ | LID | $123$ | $3{,}860$ | $6.93$ | $3.80\times10^{4}$ |
+| $4$ | LID | $129$ | $3{,}990$ | $6.93$ | $3.66\times10^{4}$ |
 | $5$ | SS-BID | $35$ | $631$ | $76.6$ | $3.53\times10^{7}$ |
 | $5$ | HS-BID | $45$ | $813$ | $75.2$ | $3.79\times10^{7}$ |
-| $5$ | LID | $462$ | $28{,}543$ | $15.47$ | $1.72\times10^{6}$ |
+| $5$ | LID | $475$ | $29{,}233$ | $12.7$ | $1.40\times10^{6}$ |
 
 Multiply `fit.noise_gain` by the standard deviation of independent raw force errors to estimate each coefficient's standard deviation. This accounts for shared geometries, conditional on the selected subsets. It excludes selection uncertainty, correlated electronic errors and truncation bias. These steps illustrate numerical recovery. Choose production amplitudes using force precision, conditioning and independent holdouts.
 

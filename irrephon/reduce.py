@@ -36,7 +36,8 @@ class IrrepBlock:
     character
         Character for each input matrix.
     basis
-        Orthonormal columns ordered by copy, then partner.
+        Orthonormal columns ordered by copy, then partner, in a fixed
+        orientation that favours the Cartesian axes.
     corep_dimension
         Degeneracy including time reversal. 0 is replaced by `dimension`.
     """
@@ -73,7 +74,7 @@ def reduce_representation(matrices: list[np.ndarray], tol: float = 1e-6) -> list
             if not used[j] and np.allclose(chi, characters[j], atol=1e-5):
                 group.append(copies[j])
                 used[j] = True
-        group = _realify_copies(matrices, group)
+        group = _orient(matrices, _realify_copies(matrices, group))
         blocks.append(
             IrrepBlock(
                 label=f"Λ{serial}",
@@ -178,6 +179,68 @@ def _svd(matrix: np.ndarray, full_matrices: bool = True, compute_uv: bool = True
         limit = min(jittered.shape)
         jittered[np.arange(limit), np.arange(limit)] += 1e-12
         return np.linalg.svd(jittered, full_matrices=full_matrices, compute_uv=compute_uv)
+
+
+def _orient(matrices: list[np.ndarray], copies: list[np.ndarray]) -> list[np.ndarray]:
+    """Fix the partners and copies, which symmetry leaves free up to a rotation.
+
+    Unequal weights on the Cartesian components single out one orientation.
+    Without this step, rounding in the linear algebra library chooses it, and
+    the partners differ from one computer to another.
+    """
+    dim, size = copies[0].shape
+    stack = np.array(copies)  # copy, component, partner
+    real = all(np.linalg.norm((copies[0].conj().T @ m @ copies[0]).imag) <= 1e-6 for m in matrices)
+    partners = _weighted_axes(lambda w: np.einsum("cip,ij,cjq->pq", stack.conj(), w, stack, optimize=True), dim, size, real)
+    stack = stack @ partners
+    first = stack[:, :, 0]
+    mix = _weighted_axes(lambda w: first.conj() @ w @ first.T, dim, len(copies), False)
+    stack = np.einsum("cd,cip->dip", mix, stack)
+    for copy in stack:
+        copy *= _pivot_phase(copy[:, 0]).conj()
+    for partner in range(1, size):
+        phase = _pivot_phase(stack[0, :, partner])
+        if real:
+            # Only a sign keeps the matrices of a real irrep real.
+            phase = np.sign(phase.real if abs(phase.real) > 1e-6 else phase.imag)
+        stack[:, :, partner] *= np.conj(phase)
+    return list(stack)
+
+
+def _weighted_axes(weigh, dim: int, size: int, real: bool) -> np.ndarray:
+    """Eigenvectors of a weighted overlap, with weights that leave no degeneracy."""
+    if size == 1:
+        return np.eye(1)
+    best = 0.0, None
+    for weight in _weights(dim):
+        matrix = weigh(weight)
+        matrix = 0.5 * (matrix + matrix.conj().T)
+        values, vectors = np.linalg.eigh(matrix.real if real else matrix)
+        gap = np.min(np.diff(values)) / np.max(abs(values))
+        if gap > 1e-2:
+            return vectors[:, ::-1]
+        if gap > best[0]:
+            best = gap, vectors[:, ::-1]
+    if best[0] < 1e-6:
+        raise ValueError("cannot fix the orientation of the irrep partners")
+    return best[1]
+
+
+def _weights(dim: int):
+    """Diagonal weights keep partners along the axes. Glides and screws can need the others."""
+    index = np.arange(dim)
+    diagonals = [np.diag((1.0 + index) ** -power) for power in (1.0, 0.7, 0.4, 1.3, 1.9)]
+    yield from diagonals
+    difference = index[:, None] - index
+    for angle in (1.0, 2.0, 0.5):
+        # Hermitian, with a phase that depends on the order of the components.
+        yield diagonals[0] + np.exp(1j * angle * difference) / (1.0 + abs(difference) + np.minimum.outer(index, index))
+
+
+def _pivot_phase(vector: np.ndarray) -> complex:
+    """Phase of the first component that is not small."""
+    value = vector[np.flatnonzero(abs(vector) > 0.37 * abs(vector).max())[0]]
+    return value / abs(value)
 
 
 def _realify_copies(matrices: list[np.ndarray], copies: list[np.ndarray]) -> list[np.ndarray]:
