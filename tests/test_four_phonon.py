@@ -7,13 +7,15 @@ import numpy as np
 
 from benchmarks.check_self_energy import silicon
 from benchmarks.reproduce_order import bond_model
-from irrephon.dynamical import Pair
-from irrephon.four_phonon import FourPhonon, quartic_rates
-from irrephon.order import OrderMesh
-from irrephon.order_interpolate import OrderInterpolator
-from irrephon.self_energy import KB, H, SelfEnergy, vertex
-from irrephon.structure import Crystal
-from irrephon.transport import Transport
+from irrephon.anharmonic.four_phonon import FourPhonon, quartic_rates
+from irrephon.anharmonic.self_energy import SelfEnergy, vertex
+from irrephon.anharmonic.transport import Transport
+from irrephon.derivatives.interpolate import OrderInterpolator
+from irrephon.derivatives.order import OrderMesh
+from irrephon.harmonic.dynamical import Pair
+from irrephon.harmonic.modes import KB, H
+from irrephon.symmetry.structure import Crystal
+
 from .test_gruneisen import bond_interpolator, spring_pairs
 
 

@@ -3,11 +3,11 @@ import numpy as np
 from matplotlib import pyplot as plt
 from phonopy.physical_units import get_physical_units
 
-from irrephon.dynamical import dynamical_matrix, eigenvalues_to_thz
-from irrephon.interpolate import expand_mesh, pairs_from_mesh
-from irrephon.nac import NonanalyticCorrection
+from irrephon.harmonic.dynamical import dynamical_matrix, eigenvalues_to_thz
+from irrephon.harmonic.interpolate import expand_mesh, pairs_from_mesh
+from irrephon.harmonic.nac import NonanalyticCorrection
 from benchmarks.reproduce_prb import _zirconia_points
-from irrephon.spectra import phonon_spectrum
+from irrephon.harmonic.spectra import phonon_spectrum
 from dft.joint_archive import read_archive
 from .table_iii import ROOT, REFERENCE, partners, project
 

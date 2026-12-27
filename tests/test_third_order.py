@@ -4,14 +4,22 @@ import unittest
 
 import numpy as np
 
-from benchmarks.reproduce_cubic import LID, fluorite_vectors, indices, lone_design, orbit_of, rank_check
-from benchmarks.reproduce_cubic import real_space_count, zirconia
+from benchmarks.reproduce_cubic import (
+    LID,
+    fluorite_vectors,
+    indices,
+    lone_design,
+    orbit_of,
+    rank_check,
+    real_space_count,
+    zirconia,
+)
 from benchmarks.reproduce_prb import graphene, rocksalt
-from irrephon.differences import central_difference
-from irrephon.order import OrderMesh
-from irrephon.order_design import OrderCell, design_order
-from irrephon.structure import Crystal, diamond
-from irrephon.supercell import cells_in_supercell
+from irrephon.derivatives.design import OrderCell, design_order
+from irrephon.derivatives.differences import central_difference
+from irrephon.derivatives.order import OrderMesh
+from irrephon.symmetry.structure import Crystal, diamond
+from irrephon.symmetry.supercell import cells_in_supercell
 
 
 def _direct_forces(model, tensors, target):

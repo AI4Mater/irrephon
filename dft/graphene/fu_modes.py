@@ -200,7 +200,7 @@ def mesh_index(model, name):
 
 def coordinates(model):
     """`SymmetryCoordinates` in Fu's partners and printed order, with the matching rows."""
-    from irrephon.irreducible import SymmetryCoordinates
+    from irrephon.derivatives.irreducible import SymmetryCoordinates
 
     index = {name: mesh_index(model, name) for name in POINTS}
     index = {name: i for name, i in index.items() if i is not None}

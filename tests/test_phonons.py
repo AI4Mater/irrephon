@@ -13,13 +13,18 @@ import unittest
 
 import numpy as np
 
-from irrephon.dynamical import central_force_model, dynamical_matrix, eigenvalues_to_thz, force_constant_matrix, little_group_matrices
-from irrephon.mechanical import mechanical_matrix
-from irrephon.spectra import phonon_spectrum, symmetry_report
-from irrephon.structure import Crystal, diamond, perovskite
-from irrephon.supercell import minimum_supercell
-from irrephon.symmetry import factor_system, little_group, space_group_operations
-
+from irrephon.harmonic.dynamical import (
+    central_force_model,
+    dynamical_matrix,
+    eigenvalues_to_thz,
+    force_constant_matrix,
+    little_group_matrices,
+)
+from irrephon.harmonic.spectra import phonon_spectrum, symmetry_report
+from irrephon.symmetry.mechanical import mechanical_matrix
+from irrephon.symmetry.operations import factor_system, little_group, space_group_operations
+from irrephon.symmetry.structure import Crystal, diamond, perovskite
+from irrephon.symmetry.supercell import minimum_supercell
 
 needs_phonopy = unittest.skipUnless(importlib.util.find_spec("phonopy"), "needs phonopy")
 
@@ -129,7 +134,7 @@ def test_factor_system_matches_mechanical_representation():
     ops = little_group(space_group_operations(crystal), q)
     alpha = factor_system(ops, q)
     matrices = [mechanical_matrix(crystal, op, q) for op in ops]
-    from irrephon.symmetry import _key
+    from irrephon.symmetry.operations import _key
 
     index = {_key(op): i for i, op in enumerate(ops)}
     worst = 0.0
@@ -175,7 +180,7 @@ def test_derivatives_do_not_depend_on_mass():
     q = np.array([0.5, 0.5, 0.5])
     pairs_l = central_force_model(light, bond=2.0, stiffness=1.0, cutoff_pad=0.01)
     pairs_h = central_force_model(heavy, bond=2.0, stiffness=1.0, cutoff_pad=0.01)
-    from irrephon.dynamical import force_constant_matrix
+    from irrephon.harmonic.dynamical import force_constant_matrix
 
     phi_l = force_constant_matrix(light, pairs_l, q)
     phi_h = force_constant_matrix(heavy, pairs_h, q)
@@ -413,7 +418,7 @@ def test_time_reversal_quartet_at_the_zone_corner():
 
 
 def test_fourier_interpolation_round_trip():
-    from irrephon.interpolate import interpolate_phi, mesh_points, pairs_from_mesh
+    from irrephon.harmonic.interpolate import interpolate_phi, mesh_points, pairs_from_mesh
 
     crystal = Crystal(np.eye(3), ["X"], np.zeros((1, 3)), np.array([1.0]))
     pairs = central_force_model(crystal, bond=1.0, stiffness=1.0, cutoff_pad=0.01)
@@ -455,7 +460,7 @@ def test_outcar_forces_and_blank_poscar_title():
     import os
     import tempfile
 
-    from irrephon.vasp import read_forces
+    from irrephon.io.vasp import read_forces
 
     outcar = """
  POSITION                                       TOTAL-FORCE (eV/Angst)
@@ -524,7 +529,7 @@ def _nearest_bond(crystal: Crystal) -> float:
 
 
 def test_several_wave_vectors_share_one_supercell():
-    from irrephon.supercell import minimum_supercell_waves
+    from irrephon.symmetry.supercell import minimum_supercell_waves
 
     points = [np.array([0.0, 0.5, 0.5]), np.array([0.5, 0.0, 0.0])]
     supercell = minimum_supercell_waves(points)
@@ -533,7 +538,7 @@ def test_several_wave_vectors_share_one_supercell():
         image = supercell.T @ q
         assert np.allclose(image, np.rint(image))
     printed = np.array([[1, 3, 2], [1, 1, 0]])
-    from irrephon.supercell import _smith_normal_form
+    from irrephon.symmetry.supercell import _smith_normal_form
 
     _left, diagonal, right = _smith_normal_form(printed)
     assert np.allclose(np.diag(diagonal), [1, 2])
@@ -580,7 +585,7 @@ def _minimum_index(q_points, limit=64):
 
 
 def test_smith_reduction_terminates_on_the_euclidean_remainder():
-    from irrephon.supercell import _smith_normal_form, minimum_supercell_waves
+    from irrephon.symmetry.supercell import _smith_normal_form, minimum_supercell_waves
 
     matrix = np.array([[2, 3, 0]])
     left, diagonal, right = _smith_normal_form(matrix)
@@ -607,7 +612,7 @@ def test_smith_reduction_terminates_on_the_euclidean_remainder():
 
 
 def test_idealize_reindexes_an_atom_that_wraps_through_zero():
-    from irrephon.symmetry import idealize_crystal
+    from irrephon.symmetry.operations import idealize_crystal
 
     q = np.array([0.13, 0.22, 0.34])
     crystal = diamond()
@@ -631,8 +636,8 @@ def test_idealize_reindexes_an_atom_that_wraps_through_zero():
 
 
 def test_even_mesh_interpolation_splits_tied_images():
-    from irrephon.interpolate import interpolate_phi, mesh_points, pairs_from_mesh
     from benchmarks.reproduce_prb import fluorite
+    from irrephon.harmonic.interpolate import interpolate_phi, mesh_points, pairs_from_mesh
 
     crystal = Crystal(np.eye(3), ["X"], np.zeros((1, 3)), np.array([1.0]))
     pairs = central_force_model(crystal, bond=1.0, stiffness=1.0, cutoff_pad=0.01)
@@ -681,8 +686,8 @@ def test_time_reversal_degeneracy_uses_the_cell_phase():
 
 
 def test_acoustic_projection_cancels_an_antisymmetric_row_sum():
-    from irrephon.dynamical import Pair
-    from irrephon.realspace import enforce_acoustic_sum_rule, pair_acoustic_residual
+    from irrephon.harmonic.dynamical import Pair
+    from irrephon.harmonic.realspace import enforce_acoustic_sum_rule, pair_acoustic_residual
 
     coupling = np.array([[2.0, 0.5, 0.0], [-0.3, 2.0, 0.0], [0.0, 0.0, 2.0]])
     pairs = [
@@ -694,8 +699,8 @@ def test_acoustic_projection_cancels_an_antisymmetric_row_sum():
 
 
 def test_symmetrize_enforces_reciprocity_under_noise():
-    from irrephon.dynamical import Pair
     from benchmarks.reproduce_prb import fluorite, graphene
+    from irrephon.harmonic.dynamical import Pair
 
     rng = np.random.default_rng(1)
     crystals = [diamond(), fluorite(), graphene(), _pnma(), perovskite()]
@@ -713,7 +718,7 @@ def test_read_forces_rejects_a_truncated_or_mismatched_block():
     import os
     import tempfile
 
-    from irrephon.vasp import read_forces
+    from irrephon.io.vasp import read_forces
 
     complete = """
  TOTAL-FORCE
@@ -799,7 +804,7 @@ def test_noisy_coordinates_match_squared_operations():
 
 
 def test_mesh_rejects_gaps_and_the_star_expands():
-    from irrephon.interpolate import expand_mesh, mesh_points, pairs_from_mesh
+    from irrephon.harmonic.interpolate import expand_mesh, mesh_points, pairs_from_mesh
 
     crystal = diamond()
     pairs = _springs(crystal)
@@ -826,8 +831,8 @@ def test_mesh_rejects_gaps_and_the_star_expands():
 def test_skewed_supercell_is_reduced_before_the_image_search():
     from itertools import product
 
-    from irrephon.interpolate import _shortest_images
-    from irrephon.supercell import cells_in_supercell, minimum_supercell_waves
+    from irrephon.harmonic.interpolate import shortest_images
+    from irrephon.symmetry.supercell import cells_in_supercell, minimum_supercell_waves
 
     first = np.array([5.0, 2.0, 3.0]) / 6.0
     second = np.array([0.0, 4.0, 5.0]) / 6.0
@@ -845,7 +850,7 @@ def test_skewed_supercell_is_reduced_before_the_image_search():
     crystal = Crystal(np.eye(3), ["C"], np.zeros((1, 3)), np.array([12.011]))
     cell = np.array([1.0, 0.0, 0.0])
     best = min(np.linalg.norm(cell + reduced @ np.array(offset)) for offset in product(range(-3, 4), repeat=3))
-    found = _shortest_images(crystal, raw, cell, 0, 0)
+    found = shortest_images(crystal, raw, cell, 0, 0)
     assert found
     assert abs(np.linalg.norm(found[0]) - best) < 1e-6
 
@@ -854,7 +859,7 @@ def test_species_order_is_mapped_back_from_a_poscar():
     import os
     import tempfile
 
-    from irrephon.vasp import vasp_site_permutation
+    from irrephon.io.vasp import vasp_site_permutation
 
     species = ["C", "Si", "C", "Si"]
     permutation = vasp_site_permutation(species)
@@ -875,7 +880,7 @@ def _wurtzite() -> Crystal:
 
 
 def test_duplicate_mesh_points_are_rejected():
-    from irrephon.interpolate import mesh_points, pairs_from_mesh
+    from irrephon.harmonic.interpolate import mesh_points, pairs_from_mesh
 
     crystal = Crystal(np.eye(3), ["C"], np.zeros((1, 3)), np.array([12.011]))
     pairs = central_force_model(crystal, bond=1.0, stiffness=1.0, cutoff_pad=0.01)
@@ -896,7 +901,7 @@ def test_duplicate_mesh_points_are_rejected():
 
 
 def test_time_reversal_completes_a_noncentrosymmetric_mesh():
-    from irrephon.interpolate import expand_mesh, irreducible_mesh, mesh_points, pairs_from_mesh
+    from irrephon.harmonic.interpolate import expand_mesh, irreducible_mesh, mesh_points, pairs_from_mesh
 
     def cover(crystal, supercell):
         mesh = mesh_points(supercell)
@@ -947,7 +952,7 @@ def test_time_reversal_completes_a_noncentrosymmetric_mesh():
 
 
 def test_factor_system_matches_noisy_products():
-    from irrephon.symmetry import match_operation
+    from irrephon.symmetry.operations import match_operation
 
     q = np.array([0.0, 0.0, 0.5])
     for crystal, symprec in ((diamond(), 1e-5), (_wurtzite(), 1e-4)):
@@ -976,10 +981,10 @@ def test_factor_system_matches_noisy_products():
 
 
 def test_elongated_lattice_keeps_both_shortest_images():
-    from irrephon.interpolate import _shortest_images
+    from irrephon.harmonic.interpolate import shortest_images
 
     crystal = Crystal(np.diag([1.0, 1.0, 40.0]), ["A", "B"], np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 0.5]]), np.array([1.0, 1.0]))
-    images = _shortest_images(crystal, np.eye(3), np.zeros(3), 0, 1)
+    images = shortest_images(crystal, np.eye(3), np.zeros(3), 0, 1)
     assert len(images) == 2
     shift = crystal.frac[1] - crystal.frac[0]
     for image in images:
@@ -1045,8 +1050,8 @@ def test_lo_to_matches_phonopy_gonze():
     from phonopy.physical_units import get_physical_units
     from phonopy.structure.atoms import PhonopyAtoms
 
-    from irrephon.dynamical import Pair
-    from irrephon.nac import NAC_FACTOR_VASP
+    from irrephon.harmonic.dynamical import Pair
+    from irrephon.harmonic.nac import NAC_FACTOR_VASP
 
     units = get_physical_units()
     assert abs(NAC_FACTOR_VASP - units.Hartree * units.Bohr) < 1e-12
@@ -1137,7 +1142,7 @@ def test_lo_to_on_a_low_symmetry_cell():
     from phonopy.physical_units import get_physical_units
     from phonopy.structure.atoms import PhonopyAtoms
 
-    from irrephon.dynamical import Pair
+    from irrephon.harmonic.dynamical import Pair
 
     lattice = np.array([[3.2, 0.15, 0.0], [0.05, 4.1, 0.2], [0.0, -0.1, 5.3]])
     frac = np.array([[0.02, 0.01, 0.0], [0.21, 0.33, 0.44], [0.55, 0.12, 0.71]])
@@ -1180,7 +1185,7 @@ def test_lo_to_on_a_low_symmetry_cell():
 
 def test_dipole_sum_is_complete_in_elongated_cells():
     """Phonopy before 4.15 lost reciprocal vectors in such face-centred cells."""
-    from irrephon.nac import _wavevectors
+    from irrephon.harmonic.nac import _wavevectors
 
     for a, b, c in ((3.0, 18.0, 18.0), (3.0, 6.0, 33.0), (4.0, 4.0, 4.0)):
         lattice = 0.5 * np.array([[0.0, a, a], [b, 0.0, b], [c, c, 0.0]])
@@ -1268,7 +1273,7 @@ def test_directional_gamma_on_polar_and_nonsymmorphic_crystals():
 
 
 def test_nac_mesh_is_real_for_large_and_polar_cells():
-    from irrephon.nac import NonanalyticCorrection
+    from irrephon.harmonic.nac import NonanalyticCorrection
 
     lattice = np.array([[3.2, 0.15, 0.0], [0.05, 4.1, 0.2], [0.0, -0.1, 5.3]]).T
     frac = np.array([[0.02, 0.01, 0.0], [0.21, 0.33, 0.44], [0.55, 0.12, 0.71]])
@@ -1360,7 +1365,7 @@ def test_nac_rejects_bad_charges_and_a_missing_supercell():
 
 
 def test_reciprocal_shells_do_not_follow_the_lattice_basis():
-    from irrephon.nac import NonanalyticCorrection
+    from irrephon.harmonic.nac import NonanalyticCorrection
 
     lattice = np.array([[3.2, 0.15, 0.0], [0.05, 4.1, 0.2], [0.0, -0.1, 5.3]]).T
     frac = np.array([[0.02, 0.01, 0.0], [0.21, 0.33, 0.44], [0.55, 0.12, 0.71]])
@@ -1385,8 +1390,8 @@ def test_reciprocal_shells_do_not_follow_the_lattice_basis():
 
 
 def test_default_dipole_sum_is_converged_on_a_4x4x4_supercell():
-    from irrephon.dynamical import force_constant_matrix
-    from irrephon.nac import NonanalyticCorrection
+    from irrephon.harmonic.dynamical import force_constant_matrix
+    from irrephon.harmonic.nac import NonanalyticCorrection
 
     lattice = 2.82 * np.array([[0.0, 1.0, 1.0], [1.0, 0.0, 1.0], [1.0, 1.0, 0.0]])
     crystal = Crystal(lattice, ["Na", "Cl"], [[0.0, 0.0, 0.0], [0.5, 0.5, 0.5]], [22.99, 35.45])
@@ -1446,7 +1451,7 @@ def test_gamma_nac_matrix_matches_phonopy_after_the_cell_phase():
 
 
 def test_asr_repair_follows_the_space_group_and_the_origin():
-    from irrephon.nac import NonanalyticCorrection, _symmetrize_tensors
+    from irrephon.harmonic.nac import NonanalyticCorrection, _symmetrize_tensors
 
     crystal = _p21()
     seed = np.zeros((4, 3, 3))
@@ -1525,7 +1530,7 @@ def test_nonzero_q_does_not_use_the_gamma_direction():
 
 
 def test_axis_selection_uses_the_cartesian_direction():
-    from irrephon.spectra import _axis_representation
+    from irrephon.harmonic.spectra import _axis_representation
 
     lattice = 4.0 * np.eye(3)
     frac = np.array([[0.0, 0.0, 0.0], [0.5, 0.5, 0.5]])
@@ -1550,7 +1555,7 @@ def test_axis_selection_uses_the_cartesian_direction():
 
 
 def test_small_charge_imbalance_can_be_projected_out():
-    from irrephon.nac import NonanalyticCorrection
+    from irrephon.harmonic.nac import NonanalyticCorrection
 
     edge = 5.64
     lattice = 0.5 * edge * np.array([[0.0, 1.0, 1.0], [1.0, 0.0, 1.0], [1.0, 1.0, 0.0]])
@@ -1582,7 +1587,7 @@ def _nacl():
 
 
 def test_oblique_approach_to_gamma_keeps_the_little_group():
-    from irrephon.spectra import _axis_representation
+    from irrephon.harmonic.spectra import _axis_representation
 
     crystal, born, dielectric = _nacl()
     bond = float(np.linalg.norm(crystal.cartesian[1] - crystal.cartesian[0]))
@@ -1604,7 +1609,7 @@ def test_oblique_approach_to_gamma_keeps_the_little_group():
 
 
 def test_acoustic_repair_follows_the_lattice_and_tied_bonds():
-    from irrephon.interpolate import _shortest_images
+    from irrephon.harmonic.interpolate import shortest_images
 
     lattice = np.array([[3.2, 0.15, 0.0], [0.05, 4.1, 0.2], [0.0, -0.1, 5.3]]).T
     frac = np.array([[0.02, 0.01, 0.0], [0.21, 0.33, 0.44], [0.55, 0.12, 0.71]])
@@ -1619,7 +1624,7 @@ def test_acoustic_repair_follows_the_lattice_and_tied_bonds():
     for shear in (0, 8, 12, 16):
         transform = np.array([[1.0, float(shear), 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]])
         moved = Crystal(lattice @ transform, ["Na", "Mg", "O"], np.mod(np.linalg.solve(transform, frac.T).T, 1.0), masses)
-        images = _shortest_images(moved, np.eye(3), np.zeros(3), 0, 1)
+        images = shortest_images(moved, np.eye(3), np.zeros(3), 0, 1)
         assert len(images) == 1
         bond = moved.lattice @ (images[0] + moved.frac[1] - moved.frac[0])
         assert abs(float(np.linalg.norm(bond)) - 2.794835281371695) < 1e-8
@@ -1637,7 +1642,7 @@ def test_acoustic_repair_follows_the_lattice_and_tied_bonds():
     orthorhombic = np.diag([4.0, 5.0, 6.0])
     positions = np.array([[0.0, 0.0, 0.0], [0.5, 0.1, 0.2], [0.2, 0.7, 0.4]])
     original = Crystal(orthorhombic, ["A", "B", "C"], positions, masses)
-    tied = _shortest_images(original, np.eye(3), np.zeros(3), 0, 1)
+    tied = shortest_images(original, np.eye(3), np.zeros(3), 0, 1)
     assert len(tied) == 2
     swapped = Crystal(orthorhombic, ["B", "A", "C"], positions[[1, 0, 2]], masses[[1, 0, 2]])
     point = np.array([0.17, -0.11, 0.23])
@@ -1816,7 +1821,7 @@ def test_tensor_adjustment_uses_original_inputs():
 
 
 def test_roundoff_at_gamma_preserves_nac_and_translation_kernel():
-    from irrephon.symmetry import is_gamma, is_time_reversal_invariant
+    from irrephon.symmetry.operations import is_gamma, is_time_reversal_invariant
 
     dust = 0.1 + 0.2 - 0.3
     points = np.array([[0., 0., 0.], [0., 0., dust], [np.nextafter(1., 0.), 0., 0.],
@@ -1877,8 +1882,8 @@ def test_nac_gamma_floor_is_periodic():
 
 
 def test_supercell_integer_roundoff():
-    from irrephon.supercell import minimum_supercell_waves
-    from irrephon.symmetry import is_time_reversal_invariant
+    from irrephon.symmetry.operations import is_time_reversal_invariant
+    from irrephon.symmetry.supercell import minimum_supercell_waves
 
     for q, size in (([0.5, 0.1 + 0.2 - 0.3, 0.], 2), ([1e-13, .5, .5], 2),
                     ([np.nextafter(1., 0.), 0., 0.], 1)):
@@ -1912,7 +1917,8 @@ def test_tiny_direction_and_rounded_k_warning():
 
 def test_large_dielectric_projection_is_visible():
     import warnings
-    from irrephon.nac import NonanalyticCorrection
+
+    from irrephon.harmonic.nac import NonanalyticCorrection
 
     crystal, born, dielectric = _nacl()
     for ratio in (1.06, 2.0):

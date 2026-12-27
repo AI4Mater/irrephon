@@ -6,12 +6,13 @@ import warnings
 import numpy as np
 
 from benchmarks.check_polar import engine
-from irrephon.dos import density_of_states
-from irrephon.dynamical import Pair, central_force_model, eigenvalues_to_thz
-from irrephon.harmonic import HarmonicModel
-from irrephon.nac import NonanalyticCorrection
-from irrephon.structure import Crystal
-from irrephon.symmetry import grid_symmetry, space_group_operations
+from irrephon.harmonic.dos import density_of_states
+from irrephon.harmonic.dynamical import Pair, central_force_model, eigenvalues_to_thz
+from irrephon.harmonic.model import HarmonicModel
+from irrephon.harmonic.nac import NonanalyticCorrection
+from irrephon.symmetry.operations import grid_symmetry, space_group_operations
+from irrephon.symmetry.structure import Crystal
+
 from .test_phonons import _wurtzite
 
 

@@ -5,11 +5,11 @@ from tempfile import TemporaryDirectory
 
 import numpy as np
 
-from irrephon.order import OrderMesh
-from irrephon.realspace import supercell_force_function
-from irrephon.structure import Crystal
-from irrephon.supercell import supercell_crystal
-from irrephon.vasp import outcar_header, vasp_site_permutation
+from irrephon.derivatives.order import OrderMesh
+from irrephon.harmonic.realspace import supercell_force_function
+from irrephon.symmetry.structure import Crystal
+from irrephon.symmetry.supercell import supercell_crystal
+from irrephon.io.vasp import outcar_header, vasp_site_permutation
 from .benchmark import compare, load, predict_holdout, zirconia
 
 

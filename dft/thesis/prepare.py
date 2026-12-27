@@ -9,11 +9,11 @@ from pathlib import Path
 
 import numpy as np
 
-from irrephon.order import OrderMesh
-from irrephon.order_design import design_order
-from irrephon.order_io import write_order_inputs
-from irrephon.strain_io import write_strain_inputs
-from irrephon.structure import Crystal
+from irrephon.derivatives.order import OrderMesh
+from irrephon.derivatives.design import design_order
+from irrephon.io.order import write_order_inputs
+from irrephon.io.strain import write_strain_inputs
+from irrephon.symmetry.structure import Crystal
 
 ROOT = Path(__file__).resolve().parent
 STEPS = (0.02, 0.03, 0.04, 0.05)  # cubic step h in Å
@@ -158,7 +158,7 @@ def write_cubic(name, part="cubic"):
 
 
 def write_strain(name, divisions, polar):
-    from irrephon.gruneisen import strained_crystal
+    from irrephon.anharmonic.gruneisen import strained_crystal
 
     m = MATERIALS[name]
     root = ROOT / name / "strain"

@@ -4,14 +4,14 @@ from math import factorial
 
 import numpy as np
 
-from irrephon.order import OrderMesh, invariant_counts
-from irrephon.order_design import design_order
+from irrephon.derivatives.order import OrderMesh, invariant_counts
+from irrephon.derivatives.design import design_order
 from .reproduce_prb import graphene
 
 
 def bond_model(c, shifts, degree):
     """Energy per bond is stretch**N/N!, using the fixed reference direction."""
-    from irrephon.supercell import cells_in_supercell
+    from irrephon.symmetry.supercell import cells_in_supercell
 
     axes = (shifts + c.frac[1] - c.frac[0]) @ c.lattice.T
     axes /= np.linalg.norm(axes, axis=1)[:, None]

@@ -15,7 +15,7 @@ python -m unittest tests.test_third_order
 
 The 1,024 ordered momentum-conserving triplets form 20 classes under spatial symmetry, permutations and simultaneous reversal. Two independent counts give **2,589 real parameters**.
 
-1. [OrderMesh](../../irrephon/order.py) at order 3 works with integer residues modulo the mesh determinant. It removes uniform translations on each Γ leg. Each little-group operation acts on all three tensor factors with the atom-dependent cell phases. Reversing all wavevectors conjugates the tensor. The real dimension is the trace of the stabilizer average on the real and imaginary components together. A projected, orthonormal basis is constructed for each representative and checked against that trace.
+1. [OrderMesh](../../irrephon/derivatives/order.py) at order 3 works with integer residues modulo the mesh determinant. It removes uniform translations on each Γ leg. Each little-group operation acts on all three tensor factors with the atom-dependent cell phases. Reversing all wavevectors conjugates the tensor. The real dimension is the trace of the stabilizer average on the real and imaginary components together. A projected, orthonormal basis is constructed for each representative and checked against that trace.
 2. [real_space_count](../../benchmarks/reproduce_cubic.py) permutes the 96 sites for each of the 1,536 finite space-group operations, removes the rigid translation representation, then averages the symmetric-cube character $(\chi(g)^3 + 3\chi(g)\chi(g^2) + 2\chi(g^3))/6$.
 
 Coordinates are Cartesian and unweighted. With $M$ primitive cells and $u_q=M^{-1}\sum_R e^{-2\pi i q\cdot R}u_R$, the cubic energy per primitive cell is
@@ -28,7 +28,7 @@ The sum includes all ordered triplets, and repeated Cartesian indices are summed
 
 ## Force measurements
 
-[Design and fitting code](../../irrephon/order_design.py) uses forces ordered by cell, atom and Cartesian component. The mixed observable uses the four signed corners $h(\pm u\pm v)$ with the sign product and denominator $4h^2$. For a repeated direction $u=v$ it reduces to $[F(2hu)+F(-2hu)-2F(0)]/4h^2$. The two-evaluation budget assumes known equilibrium forces. All counts refer to one step before reuse. Multiple amplitudes and a zero-step extrapolation would be needed to assess finite-displacement bias.
+[Design and fitting code](../../irrephon/derivatives/design.py) uses forces ordered by cell, atom and Cartesian component. The mixed observable uses the four signed corners $h(\pm u\pm v)$ with the sign product and denominator $4h^2$. For a repeated direction $u=v$ it reduces to $[F(2hu)+F(-2hu)-2F(0)]/4h^2$. The two-evaluation budget assumes known equilibrium forces. All counts refer to one step before reuse. Multiple amplitudes and a zero-step extrapolation would be needed to assess finite-displacement bias.
 
 | Method | Computed measurements | Supplement | Force evaluations for this design |
 |---|---:|---:|---:|

@@ -4,10 +4,11 @@ import unittest
 
 import numpy as np
 
-from irrephon.order import OrderMesh
-from irrephon.order_interpolate import OrderInterpolator
 from benchmarks.reproduce_order import bond_model
-from irrephon.structure import diamond
+from irrephon.derivatives.interpolate import OrderInterpolator
+from irrephon.derivatives.order import OrderMesh
+from irrephon.symmetry.structure import diamond
+
 from .test_higher_strain import pack
 from .test_order import K, graphene
 
@@ -35,7 +36,7 @@ class FourierTests(unittest.TestCase):
                 np.testing.assert_allclose(interp.tensor(q, packing=mode), exact(q), atol=1e-10)
 
     def test_anchor_weights(self):
-        from irrephon.interpolate import anchor_directions, anchor_weights
+        from irrephon.harmonic.interpolate import anchor_directions, anchor_weights
 
         m = OrderMesh(graphene(), K, 3)
         obj = OrderInterpolator(m, np.random.default_rng(7).normal(size=m.count))
@@ -97,8 +98,9 @@ class FourierTests(unittest.TestCase):
             )
 
     def test_screw_covariance(self):
-        from irrephon.mechanical import mechanical_matrix
-        from irrephon.symmetry import space_group_operations
+        from irrephon.symmetry.mechanical import mechanical_matrix
+        from irrephon.symmetry.operations import space_group_operations
+
         from .test_phonons import _wurtzite
 
         c = _wurtzite()
@@ -115,7 +117,7 @@ class FourierTests(unittest.TestCase):
             np.testing.assert_allclose(interp.tensor(image), rotated, atol=1e-9)
 
     def test_rebase(self):
-        from irrephon.structure import Crystal
+        from irrephon.symmetry.structure import Crystal
 
         c = graphene()
         m = OrderMesh(c, K, 4)
@@ -170,7 +172,7 @@ class FourierTests(unittest.TestCase):
     def test_finite_fourier_support(self):
         # Independent DFT of the continuous interpolation on a fine 1-D grid.
         # Verify the unfolded coefficients directly under reanchoring.
-        from irrephon.structure import Crystal
+        from irrephon.symmetry.structure import Crystal
 
         c = Crystal(np.diag([1.0, 3.0, 4.0]), ["C"], [[0.0, 0.0, 0.0]], [12.0])
         m = OrderMesh(c, np.diag([2, 1, 1]), 4)
@@ -226,7 +228,7 @@ class FourierTests(unittest.TestCase):
 
     def test_finite_mesh_real_replay(self):
         # Fold every finite image back into the three-cell supercell.
-        from irrephon.structure import Crystal
+        from irrephon.symmetry.structure import Crystal
 
         c = Crystal(np.diag([1.0, 3.0, 4.0]), ["C"], [[0.0, 0.0, 0.0]], [12.0])
         m = OrderMesh(c, np.diag([3, 1, 1]), 3)
@@ -250,7 +252,7 @@ class FourierTests(unittest.TestCase):
     def test_three_site_angle(self):
         # An angular interaction mixes three distinct sites across a cell boundary.
         # The model is P1 so that no symmetry images have to be inferred.
-        from irrephon.structure import Crystal
+        from irrephon.symmetry.structure import Crystal
 
         c = Crystal(
             np.array([[2.0, 0.27, 0.19], [0.0, 3.0, 0.12], [0.0, 0.0, 4.0]]),

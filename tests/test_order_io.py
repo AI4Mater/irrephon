@@ -7,15 +7,16 @@ from pathlib import Path
 
 import numpy as np
 
-from irrephon.dynamical import force_constant_matrix
-from irrephon.order import OrderMesh
-from irrephon.order_design import design_order
-from irrephon.order_io import fit_order_manifest, read_order_plan, write_order_inputs
-from irrephon.realspace import supercell_force_function
-from irrephon.supercell import supercell_crystal
-from irrephon.vasp import outcar_header, vasp_site_permutation
 from benchmarks.reproduce_order import bond_model
 from benchmarks.reproduce_prb import fluorite
+from irrephon.derivatives.design import design_order
+from irrephon.derivatives.order import OrderMesh
+from irrephon.harmonic.dynamical import force_constant_matrix
+from irrephon.harmonic.realspace import supercell_force_function
+from irrephon.io.order import fit_order_manifest, read_order_plan, write_order_inputs
+from irrephon.io.vasp import outcar_header, vasp_site_permutation
+from irrephon.symmetry.supercell import supercell_crystal
+
 from .test_order import K, graphene
 
 STEPS = (0.01, 0.015, 0.03, 0.045)

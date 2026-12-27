@@ -4,9 +4,9 @@ import unittest
 
 import numpy as np
 
-from irrephon.order import OrderMesh, invariant_counts
 from benchmarks.reproduce_prb import graphene
-from irrephon.structure import diamond
+from irrephon.derivatives.order import OrderMesh, invariant_counts
+from irrephon.symmetry.structure import diamond
 
 K = np.array([[2, -1, 0], [1, 1, 0], [0, 0, 1]])
 I2 = np.diag([2, 2, 1])
@@ -30,8 +30,9 @@ class SymmetryTests(unittest.TestCase):
                 )
 
     def test_harmonic_and_cubic_spaces(self):
-        from irrephon.spectra import symmetry_report
-        from irrephon.structure import Crystal
+        from irrephon.harmonic.spectra import symmetry_report
+        from irrephon.symmetry.structure import Crystal
+
         from .test_phonons import _wurtzite
 
         p1 = Crystal(

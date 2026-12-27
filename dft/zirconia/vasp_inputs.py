@@ -5,7 +5,7 @@ from pathlib import Path
 
 import numpy as np
 
-from irrephon.structure import Crystal
+from irrephon.symmetry.structure import Crystal
 from .benchmark import zirconia
 
 ROOT = Path(__file__).resolve().parent

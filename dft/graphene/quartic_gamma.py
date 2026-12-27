@@ -7,8 +7,8 @@ from pathlib import Path
 import numpy as np
 
 from irrephon import OrderMesh, design_order, fit_order_manifest, write_order_inputs
-from irrephon.vasp import outcar_header
-from irrephon.structure import Crystal
+from irrephon.io.vasp import outcar_header
+from irrephon.symmetry.structure import Crystal
 
 from .cubic_gamma import ROOT, primitive_design
 

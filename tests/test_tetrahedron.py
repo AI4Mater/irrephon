@@ -7,7 +7,7 @@ from unittest import mock
 import numpy as np
 import spglib
 
-from irrephon.tetrahedron import tetrahedra, tetrahedron_weights
+from irrephon.harmonic.tetrahedron import tetrahedra, tetrahedron_weights
 
 
 def cell(centring, a, b, c, alpha=90, beta=90, gamma=90):
@@ -105,7 +105,7 @@ class TetrahedronTests(unittest.TestCase):
         for step in (False, True):
             expected = tetrahedron_weights(corners, x, energies, step=step)
             for size in (1, 100, corners.size - 1, corners.size, 3 * corners.size):
-                with mock.patch("irrephon.tetrahedron._CHUNK", max(size, 16)):
+                with mock.patch("irrephon.harmonic.tetrahedron._CHUNK", max(size, 16)):
                     np.testing.assert_allclose(tetrahedron_weights(corners, x, energies, step=step), expected, atol=1e-13)
 
     def test_lattices_cover_every_case(self):

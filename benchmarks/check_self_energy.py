@@ -2,8 +2,8 @@
 
 import numpy as np
 
-from irrephon.self_energy import SelfEnergy
-from irrephon.structure import Crystal, diamond
+from irrephon.anharmonic.self_energy import SelfEnergy
+from irrephon.symmetry.structure import Crystal, diamond
 from tests.test_gruneisen import bond_interpolator, spring_pairs
 
 

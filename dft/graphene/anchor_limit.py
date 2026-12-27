@@ -5,8 +5,8 @@ import csv
 import numpy as np
 
 from irrephon import OrderInterpolator, OrderMesh
-from irrephon.dynamical import dynamical_matrix
-from irrephon.gruneisen import mode_derivatives
+from irrephon.harmonic.dynamical import dynamical_matrix
+from irrephon.anharmonic.gruneisen import mode_derivatives
 
 from .benchmark_3x3 import BASE, fit
 from .gruneisen import response

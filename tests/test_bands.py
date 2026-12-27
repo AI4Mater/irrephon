@@ -5,14 +5,15 @@ import unittest
 import numpy as np
 
 from benchmarks.check_polar import engine
-from irrephon.bands import band_structure
-from irrephon.dynamical import Pair, central_force_model
-from irrephon.harmonic import HarmonicModel
-from irrephon.invariance import enforce_invariance, invariance_residual
-from irrephon.realspace import symmetrize_force_constants
-from irrephon.spectra import symmetry_report
-from irrephon.structure import Crystal, diamond
-from irrephon.symmetry import space_group_operations
+from irrephon.harmonic.bands import band_structure
+from irrephon.harmonic.dynamical import Pair, central_force_model
+from irrephon.harmonic.invariance import enforce_invariance, invariance_residual
+from irrephon.harmonic.model import HarmonicModel
+from irrephon.harmonic.realspace import symmetrize_force_constants
+from irrephon.harmonic.spectra import symmetry_report
+from irrephon.symmetry.operations import space_group_operations
+from irrephon.symmetry.structure import Crystal, diamond
+
 from .test_phonons import _wurtzite
 
 

@@ -6,13 +6,13 @@ from dataclasses import replace
 
 import numpy as np
 
-from irrephon.dynamical import dynamical_matrix, eigenvalues_to_thz
-from irrephon.supercell import supercell_crystal
-from irrephon.vasp import read_geometry, vasp_site_permutation
-from irrephon.gruneisen import StrainResponse
-from irrephon.order import OrderMesh
-from irrephon.order_design import OrderCell, OrderPlan
-from irrephon.order_interpolate import OrderInterpolator
+from irrephon.harmonic.dynamical import dynamical_matrix, eigenvalues_to_thz
+from irrephon.symmetry.supercell import supercell_crystal
+from irrephon.io.vasp import read_geometry, vasp_site_permutation
+from irrephon.anharmonic.gruneisen import StrainResponse
+from irrephon.derivatives.order import OrderMesh
+from irrephon.derivatives.design import OrderCell, OrderPlan
+from irrephon.derivatives.interpolate import OrderInterpolator
 from .cubic_gamma import ROOT, STEPS, primitive_design
 from .prepare_k_cell import SHIFTS, STEP, SUPERCELL
 from .stencil import Stencil, check_residual, solve

@@ -21,11 +21,11 @@ from phonopy import Phonopy
 from phonopy.interface.vasp import write_vasp
 from phonopy.structure.atoms import PhonopyAtoms
 
-from irrephon.order import OrderMesh
-from irrephon.order_design import design_order
-from irrephon.order_io import write_order_inputs
-from irrephon.structure import Crystal
-from irrephon.symmetry import idealize_crystal
+from irrephon.derivatives.order import OrderMesh
+from irrephon.derivatives.design import design_order
+from irrephon.io.order import write_order_inputs
+from irrephon.symmetry.structure import Crystal
+from irrephon.symmetry.operations import idealize_crystal
 
 PRIMITIVE_MESH = 12
 STEP = 0.01

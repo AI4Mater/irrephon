@@ -13,15 +13,16 @@ from unittest.mock import patch
 
 import numpy as np
 
-from irrephon.order_interpolate import OrderInterpolator
-from irrephon.gruneisen import relaxed_crystal, strained_crystal
-from irrephon.harmonic import HarmonicModel
-from irrephon.higher_strain import HigherStrainResponse, mode_strain
-from irrephon.interpolate import mesh_points
-from irrephon.nac import NAC_FACTOR_VASP, NacStrainPath, NonanalyticCorrection, contracted_dipole
-from irrephon.strain_io import DirectStrain
-from irrephon.structure import Crystal
-from irrephon.supercell import cells_in_supercell
+from irrephon.anharmonic.gruneisen import relaxed_crystal, strained_crystal
+from irrephon.anharmonic.higher_strain import HigherStrainResponse, mode_strain
+from irrephon.derivatives.interpolate import OrderInterpolator
+from irrephon.harmonic.interpolate import mesh_points
+from irrephon.harmonic.model import HarmonicModel
+from irrephon.harmonic.nac import NAC_FACTOR_VASP, NacStrainPath, NonanalyticCorrection, contracted_dipole
+from irrephon.io.strain import DirectStrain
+from irrephon.symmetry.structure import Crystal
+from irrephon.symmetry.supercell import cells_in_supercell
+
 from .test_phonons import _wurtzite
 from .test_polar_relax import DIELECTRIC, Ions
 
@@ -320,7 +321,7 @@ class PolarHigherStrainTests(unittest.TestCase):
         for variable in ("trace", "log"):
             np.testing.assert_allclose(a.derivative(Q, 3, variable=variable), b.derivative(Q, 3, variable=variable))
         # The direct logarithmic path must agree with the converted one.
-        with patch("irrephon.higher_strain._projector_scale", return_value=None):
+        with patch("irrephon.anharmonic.higher_strain._projector_scale", return_value=None):
             native = self.response(ions.model(c), path, strain=plane, relax=True)
         for order in (1, 2, 3):
             want = a.derivative(Q, order, variable="log")

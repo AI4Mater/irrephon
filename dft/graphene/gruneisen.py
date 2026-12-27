@@ -3,9 +3,9 @@ import json
 
 import numpy as np
 
-from irrephon.gruneisen import StrainResponse
-from irrephon.interpolate import pairs_from_mesh
-from irrephon.order_interpolate import OrderInterpolator
+from irrephon.anharmonic.gruneisen import StrainResponse
+from irrephon.harmonic.interpolate import pairs_from_mesh
+from irrephon.derivatives.interpolate import OrderInterpolator
 from . import fit_derivatives as harmonic
 from .cubic_gamma import ROOT, read_responses
 from .cubic_k import Hierarchy

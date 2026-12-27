@@ -121,8 +121,8 @@ with the volume $\Omega$ of the primitive cell. The numerator is the product of 
 ```python
 import numpy as np
 from irrephon import Crystal, HarmonicModel
-from irrephon.dynamical import central_force_model
-from irrephon.nac import NonanalyticCorrection
+from irrephon.harmonic.dynamical import central_force_model
+from irrephon.harmonic.nac import NonanalyticCorrection
 
 crystal = Crystal(
     lattice=2.83 * np.array([[0, 1, 1], [1, 0, 1], [1, 1, 0]]),

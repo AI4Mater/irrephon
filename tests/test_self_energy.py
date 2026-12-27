@@ -4,9 +4,11 @@ import unittest
 
 import numpy as np
 
-from irrephon.order_interpolate import OrderInterpolator
-from irrephon.self_energy import KB, H, SelfEnergy, bubble_kernel, vertex
-from irrephon.structure import Crystal
+from irrephon.anharmonic.self_energy import SelfEnergy, bubble_kernel, vertex
+from irrephon.derivatives.interpolate import OrderInterpolator
+from irrephon.harmonic.modes import KB, H
+from irrephon.symmetry.structure import Crystal
+
 from .test_gruneisen import spring_pairs
 from .test_higher_strain import pack
 
@@ -25,9 +27,10 @@ class Tests(unittest.TestCase):
         from types import SimpleNamespace
         from unittest.mock import patch
 
-        from irrephon.dynamical import central_force_model
-        from irrephon.order import OrderMesh
-        from irrephon.order_interpolate import OrderInterpolator
+        from irrephon.derivatives.interpolate import OrderInterpolator
+        from irrephon.derivatives.order import OrderMesh
+        from irrephon.harmonic.dynamical import central_force_model
+
         from .test_order import K, graphene
 
         grid = OrderMesh(graphene(), K, 4)
@@ -58,11 +61,11 @@ class Tests(unittest.TestCase):
             self.assertEqual([call.kwargs.get("packing") for call in calls.call_args_list], [mode] * 2)
 
     def test_isotope_mismatch(self):
-        from irrephon.higher_strain import HigherStrainResponse
+        from irrephon.anharmonic.higher_strain import HigherStrainResponse
 
         cubic, pairs, (m, x) = oscillator()
         c = m.crystal
-        from irrephon.order import OrderMesh
+        from irrephon.derivatives.order import OrderMesh
 
         isotope = Crystal(c.lattice, c.species, c.frac, [13.0, 16.0])
         with self.assertRaises(ValueError):
@@ -138,7 +141,7 @@ class Tests(unittest.TestCase):
         s = b.shifts(q, 180.0, epsilon=0.13, quartic=other)
         for field in ("loop", "bubble", "tadpole"):
             np.testing.assert_allclose(getattr(r, field), getattr(s, field), atol=1e-12)
-        from irrephon.order_interpolate import OrderInterpolator
+        from irrephon.derivatives.interpolate import OrderInterpolator
 
         interp = OrderInterpolator(*quartic)
         away = b.shifts([0.136, -0.07, 0.12], 180.0, epsilon=0.13, quartic=interp)
@@ -182,8 +185,8 @@ class Tests(unittest.TestCase):
 
     def test_rebased_silicon(self):
         from benchmarks.check_self_energy import engine
-        from irrephon.order import OrderMesh
-        from irrephon.dynamical import Pair
+        from irrephon.derivatives.order import OrderMesh
+        from irrephon.harmonic.dynamical import Pair
 
         model = engine([3, 3, 3])
         c = model.crystal

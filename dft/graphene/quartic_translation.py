@@ -11,7 +11,7 @@ from tempfile import TemporaryDirectory
 
 import numpy as np
 
-from irrephon.vasp import read_force_table
+from irrephon.io.vasp import read_force_table
 
 from .quartic_diagnosis import load
 from .quartic_gamma import BASE

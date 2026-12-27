@@ -225,10 +225,10 @@ This can be tested for all 48 operations of diamond, listed without lattice tran
 
 ```python
 from irrephon import HarmonicModel, symmetry_report
-from irrephon.dynamical import central_force_model
-from irrephon.mechanical import mechanical_matrix
-from irrephon.structure import diamond
-from irrephon.symmetry import space_group_operations
+from irrephon.harmonic.dynamical import central_force_model
+from irrephon.symmetry.mechanical import mechanical_matrix
+from irrephon.symmetry.structure import diamond
+from irrephon.symmetry.operations import space_group_operations
 
 crystal = diamond(3.57)
 model = HarmonicModel(crystal, central_force_model(crystal, bond=2.53, stiffness=8.0))
@@ -354,7 +354,7 @@ The phase $\varphi(A)$ is one for symmorphic groups. In the last two cases two s
 
 ```python
 from irrephon import Crystal
-from irrephon.dynamical import eigenvalues_to_thz
+from irrephon.harmonic.dynamical import eigenvalues_to_thz
 
 a = 5.66
 nacl = Crystal(
@@ -582,7 +582,7 @@ Interactive figure. Build the manual and open this page in a browser to use it.
 
 ```python
 from irrephon import band_structure
-from irrephon.dynamical import central_force_model
+from irrephon.harmonic.dynamical import central_force_model
 
 springs = central_force_model(nacl, 2.83, 0.7) + central_force_model(nacl, 4.01, 0.9)
 line, = band_structure(nacl, springs, [[0, 0, 0], [0.5, 0.5, 0]], points=6)
@@ -628,7 +628,7 @@ The test uses the same counting formula as before, with the character $\chi_v$ o
 Modes of type $A_1$ and $E$ appear in both kinds of spectra, $B_1$ and $B_2$ only in Raman scattering, and $A_2$ in neither. At $\Gamma$, `symmetry_report` performs the test and lists (label, number of optical modes, infrared, Raman). A degenerate set counts as one mode:
 
 ```python
-from irrephon.structure import diamond, perovskite
+from irrephon.symmetry.structure import diamond, perovskite
 
 for name, cell in {"rocksalt": nacl, "diamond": diamond(), "perovskite": perovskite(), "P4mm": tetragonal}.items():
     print(name, sorted(mode[1:] for mode in symmetry_report(cell, [0, 0, 0])["optical_modes"]))

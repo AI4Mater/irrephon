@@ -56,7 +56,7 @@ Describe the crystal, then ask what symmetry allows. `symmetry_report` answers f
 
 ## Displacement designs and fits
 
-`design_order` returns an {py:class}`~irrephon.order_design.OrderPlan`. Its method `measure` calls a Python force function and returns an {py:class}`~irrephon.order_design.OrderFit`. For VASP use the writer and reader below. The reader returns an {py:class}`~irrephon.order_io.OrderValidation`, which contains the fit and the prediction of the holdout. Harmonic force constants use the same functions with order 2.
+`design_order` returns an {py:class}`~irrephon.derivatives.design.OrderPlan`. Its method `measure` calls a Python force function and returns an {py:class}`~irrephon.derivatives.design.OrderFit`. For VASP use the writer and reader below. The reader returns an {py:class}`~irrephon.io.order.OrderValidation`, which contains the fit and the prediction of the holdout. Harmonic force constants use the same functions with order 2.
 
 ```{eval-rst}
 .. currentmodule:: irrephon
@@ -76,7 +76,7 @@ Describe the crystal, then ask what symmetry allows. `symmetry_report` answers f
 
 ## Force constants and phonons
 
-These objects take fitted force constants to any wavevector. `density_of_states` returns a {py:class}`~irrephon.dos.DensityOfStates`, `thermal_properties` a {py:class}`~irrephon.thermal.ThermalProperties`, `phonon_scattering` a {py:class}`~irrephon.scattering.PhononScattering`, `band_structure` a list of {py:class}`~irrephon.bands.BandSegment`, and `distortions` a list of {py:class}`~irrephon.distortion.Distortion`. For a polar crystal pass a {py:class}`~irrephon.nac.NonanalyticCorrection` to `HarmonicModel`.
+These objects take fitted force constants to any wavevector. `density_of_states` returns a {py:class}`~irrephon.harmonic.dos.DensityOfStates`, `thermal_properties` a {py:class}`~irrephon.harmonic.thermal.ThermalProperties`, `phonon_scattering` a {py:class}`~irrephon.harmonic.scattering.PhononScattering`, `band_structure` a list of {py:class}`~irrephon.harmonic.bands.BandSegment`, and `distortions` a list of {py:class}`~irrephon.harmonic.distortion.Distortion`. For a polar crystal pass a {py:class}`~irrephon.harmonic.nac.NonanalyticCorrection` to `HarmonicModel`.
 
 ```{eval-rst}
 .. currentmodule:: irrephon
@@ -106,7 +106,7 @@ These objects take fitted force constants to any wavevector. `density_of_states`
 
 ## Strain
 
-Two routes lead to strain derivatives. `StrainResponse` and `HigherStrainResponse` contract anharmonic force constants. `write_strain_inputs` and `read_strain` repeat the harmonic calculation at several strains. The method `StrainResponse.modes` returns {py:class}`~irrephon.gruneisen.ModeDerivatives`, and `HigherStrainResponse.modes` returns {py:class}`~irrephon.higher_strain.ModeStrain`.
+Two routes lead to strain derivatives. `StrainResponse` and `HigherStrainResponse` contract anharmonic force constants. `write_strain_inputs` and `read_strain` repeat the harmonic calculation at several strains. The method `StrainResponse.modes` returns {py:class}`~irrephon.anharmonic.gruneisen.ModeDerivatives`, and `HigherStrainResponse.modes` returns {py:class}`~irrephon.anharmonic.higher_strain.ModeStrain`.
 
 ```{eval-rst}
 .. currentmodule:: irrephon
@@ -130,7 +130,7 @@ Two routes lead to strain derivatives. `StrainResponse` and `HigherStrainRespons
 
 ## Linewidths and transport
 
-`SelfEnergy` holds the force constants and the integration mesh. Its methods return {py:class}`~irrephon.self_energy.Widths` and {py:class}`~irrephon.self_energy.Shifts`. `Transport` uses it for the conductivity and returns a {py:class}`~irrephon.transport.Conductivity`. `FourPhonon` adds the rates of four-phonon processes.
+`SelfEnergy` holds the force constants and the integration mesh. Its methods return {py:class}`~irrephon.anharmonic.self_energy.Widths` and {py:class}`~irrephon.anharmonic.self_energy.Shifts`. `Transport` uses it for the conductivity and returns a {py:class}`~irrephon.anharmonic.transport.Conductivity`. `FourPhonon` adds the rates of four-phonon processes.
 
 ```{eval-rst}
 .. currentmodule:: irrephon

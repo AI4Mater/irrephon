@@ -54,7 +54,7 @@ and exactly $n$ different wavevectors satisfy it. This set is the **mesh** of $S
 
 ```python
 import numpy as np
-from irrephon.interpolate import mesh_points
+from irrephon.harmonic.interpolate import mesh_points
 
 mesh = 2 * np.eye(3, dtype=int)
 print(len(mesh_points(mesh)))
@@ -188,8 +188,8 @@ Two carbon atoms per cell give six branches. This code builds $\Phi(q)$ at $X$, 
 
 ```python
 from irrephon import HarmonicModel
-from irrephon.dynamical import central_force_model
-from irrephon.structure import diamond
+from irrephon.harmonic.dynamical import central_force_model
+from irrephon.symmetry.structure import diamond
 
 crystal = diamond(3.57)
 springs = central_force_model(crystal, bond=2.53, stiffness=8.0)
@@ -298,7 +298,7 @@ The space group contains only certain large rotations and says nothing about sma
 
 ```python
 from irrephon import Crystal, enforce_invariance
-from irrephon.dynamical import Pair
+from irrephon.harmonic.dynamical import Pair
 
 sheet = Crystal(np.array([[2.46, -1.23, 0], [0, 2.1304, 0], [0, 0, 20]]), ["C", "C"],
                 [[1/3, 2/3, 0.5], [2/3, 1/3, 0.5]], [12.011, 12.011])

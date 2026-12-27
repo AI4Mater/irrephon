@@ -6,15 +6,15 @@ from tempfile import TemporaryDirectory
 
 import numpy as np
 
-from irrephon.supercell import supercell_crystal
-from irrephon.vasp import outcar_header
-from irrephon.structure import Crystal
+from irrephon.symmetry.supercell import supercell_crystal
+from irrephon.io.vasp import outcar_header
+from irrephon.symmetry.structure import Crystal
 from .cubic_k import Hierarchy, analyze, archived_checks, derivatives, TABLE
 
 
 def energy(u, cell, d):
     # Per primitive cell. Eq. (24) plus the four explicit z-containing terms.
-    from irrephon.supercell import cells_in_supercell
+    from irrephon.symmetry.supercell import cells_in_supercell
     cells = cells_in_supercell(cell.cell)
     # Map archive translations i*a+j*b back to Fu coordinates (j-i, i).
     phase = np.exp(-2j*np.pi*(2*cells[:, 1]-cells[:, 0])/3)

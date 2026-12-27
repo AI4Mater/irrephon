@@ -4,11 +4,11 @@ from pathlib import Path
 
 import numpy as np
 
-from irrephon.dynamical import force_constant_matrix
+from irrephon.harmonic.dynamical import force_constant_matrix
 from benchmarks.fluorite_modes import partners
-from irrephon.mechanical import mechanical_matrix
+from irrephon.symmetry.mechanical import mechanical_matrix
 from benchmarks.reproduce_prb import _zirconia_points
-from irrephon.symmetry import little_group, space_group_operations
+from irrephon.symmetry.operations import little_group, space_group_operations
 from dft.joint_archive import read_archive
 
 ROOT = Path(__file__).resolve().parent / "hkp_results"

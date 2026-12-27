@@ -36,7 +36,7 @@ docs = ["sphinx>=8", "myst-parser>=4", "sphinx-rtd-theme>=3"]
 compare = ["matplotlib", "phonopy>=4.16", "phono3py", "spgrep"]
 
 [tool.setuptools]
-packages = ["irrephon"]
+packages = ["irrephon", "irrephon.anharmonic", "irrephon.derivatives", "irrephon.harmonic", "irrephon.io", "irrephon.symmetry"]
 
 [tool.setuptools.dynamic]
 version = {attr = "irrephon.__version__"}

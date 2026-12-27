@@ -16,10 +16,10 @@ from itertools import combinations_with_replacement
 import numpy as np
 
 from irrephon import OrderMesh, design_order
-from irrephon.differences import central_stencil
-from irrephon.order_design import OrderCell
-from irrephon.structure import Crystal, diamond
-from irrephon.supercell import cells_in_supercell
+from irrephon.derivatives.differences import central_stencil
+from irrephon.derivatives.design import OrderCell
+from irrephon.symmetry.structure import Crystal, diamond
+from irrephon.symmetry.supercell import cells_in_supercell
 
 
 

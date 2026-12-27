@@ -24,15 +24,15 @@ from pathlib import Path
 
 import numpy as np
 
-from irrephon.dynamical import (
+from irrephon.harmonic.dynamical import (
     block_diagonalize,
     dynamical_matrix,
     force_constant_matrix,
     little_group_matrices,
     symmetry_adapted_basis,
 )
-from irrephon.spectra import symmetry_report
-from irrephon.structure import Crystal
+from irrephon.harmonic.spectra import symmetry_report
+from irrephon.symmetry.structure import Crystal
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import compare_table_i as reference  # noqa: E402
@@ -351,7 +351,7 @@ def _sites(crystal: Crystal, cartesian: np.ndarray) -> list[dict]:
 
 
 def _synthetic_sites(crystal: Crystal, supercell: np.ndarray) -> list[dict]:
-    from irrephon.supercell import cells_in_supercell
+    from irrephon.symmetry.supercell import cells_in_supercell
 
     sites = []
     for cell in cells_in_supercell(np.asarray(supercell, dtype=float)):

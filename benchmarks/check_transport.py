@@ -9,8 +9,8 @@ from copy import copy
 import numpy as np
 
 from .check_self_energy import engine, reference, silicon
-from irrephon.structure import Crystal
-from irrephon.transport import Transport
+from irrephon.symmetry.structure import Crystal
+from irrephon.anharmonic.transport import Transport
 
 
 def radial():

@@ -20,12 +20,12 @@ import numpy as np
 from phonopy import load
 from phonopy.interface.vasp import parse_set_of_forces
 
-from irrephon.order import OrderMesh
-from irrephon.order_design import OrderPlan
-from irrephon.spectra import phonon_spectrum
-from irrephon.structure import Crystal
-from irrephon.supercell import supercell_crystal
-from irrephon.vasp import _OUTCAR_TOLERANCE, _cartesian_mismatch, read_force_table
+from irrephon.derivatives.order import OrderMesh
+from irrephon.derivatives.design import OrderPlan
+from irrephon.harmonic.spectra import phonon_spectrum
+from irrephon.symmetry.structure import Crystal
+from irrephon.symmetry.supercell import supercell_crystal
+from irrephon.io.vasp import OUTCAR_TOLERANCE, cartesian_mismatch, read_force_table
 
 from ..outcar_excerpt import excerpt
 
@@ -96,7 +96,7 @@ def read_pair(crystal: Crystal, directory: Path) -> tuple[np.ndarray, np.ndarray
         shift = np.array(record["displacement"])
         positions, table = read_force_table(directory / record["forces"], host.n_atoms)
         expected = (host.cartesian + shift.reshape(-1, 3))[order]
-        if positions is None or _cartesian_mismatch(positions, expected, host.lattice) > _OUTCAR_TOLERANCE:
+        if positions is None or cartesian_mismatch(positions, expected, host.lattice) > OUTCAR_TOLERANCE:
             raise SystemExit(f"{directory.name} {record['id']} positions do not match its displacement")
         forces.append(table[np.argsort(order)].reshape(shift.shape))
         shifts.append(shift / record["delta"])

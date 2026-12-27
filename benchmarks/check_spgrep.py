@@ -16,10 +16,10 @@ from collections import Counter
 import numpy as np
 import spglib
 
-from irrephon.mechanical import mechanical_matrix
-from irrephon.reduce import assign_time_reversal, reduce_representation
-from irrephon.structure import Crystal, diamond
-from irrephon.symmetry import little_group, space_group_operations
+from irrephon.symmetry.mechanical import mechanical_matrix
+from irrephon.symmetry.reduce import assign_time_reversal, reduce_representation
+from irrephon.symmetry.structure import Crystal, diamond
+from irrephon.symmetry.operations import little_group, space_group_operations
 
 POINTS = [(0, 0, 0), (0.5, 0, 0), (0, 0.5, 0), (0, 0, 0.5), (0.5, 0.5, 0), (0.5, 0, 0.5), (0, 0.5, 0.5),
           (0.5, 0.5, 0.5), (1 / 3, 1 / 3, 0), (1 / 3, 1 / 3, 0.5), (0.25, 0.25, 0.25), (0, 0, 0.21), (0.25, 0.75, 0.5)]

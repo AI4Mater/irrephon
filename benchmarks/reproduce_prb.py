@@ -14,11 +14,11 @@ from __future__ import annotations
 
 import numpy as np
 
-from irrephon.dynamical import symmetry_adapted_basis
-from irrephon.spectra import symmetry_report
-from irrephon.structure import Crystal
-from irrephon.supercell import minimum_supercell
-from irrephon.symmetry import little_group, space_group_operations
+from irrephon.harmonic.dynamical import symmetry_adapted_basis
+from irrephon.harmonic.spectra import symmetry_report
+from irrephon.symmetry.structure import Crystal
+from irrephon.symmetry.supercell import minimum_supercell
+from irrephon.symmetry.operations import little_group, space_group_operations
 
 
 def appendix_c() -> np.ndarray:
@@ -61,7 +61,7 @@ def graphene() -> Crystal:
 
 def _ibz(crystal: Crystal, q_points: list[np.ndarray]) -> list[np.ndarray]:
     """Same representatives as `irreducible_mesh`: space group and q → −q."""
-    from irrephon.interpolate import irreducible_mesh
+    from irrephon.harmonic.interpolate import irreducible_mesh
 
     return irreducible_mesh(crystal, q_points)
 
@@ -116,7 +116,7 @@ def _zirconia_points():
 
 def _counts_by_point(plan) -> dict[str, int]:
     """Patterns in the smallest supercell of each named point. Points of equal star share a name."""
-    from irrephon.interpolate import _same_star
+    from irrephon.harmonic.interpolate import _same_star
 
     crystal = plan.model.crystal
     operations = space_group_operations(crystal)
@@ -185,8 +185,8 @@ def main() -> None:
         print(" ", q, content, count)
 
     print("\nTable II printed, with the count computed from the derivative bases")
-    from irrephon.order import OrderMesh
-    from irrephon.order_design import design_order
+    from irrephon.derivatives.order import OrderMesh
+    from irrephon.derivatives.design import design_order
 
     model = OrderMesh(flu, 2 * conventional, 2)
     alone = _counts_by_point(design_order(model, "HS-BID", overbundle=False))

@@ -5,16 +5,17 @@ from math import ceil, factorial
 
 import numpy as np
 
-from irrephon.differences import central_difference, quadratic_tail
-from irrephon.dynamical import symmetry_adapted_basis
-from irrephon.interpolate import irreducible_mesh
-from irrephon.order import OrderMesh
-from irrephon.order_design import OrderPlan, design_order
 from benchmarks.reproduce_order import bond_model
 from benchmarks.reproduce_prb import fluorite, mesh_q
-from irrephon.realspace import supercell_force_function
-from irrephon.structure import Crystal
-from irrephon.symmetry import space_group_operations
+from irrephon.derivatives.design import OrderPlan, design_order
+from irrephon.derivatives.differences import central_difference, quadratic_tail
+from irrephon.derivatives.order import OrderMesh
+from irrephon.harmonic.dynamical import symmetry_adapted_basis
+from irrephon.harmonic.interpolate import irreducible_mesh
+from irrephon.harmonic.realspace import supercell_force_function
+from irrephon.symmetry.operations import space_group_operations
+from irrephon.symmetry.structure import Crystal
+
 from .test_order import I2, K, graphene
 from .test_polar import _wurtzite
 
@@ -62,8 +63,8 @@ class ForceTests(unittest.TestCase):
         self.assertTrue(np.all(fit.tail.selected.sum(axis=0) >= 4))
 
     def test_nonsymmorphic_quartic(self):
-        from irrephon.order_design import OrderCell
-        from irrephon.structure import diamond
+        from irrephon.derivatives.design import OrderCell
+        from irrephon.symmetry.structure import diamond
 
         c = diamond()
         s = 2 * np.eye(3, dtype=int)
@@ -119,7 +120,7 @@ class ForceTests(unittest.TestCase):
         np.testing.assert_allclose(fit.noise_gain, np.linalg.norm(jac, axis=0), rtol=1e-10)
 
     def test_empty_and_invalid(self):
-        from irrephon.structure import Crystal
+        from irrephon.symmetry.structure import Crystal
 
         c = Crystal(np.eye(3), ["Si"], [[0, 0, 0]], [28.0])
         for method in ("SS-BID", "HS-BID", "LID"):
@@ -134,7 +135,7 @@ class ForceTests(unittest.TestCase):
 
 def ordered_forces(model, x):
     """Independent dense ordered contraction for small test cells, without design rows."""
-    from irrephon.supercell import cells_in_supercell
+    from irrephon.symmetry.supercell import cells_in_supercell
 
     r = model.order - 1
     n = len(model.points)
@@ -168,7 +169,7 @@ def ordered_forces(model, x):
 
 class RandomTests(unittest.TestCase):
     def test_random_recovery(self):
-        from irrephon.order_design import OrderCell
+        from irrephon.derivatives.design import OrderCell
 
         for degree, mesh, method in [
             (4, K, "HS-BID"),
@@ -193,7 +194,7 @@ class RandomTests(unittest.TestCase):
 
 class ReviewTests(unittest.TestCase):
     def test_decimal_corners(self):
-        from irrephon.differences import central_stencil
+        from irrephon.derivatives.differences import central_stencil
 
         self.assertEqual(len(list(central_stencil([[0.1], [0.2], [0.3]]))), 6)
         self.assertEqual(len(list(central_stencil([[0.1], [0.2], [0.3 + 1e-10]]))), 8)
@@ -230,7 +231,8 @@ class ReviewTests(unittest.TestCase):
             plan.fit(corrupted, response_atol=fit.response_atol)
 
     def test_screw_lid(self):
-        from irrephon.structure import Crystal
+        from irrephon.symmetry.structure import Crystal
+
         from .test_phonons import _p21
 
         c = _p21()
@@ -248,8 +250,8 @@ class ReviewTests(unittest.TestCase):
         """Linear algebra libraries round differently. The plan must be the same on every computer."""
         from unittest import mock
 
-        from irrephon.dynamical import symmetry_adapted_basis
-        from irrephon.structure import Crystal
+        from irrephon.harmonic.dynamical import symmetry_adapted_basis
+        from irrephon.symmetry.structure import Crystal
 
         from .test_phonons import _p212121
 

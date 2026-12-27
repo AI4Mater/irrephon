@@ -38,7 +38,7 @@ where a missing factor contributes 1, because $\gcd(\mathcal L,0)=\mathcal L$. T
 
 ```python
 import numpy as np
-from irrephon.supercell import minimum_supercell_waves
+from irrephon.symmetry.supercell import minimum_supercell_waves
 
 for waves in ([[0.5, 0.5, 0]], [[0.25, 0.25, 0]], [[0.5, 0, 0], [0, 0.5, 0]]):
     print(waves, round(abs(np.linalg.det(minimum_supercell_waves(waves)))))

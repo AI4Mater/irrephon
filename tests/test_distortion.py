@@ -6,8 +6,8 @@ import numpy as np
 import spglib
 
 from irrephon import Crystal, HarmonicModel, distortions, mode_patterns
-from irrephon.dynamical import central_force_model
-from irrephon.structure import diamond
+from irrephon.harmonic.dynamical import central_force_model
+from irrephon.symmetry.structure import diamond
 
 A = 4.0
 PEROVSKITE = Crystal(A * np.eye(3), ["Ca", "Ti", "O", "O", "O"],

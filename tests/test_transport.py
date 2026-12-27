@@ -5,9 +5,9 @@ import unittest
 import numpy as np
 
 from benchmarks.check_self_energy import engine
-from irrephon.dynamical import Pair, dynamical_matrix, eigenvalues_to_thz
-from irrephon.self_energy import KB
-from irrephon.transport import Transport, group_velocities, heat_capacity, solve_collision
+from irrephon.anharmonic.transport import Transport, group_velocities, solve_collision
+from irrephon.harmonic.dynamical import Pair, dynamical_matrix, eigenvalues_to_thz
+from irrephon.harmonic.modes import KB, heat_capacity
 
 
 class TransportTests(unittest.TestCase):
@@ -47,10 +47,11 @@ class TransportTests(unittest.TestCase):
         np.testing.assert_allclose(other.kappa, r.kappa, atol=1e-9)
 
     def test_wurtzite_face(self):
-        from irrephon.order import OrderMesh
-        from irrephon.order_interpolate import OrderInterpolator
-        from irrephon.dynamical import central_force_model
-        from irrephon.self_energy import SelfEnergy
+        from irrephon.anharmonic.self_energy import SelfEnergy
+        from irrephon.derivatives.interpolate import OrderInterpolator
+        from irrephon.derivatives.order import OrderMesh
+        from irrephon.harmonic.dynamical import central_force_model
+
         from .test_phonons import _wurtzite
 
         c = _wurtzite()
@@ -102,7 +103,7 @@ class TransportTests(unittest.TestCase):
         f = np.array([0.0, 1.0, 5.0, 12.0])
         np.testing.assert_allclose(heat_capacity(f, 1e9), [0, KB, KB, KB], atol=1e-15)
         np.testing.assert_array_equal(heat_capacity(f, 0.001), 0)
-        from irrephon.self_energy import H
+        from irrephon.harmonic.modes import H
 
         def energy(t):
             return H * f[1:] / np.expm1(H * f[1:] / (KB * t))
@@ -156,10 +157,10 @@ class TransportTests(unittest.TestCase):
 
     def test_intrinsic_and_rebasing(self):
         from benchmarks.check_transport import radial
-        from irrephon.order import OrderMesh
-        from irrephon.order_interpolate import OrderInterpolator
-        from irrephon.self_energy import SelfEnergy
-        from irrephon.structure import Crystal
+        from irrephon.anharmonic.self_energy import SelfEnergy
+        from irrephon.derivatives.interpolate import OrderInterpolator
+        from irrephon.derivatives.order import OrderMesh
+        from irrephon.symmetry.structure import Crystal
 
         m = engine([3] * 3, model=radial)
         t = Transport(m)

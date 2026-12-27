@@ -7,7 +7,7 @@ import numpy as np
 
 from benchmarks.check_spgrep import compare, compare_time_reversal, general_crystal, named_crystals
 from irrephon import Crystal, phonon_spectrum, symmetry_report
-from irrephon.dynamical import central_force_model
+from irrephon.harmonic.dynamical import central_force_model
 
 RUTILE = named_crystals()[0][1]
 

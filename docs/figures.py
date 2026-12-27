@@ -8,9 +8,9 @@ import numpy as np
 from matplotlib.patches import Circle, FancyArrowPatch, Polygon, Rectangle
 
 from irrephon import Crystal, HarmonicModel, band_structure, density_of_states, phonon_scattering, thermal_properties
-from irrephon.dynamical import central_force_model, little_group_matrices
-from irrephon.reduce import reduce_representation
-from irrephon.structure import diamond
+from irrephon.harmonic.dynamical import central_force_model, little_group_matrices
+from irrephon.symmetry.reduce import reduce_representation
+from irrephon.symmetry.structure import diamond
 
 OUT = Path(__file__).parent / "_static"
 BLUE, ORANGE, AQUA = "#257de0", "#f47230", "#00b894"
@@ -390,7 +390,7 @@ def blocks_figure():
 def two_steps_figure():
     """Force constants of a rocksalt supercell in atoms, waves and irreps."""
     from irrephon import Crystal
-    from irrephon.dynamical import central_force_model, symmetry_adapted_basis
+    from irrephon.harmonic.dynamical import central_force_model, symmetry_adapted_basis
 
     d = 2.82
     crystal = Crystal(d * np.array([[0, 1, 1], [1, 0, 1], [1, 1, 0]]), ["Na", "Cl"], [[0, 0, 0], [0.5] * 3], [22.99, 35.45])

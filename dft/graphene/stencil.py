@@ -15,10 +15,10 @@ from pathlib import Path
 
 import numpy as np
 
-from irrephon.differences import quadratic_tail
-from irrephon.supercell import supercell_crystal
-from irrephon.vasp import read_geometry, vasp_site_permutation
-from irrephon.order_design import OrderCell
+from irrephon.derivatives.differences import quadratic_tail
+from irrephon.symmetry.supercell import supercell_crystal
+from irrephon.io.vasp import read_geometry, vasp_site_permutation
+from irrephon.derivatives.design import OrderCell
 
 
 def check_residual(label, measured, predicted, patterns, warn=.01, reject=.10):

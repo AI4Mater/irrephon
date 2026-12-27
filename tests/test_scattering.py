@@ -5,9 +5,9 @@ import unittest
 import numpy as np
 
 from irrephon import HarmonicModel, band_structure, phonon_scattering, symmetry_report, thermal_properties
-from irrephon.dynamical import _EV_OVER_AMU_TO_THZ2, central_force_model
-from irrephon.self_energy import KB, H
-from irrephon.structure import Crystal, diamond
+from irrephon.harmonic.dynamical import central_force_model
+from irrephon.harmonic.modes import EV_OVER_AMU_TO_THZ2, KB, H
+from irrephon.symmetry.structure import Crystal, diamond
 from tests.test_phonons import _wurtzite
 
 # KLiSO4 as printed in the UNISOFT manual, G. Eckold, report Jül-2639 (1992), pages 69 and 94.
@@ -83,7 +83,7 @@ class ScatteringTests(unittest.TestCase):
         warm = phonon_scattering(crystal, springs, wave, {"C": 6.646}, 500)
         np.testing.assert_allclose(warm.annihilation / warm.creation, np.exp(-H * warm.frequencies / (KB * 500)))
         cold = phonon_scattering(crystal, springs, wave, {"C": 6.646}, 0)
-        np.testing.assert_allclose(cold.creation, H * _EV_OVER_AMU_TO_THZ2 * cold.structure_factors
+        np.testing.assert_allclose(cold.creation, H * EV_OVER_AMU_TO_THZ2 * cold.structure_factors
                                    / (2 * cold.frequencies))
         self.assertEqual(cold.annihilation.max(), 0)
 

@@ -21,11 +21,11 @@ import numpy as np
 from phonopy import Phonopy
 from phonopy.structure.atoms import PhonopyAtoms
 
-from irrephon.dynamical import Pair, little_group_matrices
-from irrephon.realspace import reindex_pairs
-from irrephon.spectra import phonon_spectrum
-from irrephon.structure import Crystal
-from irrephon.symmetry import little_group, space_group_operations
+from irrephon.harmonic.dynamical import Pair, little_group_matrices
+from irrephon.harmonic.realspace import reindex_pairs
+from irrephon.harmonic.spectra import phonon_spectrum
+from irrephon.symmetry.structure import Crystal
+from irrephon.symmetry.operations import little_group, space_group_operations
 
 ROOT = Path(__file__).resolve().parent
 STEP = 0.01
@@ -60,10 +60,10 @@ def main() -> None:
     print(supercell)
     print("\nprimitive 100x100x1")
     _print_jobs(primitive)
-    gamma = _derivatives(primitive["crystal"], _force_constants(primitive, primitive["crystal"], np.eye(3, dtype=int)))
+    gamma = _derivatives(primitive["crystal"], read_force_constants(primitive, primitive["crystal"], np.eye(3, dtype=int)))
     print("\nS_K 88x88x1")
     _print_jobs(sk)
-    sk_modes = _derivatives(primitive["crystal"], _force_constants(sk, primitive["crystal"], supercell))
+    sk_modes = _derivatives(primitive["crystal"], read_force_constants(sk, primitive["crystal"], supercell))
     print("\ncommensurate wavevectors of the VASP S_K cell")
     _mesh_report(primitive["crystal"], supercell, require_absent=True)
     k_raw = json.loads((ROOT / "k_forces.json").read_text())
@@ -73,7 +73,7 @@ def main() -> None:
     print(k_matrix)
     _mesh_report(primitive["crystal"], k_matrix, require_absent=False)
     _print_jobs(kcell)
-    k_pairs = _force_constants(kcell, primitive["crystal"], k_matrix)
+    k_pairs = read_force_constants(kcell, primitive["crystal"], k_matrix)
     print("\nK cell Gamma, cross-check")
     k_gamma = _derivatives(primitive["crystal"], k_pairs)
     k_modes = _k_derivatives(primitive["crystal"], k_pairs)
@@ -119,7 +119,7 @@ def _print_jobs(cell: dict) -> None:
         print(f"  {name} energy {job['toten']:.8f} eV   drift {drift} eV/A")
 
 
-def _force_constants(cell: dict, primitive: Crystal, supercell: np.ndarray) -> list[Pair]:
+def read_force_constants(cell: dict, primitive: Crystal, supercell: np.ndarray) -> list[Pair]:
     atoms = PhonopyAtoms(
         symbols=["C", "C"],
         cell=primitive.lattice.T,

@@ -11,10 +11,10 @@ import numpy as np
 from . import benchmark_3x3 as bench
 from .digitize_fig6a import BRANCHES, KNOTS, OUT, SETS, path_coords
 from .gruneisen import response
-from irrephon.gruneisen import mode_derivatives
-from irrephon.dynamical import dynamical_matrix
-from irrephon.order import OrderMesh
-from irrephon.order_design import OrderPlan
+from irrephon.anharmonic.gruneisen import mode_derivatives
+from irrephon.harmonic.dynamical import dynamical_matrix
+from irrephon.derivatives.order import OrderMesh
+from irrephon.derivatives.design import OrderPlan
 
 INK, GREY, BLUE, RED, JADE, GOLD = "#132e43","#536878","#2b64ba","#be4924","#00776d","#936314"
 COLORS = [BLUE,"#799348",RED,"#9460a6"]

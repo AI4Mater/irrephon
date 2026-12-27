@@ -8,8 +8,8 @@ from time import perf_counter
 
 import numpy as np
 
-from irrephon.order import OrderMesh
-from irrephon.order_interpolate import OrderInterpolator
+from irrephon.derivatives.order import OrderMesh
+from irrephon.derivatives.interpolate import OrderInterpolator
 from .reproduce_order import bond_model, graphene
 
 
@@ -57,7 +57,7 @@ def main():
                 return self.blocks[canonical].transpose(np.argsort(np.argsort(key, kind="stable")))
 
             def items(self):
-                from irrephon.order import _permutations
+                from irrephon.derivatives.order import _permutations
 
                 for key in model.lookup:
                     for arm in _permutations(key):

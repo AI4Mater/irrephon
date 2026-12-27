@@ -19,7 +19,7 @@ dos = density_of_states(crystal, model, [20, 20, 20])
 print(dos.frequencies, dos.total, dos.projected)
 ```
 
-`from_full` expects ordinary supercell force constants and subtracts the dipole interpolation of that supercell. Use `HarmonicModel(crystal, short_pairs, nac)` only when the pairs are already short ranged. Born charges follow the phonopy layout of [`NonanalyticCorrection`](../irrephon/nac.py). `strain_io.read_dielectric(path, crystal)` reads both tensors from a VASP `LEPSILON` OUTCAR in the site order of `crystal`.
+`from_full` expects ordinary supercell force constants and subtracts the dipole interpolation of that supercell. Use `HarmonicModel(crystal, short_pairs, nac)` only when the pairs are already short ranged. Born charges follow the phonopy layout of [`NonanalyticCorrection`](../irrephon/harmonic/nac.py). `irrephon.io.vasp.read_dielectric(path, crystal)` reads both tensors from a VASP `LEPSILON` OUTCAR in the site order of `crystal`.
 
 The dipole term is the reciprocal part of the Ewald sum. The real-space part, which phonopy includes since version 4.16, is short ranged and stays in the interpolated remainder. On a $4\times4\times4$ supercell of rocksalt or fluorite the two programs agree to $10^{-9}\ \mathrm{eV}/(\mathrm{Å}^2\,\mathrm{amu})$ in the dynamical matrix. A supercell only a few $\mathrm{Å}$ wide needs a longer sum: pass `n_g=3000` to `from_full` or `phonon_spectrum`. In a triclinic $2\times1\times2$ test cell this lowered the difference from $10^{-3}$ to $5\times10^{-9}$.
 
@@ -38,7 +38,7 @@ for segment in band_structure(crystal, model, [[0, 0, 0], [0.5, 0.5, 0], [0.5, 0
     print(segment.start, segment.end)   # compatibility relations
 ```
 
-For a polar model the value at $\Gamma$ is the limit along the segment, so the longitudinal branch joins its own line. Force constants that lack the symmetry of the atomic positions raise an error. Average them first with `symmetrize_force_constants` from `irrephon.realspace`.
+For a polar model the value at $\Gamma$ is the limit along the segment, so the longitudinal branch joins its own line. Force constants that lack the symmetry of the atomic positions raise an error. Average them first with `symmetrize_force_constants` from `irrephon.harmonic.realspace`.
 
 ## Rotational invariance
 

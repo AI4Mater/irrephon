@@ -67,7 +67,7 @@ With `repair_asr=True` the code replaces the Hermitian $\Gamma$ derivative by $P
 For a polar crystal pass a [`HarmonicModel`](HARMONIC.md) as `pairs`. We call this model `harmonic` below. Its dipole term enters the frequencies and eigenvectors. The strain derivative of that term needs Born charges and dielectric tensors from two strained cells.
 
 ```python
-from irrephon.nac import NacStrainDerivative
+from irrephon.harmonic.nac import NacStrainDerivative
 
 dipole = NacStrainDerivative(nac_minus, nac_plus, step)
 response = StrainResponse(fc3, harmonic, nac_strain=dipole)

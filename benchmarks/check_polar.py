@@ -9,12 +9,12 @@ import numpy as np
 
 from .check_self_energy import reference
 from .check_transport import components
-from irrephon.harmonic import HarmonicModel
-from irrephon.nac import NAC_FACTOR_VASP
-from irrephon.self_energy import SelfEnergy
-from irrephon.structure import Crystal
+from irrephon.harmonic.model import HarmonicModel
+from irrephon.harmonic.nac import NAC_FACTOR_VASP
+from irrephon.anharmonic.self_energy import SelfEnergy
+from irrephon.symmetry.structure import Crystal
 from tests.test_gruneisen import bond_interpolator, spring_pairs
-from irrephon.transport import Transport
+from irrephon.anharmonic.transport import Transport
 
 CHARGE = 1.1
 DIELECTRIC = 2.3

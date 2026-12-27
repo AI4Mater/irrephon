@@ -5,12 +5,13 @@ import unittest
 import numpy as np
 
 from benchmarks.reproduce_prb import rocksalt
-from irrephon.dynamical import _EV_OVER_AMU_TO_THZ2, Pair, central_force_model
-from irrephon.harmonic import HarmonicModel
-from irrephon.self_energy import KB, H
-from irrephon.spectra import symmetry_report
-from irrephon.structure import Crystal, diamond, perovskite
-from irrephon.thermal import thermal_properties
+from irrephon.harmonic.dynamical import Pair, central_force_model
+from irrephon.harmonic.model import HarmonicModel
+from irrephon.harmonic.modes import EV_OVER_AMU_TO_THZ2, KB, H
+from irrephon.harmonic.spectra import symmetry_report
+from irrephon.harmonic.thermal import thermal_properties
+from irrephon.symmetry.structure import Crystal, diamond, perovskite
+
 from .test_phonons import _wurtzite
 
 
@@ -18,7 +19,7 @@ class ThermalTests(unittest.TestCase):
     def test_einstein_oscillators(self):
         c = Crystal(np.diag([3.0, 4.0, 5.0]), ["C"], [[0, 0, 0]], [12.0])
         k = np.array([4.0, 9.0, 16.0])
-        f = np.sqrt(_EV_OVER_AMU_TO_THZ2 * k / 12)
+        f = np.sqrt(EV_OVER_AMU_TO_THZ2 * k / 12)
         t = np.array([0.0, 40.0, 900.0])
         r = thermal_properties(c, [Pair(0, 0, np.zeros(3), np.diag(k))], [2, 2, 2], t)
         coth = np.array([np.ones(3), *(1 / np.tanh(H * f / (2 * KB * x)) for x in t[1:])])

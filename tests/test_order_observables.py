@@ -10,15 +10,15 @@ from pathlib import Path
 
 import numpy as np
 
-from irrephon.dynamical import eigenvalues_to_thz
-from irrephon.order import OrderMesh
-from irrephon.order_design import OrderCell, _fractions, _simple_basis, design_order
-from irrephon.order_io import fit_order_manifest, write_order_inputs
-from irrephon.supercell import supercell_crystal
-from irrephon.vasp import outcar_header, vasp_site_permutation
 from benchmarks.reproduce_order import bond_model
-from irrephon.structure import Crystal
-from irrephon.supercell import cells_in_supercell
+from irrephon.derivatives.design import OrderCell, _fractions, _simple_basis, design_order
+from irrephon.derivatives.order import OrderMesh
+from irrephon.harmonic.dynamical import eigenvalues_to_thz
+from irrephon.io.order import fit_order_manifest, write_order_inputs
+from irrephon.io.vasp import outcar_header, vasp_site_permutation
+from irrephon.symmetry.structure import Crystal
+from irrephon.symmetry.supercell import cells_in_supercell, supercell_crystal
+
 from .test_order import K, graphene
 
 I = np.eye(3, dtype=int)

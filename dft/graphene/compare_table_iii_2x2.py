@@ -10,7 +10,7 @@ import csv
 
 import numpy as np
 
-from irrephon.order_io import fit_order_manifest
+from irrephon.io.order import fit_order_manifest
 
 from ..thesis.prepare import ROOT
 from ..thesis.remaining import graphene_plan, graphene_steps

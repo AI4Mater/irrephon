@@ -13,7 +13,7 @@ The model has the structure of silicon. Morse springs connect first and second n
 ```python
 import numpy as np
 from irrephon import Crystal
-from irrephon.supercell import cells_in_supercell
+from irrephon.symmetry.supercell import cells_in_supercell
 
 a = 5.43  # cubic lattice constant in Å
 
@@ -274,7 +274,7 @@ Replace the function `forces` by files.
 |---|---|---|
 | Any order | `plan.measure(forces, steps)` | [`write_order_inputs`](ORDER.md#static-vasp-workflow), then `fit_order_manifest` |
 | Strain | `frequencies_at` | [`write_strain_inputs`](GRUNEISEN.md), then `read_strain` |
-| Polar crystal | none | `LEPSILON` run, then `irrephon.vasp.read_dielectric` |
+| Polar crystal | none | `LEPSILON` run, then `irrephon.io.vasp.read_dielectric` |
 
 The writers create one folder per displaced structure. You add `INCAR`, `KPOINTS` and `POTCAR`, run VASP and pass the folder to the reader. The readers check every `OUTCAR` for electronic convergence, the lattice and the positions.
 

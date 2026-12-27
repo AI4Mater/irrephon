@@ -297,7 +297,7 @@ As an example, take rocksalt with springs in a $2\times2\times2$ supercell. It h
 from itertools import product
 
 from irrephon import Crystal
-from irrephon.dynamical import central_force_model, symmetry_adapted_basis
+from irrephon.harmonic.dynamical import central_force_model, symmetry_adapted_basis
 
 d = 2.82
 crystal = Crystal(d * np.array([[0, 1, 1], [1, 0, 1], [1, 1, 0]]),

@@ -21,11 +21,11 @@ import numpy as np
 import spglib
 
 from benchmarks.check_spgrep import general_crystal
-from irrephon.differences import central_difference
-from irrephon.order import OrderMesh, invariant_counts
-from irrephon.order_design import OrderCell, design_order
-from irrephon.structure import Crystal, diamond
-from irrephon.supercell import cells_in_supercell
+from irrephon.derivatives.differences import central_difference
+from irrephon.derivatives.order import OrderMesh, invariant_counts
+from irrephon.derivatives.design import OrderCell, design_order
+from irrephon.symmetry.structure import Crystal, diamond
+from irrephon.symmetry.supercell import cells_in_supercell
 
 
 def symmorphic_numbers():

@@ -6,8 +6,8 @@ from pathlib import Path
 
 import numpy as np
 
-from irrephon.vasp import _cartesian_mismatch, read_geometry
-from irrephon.order import OrderMesh
+from irrephon.io.vasp import cartesian_mismatch, read_geometry
+from irrephon.derivatives.order import OrderMesh
 from .compare_table_i import ROOT, STEP, _load
 from .stencil import Stencil, check_residual, solve
 
@@ -56,7 +56,7 @@ def archived_estimate(plan):
     for sign, key in ((1, "xp"), (-1, "xm")):
         data = np.asarray(jobs[key]["position_force"], float)
         expected = c.cartesian + sign * STEP * plan.patterns[0, 0]
-        if _cartesian_mismatch(data[:, :3], expected, c.lattice) > 2e-5:
+        if cartesian_mismatch(data[:, :3], expected, c.lattice) > 2e-5:
             raise ValueError(f"wrong archived {key} geometry")
         tables.append(data[:, 3:])
     # Equilibrium force is zero by site symmetry. This is a single-step estimate.

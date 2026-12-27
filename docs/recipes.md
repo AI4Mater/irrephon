@@ -50,7 +50,7 @@ The conversion has three steps: transpose the lattice, take the matrices at the 
 
 ```python
 from irrephon import Crystal, HarmonicModel
-from irrephon.interpolate import mesh_points, pairs_from_mesh
+from irrephon.harmonic.interpolate import mesh_points, pairs_from_mesh
 
 primitive = phonon.primitive
 crystal = Crystal(primitive.cell.T, primitive.symbols, primitive.scaled_positions, primitive.masses)
@@ -80,7 +80,7 @@ print(model.frequencies([0.13, 0.21, 0.34]).round(3))
 `model` now works with every function of the [API](api.md#force-constants-and-phonons) that takes a harmonic model.
 
 * **Polar crystals.** Load the force constants with `is_nac=False` as shown. Then add the charges: `HarmonicModel.from_full(crystal, pairs, supercell, born, dielectric)`, where `pairs` is the result of `pairs_from_mesh`. See [Polar crystals](theory/4-interpolation-strain.md#polar-crystals).
-* **Broken symmetry.** Some functions refuse force constants that lack the symmetry of the crystal. Average them with `symmetrize_force_constants` from `irrephon.realspace`.
+* **Broken symmetry.** Some functions refuse force constants that lack the symmetry of the crystal. Average them with `symmetrize_force_constants` from `irrephon.harmonic.realspace`.
 
 ## Compare with phonopy
 
@@ -143,9 +143,9 @@ A calculated branch has a negative frequency. Which structure does the crystal w
 ```python
 import numpy as np
 from irrephon import HarmonicModel, distortions, mode_patterns
-from irrephon.dynamical import central_force_model
-from irrephon.structure import perovskite
-from irrephon.interpolate import mesh_points
+from irrephon.harmonic.dynamical import central_force_model
+from irrephon.symmetry.structure import perovskite
+from irrephon.harmonic.interpolate import mesh_points
 
 a = 5.763
 cubic = perovskite(a)

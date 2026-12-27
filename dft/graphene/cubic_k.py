@@ -1,8 +1,8 @@
 """HS-BID graphene Γ/K cubic measurement and Fu Table I comparison."""
 import numpy as np
 
-from irrephon.order import OrderMesh
-from irrephon.order_design import OrderCell
+from irrephon.derivatives.order import OrderMesh
+from irrephon.derivatives.design import OrderCell
 from .cubic_gamma import ROOT, STEPS, primitive_design, read_responses
 from .prepare_k_cell import SUPERCELL
 from .stencil import Stencil, check_residual, solve
@@ -79,7 +79,7 @@ class Hierarchy:
 def archived_checks(cell, coefficients):
     """Predict the earlier single-atom x and z even forces in their own site order."""
     import json
-    from irrephon.supercell import supercell_crystal
+    from irrephon.symmetry.supercell import supercell_crystal
     host = supercell_crystal(cell.model.crystal, cell.cell)
     jobs = json.loads((ROOT/"k_forces.json").read_text())["cells"]["k"]["jobs"]
     for axis, key in [(0, "x"), (2, "z")]:
@@ -101,7 +101,7 @@ def archived_checks(cell, coefficients):
 
 def energy_checks(root, stencil, x):
     """Check odd total energies against the force-derived cubic contractions."""
-    from irrephon.vasp import read_force_table
+    from irrephon.io.vasp import read_force_table
     matrix = stencil.design()
     _, f0 = read_force_table(root/"equilibrium"/"OUTCAR", 6)
     for i, u in enumerate(stencil.patterns):

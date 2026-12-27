@@ -13,14 +13,14 @@ from pathlib import Path
 
 import numpy as np
 
-from irrephon.gruneisen import relaxed_crystal
-from irrephon.harmonic import HarmonicModel, same_crystal
-from irrephon.order import OrderMesh
-from irrephon.order_design import OrderPlan
-from irrephon.strain_io import DirectStrain
-from irrephon.structure import Crystal
-from irrephon.supercell import supercell_crystal
-from irrephon.vasp import read_dielectric, read_geometry, vasp_site_permutation
+from irrephon.anharmonic.gruneisen import relaxed_crystal
+from irrephon.harmonic.model import HarmonicModel, same_crystal
+from irrephon.derivatives.order import OrderMesh
+from irrephon.derivatives.design import OrderPlan
+from irrephon.io.strain import DirectStrain
+from irrephon.symmetry.structure import Crystal
+from irrephon.symmetry.supercell import supercell_crystal
+from irrephon.io.vasp import read_dielectric, read_geometry, vasp_site_permutation
 
 
 @dataclass

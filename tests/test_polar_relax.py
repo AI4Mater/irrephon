@@ -17,18 +17,25 @@ from tempfile import TemporaryDirectory
 
 import numpy as np
 
-from irrephon.order import OrderMesh
-from irrephon.order_interpolate import OrderInterpolator
-from irrephon.dynamical import Pair
-from irrephon.gruneisen import StrainResponse, internal_response, relaxed_crystal, strain_tensor, strained_crystal
-from irrephon.harmonic import HarmonicModel
-from irrephon.interpolate import mesh_points, pairs_from_mesh
-from irrephon.nac import NAC_FACTOR_VASP, NacStrainDerivative, NonanalyticCorrection
-from irrephon.strain_io import read_strain, write_strain_inputs
-from irrephon.structure import Crystal
 from benchmarks.reproduce_prb import fluorite
-from .test_phonons import _wurtzite
+from irrephon.anharmonic.gruneisen import (
+    StrainResponse,
+    internal_response,
+    relaxed_crystal,
+    strain_tensor,
+    strained_crystal,
+)
+from irrephon.derivatives.interpolate import OrderInterpolator
+from irrephon.derivatives.order import OrderMesh
+from irrephon.harmonic.dynamical import Pair
+from irrephon.harmonic.interpolate import mesh_points, pairs_from_mesh
+from irrephon.harmonic.model import HarmonicModel
+from irrephon.harmonic.nac import NAC_FACTOR_VASP, NacStrainDerivative, NonanalyticCorrection
+from irrephon.io.strain import read_strain, write_strain_inputs
+from irrephon.symmetry.structure import Crystal
+
 from .test_order_io import fake_forces
+from .test_phonons import _wurtzite
 from .test_polar import fake_dielectric
 
 DIELECTRIC = 2.4

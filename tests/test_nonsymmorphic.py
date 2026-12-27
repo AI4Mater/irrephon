@@ -6,7 +6,7 @@ import numpy as np
 
 from benchmarks.check_nonsymmorphic import check_crystal, count_by_permutation, crystals
 from benchmarks.check_spgrep import general_crystal
-from irrephon.order import invariant_counts
+from irrephon.derivatives.order import invariant_counts
 
 
 class NonsymmorphicTests(unittest.TestCase):

@@ -5,10 +5,10 @@ from shutil import copyfile
 
 import numpy as np
 
-from irrephon.vasp import outcar_header
-from irrephon.structure import Crystal
+from irrephon.io.vasp import outcar_header
+from irrephon.symmetry.structure import Crystal
 from .benchmark_3x3 import BASE, STRAINS, fit, direct, primitive_design
-from irrephon.dynamical import dynamical_matrix
+from irrephon.harmonic.dynamical import dynamical_matrix
 
 
 def simulate(path, length):

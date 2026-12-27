@@ -4,78 +4,85 @@ Use this index to look up a function by its source module. If you know the calcu
 
 ## Crystals and symmetry
 
+Folder `irrephon/symmetry`. Crystals, space groups and supercells. `operations` finds the space group and the little group of a wavevector, and `reduce` splits a representation into irreps.
+
 ```{eval-rst}
 .. autosummary::
    :toctree: generated
 
-   irrephon.structure
-   irrephon.symmetry
-   irrephon.mechanical
-   irrephon.supercell
-   irrephon.reduce
-   irrephon.irreducible
+   irrephon.symmetry.mechanical
+   irrephon.symmetry.operations
+   irrephon.symmetry.reduce
+   irrephon.symmetry.structure
+   irrephon.symmetry.supercell
 ```
 
 ## Harmonic phonons
 
+Folder `irrephon/harmonic`. Phonons and everything that follows from harmonic force constants. `model` holds `HarmonicModel`. `modes` holds the physical constants and Bose factors that other modules use.
+
 ```{eval-rst}
 .. autosummary::
    :toctree: generated
 
-   irrephon.spectra
-   irrephon.dynamical
-   irrephon.harmonic
-   irrephon.interpolate
-   irrephon.nac
-   irrephon.realspace
-   irrephon.invariance
-   irrephon.bands
-   irrephon.dos
-   irrephon.tetrahedron
-   irrephon.thermal
-   irrephon.distortion
+   irrephon.harmonic.bands
+   irrephon.harmonic.distortion
+   irrephon.harmonic.dos
+   irrephon.harmonic.dynamical
+   irrephon.harmonic.interpolate
+   irrephon.harmonic.invariance
+   irrephon.harmonic.model
+   irrephon.harmonic.modes
+   irrephon.harmonic.nac
+   irrephon.harmonic.realspace
+   irrephon.harmonic.scattering
+   irrephon.harmonic.spectra
+   irrephon.harmonic.tetrahedron
+   irrephon.harmonic.thermal
 ```
 
 ## Measuring derivatives
 
-These modules work for any order. Harmonic force constants are the case `OrderMesh(crystal, mesh, 2)`, cubic ones `OrderMesh(crystal, mesh, 3)`. `order` finds the irreducible derivatives, `order_design` chooses the displacement patterns and fits them, and `differences` holds the finite-difference formulas. `order_io` writes the calculations and fits the finished ones, and `vasp` reads and checks single VASP files. `order_interpolate` gives the force constants at any wavevector. `wave_mesh` and `probes` hold shared parts.
+Folder `irrephon/derivatives`. These modules work for any order. Harmonic force constants are the case `OrderMesh(crystal, mesh, 2)`, cubic ones `OrderMesh(crystal, mesh, 3)`. `order` finds the irreducible derivatives, `design` chooses the displacement patterns and fits them, and `differences` holds the finite-difference formulas. `interpolate` gives the force constants at any wavevector. `irreducible` names the symmetry coordinates. `wave_mesh`, `probes` and `irrep_patterns` hold shared parts.
 
 ```{eval-rst}
 .. autosummary::
    :toctree: generated
 
-   irrephon.order
-   irrephon.order_design
-   irrephon.order_interpolate
-   irrephon.order_io
-   irrephon.vasp
-   irrephon.differences
-   irrephon.wave_mesh
-   irrephon.probes
-   irrephon.irrep_patterns
+   irrephon.derivatives.design
+   irrephon.derivatives.differences
+   irrephon.derivatives.interpolate
+   irrephon.derivatives.irreducible
+   irrephon.derivatives.irrep_patterns
+   irrephon.derivatives.order
+   irrephon.derivatives.probes
+   irrephon.derivatives.wave_mesh
 ```
 
-## Phonon interactions and transport
+## Phonon interactions, transport and strain
 
-`self_energy` covers three-phonon processes and `four_phonon` covers four-phonon processes.
+Folder `irrephon/anharmonic`. `self_energy` covers three-phonon processes and `four_phonon` covers four-phonon processes. `gruneisen` gives the first strain derivatives and `higher_strain` those up to third order.
 
 ```{eval-rst}
 .. autosummary::
    :toctree: generated
 
-   irrephon.self_energy
-   irrephon.four_phonon
-   irrephon.transport
-   irrephon.scattering
+   irrephon.anharmonic.four_phonon
+   irrephon.anharmonic.gruneisen
+   irrephon.anharmonic.higher_strain
+   irrephon.anharmonic.self_energy
+   irrephon.anharmonic.transport
 ```
 
-## Strain
+## Files of force calculations
+
+Folder `irrephon/io`. `order` writes the displaced structures of a design and fits the finished calculations. `strain` does the same for strained cells. `vasp` reads and checks single VASP files.
 
 ```{eval-rst}
 .. autosummary::
    :toctree: generated
 
-   irrephon.gruneisen
-   irrephon.higher_strain
-   irrephon.strain_io
+   irrephon.io.order
+   irrephon.io.strain
+   irrephon.io.vasp
 ```

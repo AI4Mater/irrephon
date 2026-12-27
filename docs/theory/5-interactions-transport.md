@@ -183,7 +183,7 @@ The first velocity component measures current along the observed axis. The secon
 
 ```python
 import numpy as np
-from irrephon.transport import heat_capacity
+from irrephon.harmonic.modes import heat_capacity
 
 boltzmann = 8.617333262e-5
 print((heat_capacity(np.array([1.0, 6.25, 25.0]), 300) / boltzmann).round(3))

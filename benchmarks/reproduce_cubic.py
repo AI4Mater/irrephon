@@ -3,10 +3,10 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from irrephon.order import OrderMesh
-from irrephon.order_design import OrderCell, design_order
-from irrephon.probes import select_lone, snap_waves, standing_waves
-from irrephon.supercell import minimum_supercell_waves
+from irrephon.derivatives.order import OrderMesh
+from irrephon.derivatives.design import OrderCell, design_order
+from irrephon.derivatives.probes import select_lone, snap_waves, standing_waves
+from irrephon.symmetry.supercell import minimum_supercell_waves
 
 from .reproduce_prb import fluorite
 
@@ -64,9 +64,9 @@ BID = [("G", 1), ("L", 2), ("X", 2), ("D", 3), ("A", 6), ("W", 3),
 
 def real_space_count(crystal, mesh):
     """Independent symmetric-cube character sum over the finite space group."""
-    from irrephon.mechanical import atom_map
-    from irrephon.supercell import cells_in_supercell
-    from irrephon.symmetry import space_group_operations
+    from irrephon.symmetry.mechanical import atom_map
+    from irrephon.symmetry.supercell import cells_in_supercell
+    from irrephon.symmetry.operations import space_group_operations
 
     cells = cells_in_supercell(mesh)
     size = len(cells)

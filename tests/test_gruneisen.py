@@ -4,10 +4,10 @@ from itertools import permutations
 
 import numpy as np
 
-from irrephon.order import OrderMesh
-from irrephon.order_interpolate import OrderInterpolator
 from benchmarks.reproduce_prb import graphene
-from irrephon.structure import diamond
+from irrephon.derivatives.interpolate import OrderInterpolator
+from irrephon.derivatives.order import OrderMesh
+from irrephon.symmetry.structure import diamond
 
 K_CELL = np.array([[2,-1,0], [1,1,0], [0,0,1]])
 Q = np.array([[.137,-.221,.04], [.311,.08,.12], [-.448,.141,-.16]])
@@ -15,7 +15,7 @@ Q = np.array([[.137,-.221,.04], [.311,.08,.12], [-.448,.141,-.16]])
 
 class FourierTests(unittest.TestCase):
     def test_primitive_shear(self):
-        from irrephon.structure import Crystal
+        from irrephon.symmetry.structure import Crystal
         c = graphene()
         # No site wrapping, hence no additional cell-phase transformation.
         U = np.array([[1,0,0], [2,1,0], [0,0,1]])
@@ -86,7 +86,7 @@ class FourierTests(unittest.TestCase):
 
 class StrainTests(unittest.TestCase):
     def test_degenerate_and_zero(self):
-        from irrephon.gruneisen import mode_derivatives
+        from irrephon.anharmonic.gruneisen import mode_derivatives
         D = np.diag([0., 2., 2.])
         slope = np.array([[0,0,0], [0,0,1j], [0,-1j,0]])
         result = mode_derivatives(D, slope)
@@ -96,9 +96,9 @@ class StrainTests(unittest.TestCase):
         np.testing.assert_allclose(U.conj().T @ slope @ U, np.diag(result.slopes), atol=1e-12)
 
     def test_bulk_normalization(self):
-        from irrephon.gruneisen import StrainResponse
-        from irrephon.dynamical import dynamical_matrix
-        from irrephon.structure import Crystal
+        from irrephon.anharmonic.gruneisen import StrainResponse
+        from irrephon.harmonic.dynamical import dynamical_matrix
+        from irrephon.symmetry.structure import Crystal
         # Diamond geometry, unequal masses. d(log r)/d(log V) = 1/3.
         c = diamond()
         c = Crystal(c.lattice, ["Zn", "S"], c.frac, [65.38, 32.06])
@@ -119,10 +119,10 @@ class StrainTests(unittest.TestCase):
         np.testing.assert_allclose(response.derivative(Q[0]), (plus-minus)/(2*h), atol=1e-9)
 
     def test_graphene_from_nonlinear_forces(self):
-        from irrephon.gruneisen import StrainResponse
-        from irrephon.order_design import design_order
-        from irrephon.supercell import cells_in_supercell
-        from irrephon.dynamical import dynamical_matrix
+        from irrephon.anharmonic.gruneisen import StrainResponse
+        from irrephon.derivatives.design import design_order
+        from irrephon.harmonic.dynamical import dynamical_matrix
+        from irrephon.symmetry.supercell import cells_in_supercell
         c, pairs, exact = graphene_springs()
         model = OrderMesh(c, exact.mesh, 3)
         plan = design_order(model, "SS-BID", extra_patterns=2)
@@ -161,8 +161,8 @@ class StrainTests(unittest.TestCase):
         self.assertLess(max(errors), 1e-6)
 
     def test_graphene_strain(self):
-        from irrephon.gruneisen import StrainResponse
-        from irrephon.dynamical import dynamical_matrix
+        from irrephon.anharmonic.gruneisen import StrainResponse
+        from irrephon.harmonic.dynamical import dynamical_matrix
         crystal, pairs, interp = graphene_springs()
         response = StrainResponse(interp, pairs(0), dimensions=2, relax=True)
         np.testing.assert_allclose(response.internal, 0., atol=1e-12)
@@ -178,7 +178,7 @@ class StrainTests(unittest.TestCase):
 
 
 def spring_pairs(bonds, hessians):
-    from irrephon.dynamical import Pair
+    from irrephon.harmonic.dynamical import Pair
     pairs = []
     for cell, H in zip(bonds, hessians, strict=True):
         pairs.extend([Pair(0, 1, cell, -H), Pair(1, 0, -cell, -H),
@@ -223,8 +223,9 @@ def graphene_springs():
 
 class AdditionalChecks(unittest.TestCase):
     def test_nonsymmorphic_covariance(self):
-        from irrephon.mechanical import mechanical_matrix
-        from irrephon.symmetry import space_group_operations
+        from irrephon.symmetry.mechanical import mechanical_matrix
+        from irrephon.symmetry.operations import space_group_operations
+
         from .test_phonons import _wurtzite
         c = _wurtzite()
         model = OrderMesh(c, np.diag([1,1,2]), 3)
@@ -237,10 +238,11 @@ class AdditionalChecks(unittest.TestCase):
             np.testing.assert_allclose(interp.tensor(image, packing="weighted"), expected, atol=1e-10)
 
     def test_strain_translation_repair(self):
-        from irrephon.gruneisen import StrainResponse
+        from irrephon.anharmonic.gruneisen import StrainResponse
+        from irrephon.symmetry.mechanical import mechanical_matrix
+        from irrephon.symmetry.operations import space_group_operations
+
         from .test_phonons import _wurtzite
-        from irrephon.mechanical import mechanical_matrix
-        from irrephon.symmetry import space_group_operations
         c = _wurtzite()
         model = OrderMesh(c, np.diag([1,1,2]), 3)
         cubic = OrderInterpolator(model, np.random.default_rng(1).normal(size=model.count))
@@ -267,8 +269,9 @@ class AdditionalChecks(unittest.TestCase):
 
     def test_symmetry_cancelled_affine_drive(self):
         import warnings
-        from irrephon.dynamical import Pair
-        from irrephon.gruneisen import StrainResponse
+
+        from irrephon.anharmonic.gruneisen import StrainResponse
+        from irrephon.harmonic.dynamical import Pair
         _, pairs, cubic = graphene_springs()
         skew = np.array([[0.,-1,0],[1,0,0],[0,0,0]])
         noise = [Pair(0, 0, np.array([s,0,0]), s*1e-9*skew) for s in (-1,1)]
@@ -280,9 +283,9 @@ class AdditionalChecks(unittest.TestCase):
         np.testing.assert_allclose(result.internal, 0., atol=1e-9)
 
     def test_affine_force_projection(self):
-        from irrephon.structure import Crystal
-        from irrephon.gruneisen import StrainResponse
-        from irrephon.dynamical import Pair
+        from irrephon.anharmonic.gruneisen import StrainResponse
+        from irrephon.harmonic.dynamical import Pair
+        from irrephon.symmetry.structure import Crystal
         c = Crystal(np.diag([2.,5.,6.]), ["A","B"], [[0,0,0],[.4,0,0]], [2.,5.])
         bonds = np.array([[0,0,0]])
         interp = bond_interpolator(c, np.eye(3), bonds, np.zeros((1,3,3,3)))
@@ -300,9 +303,9 @@ class AdditionalChecks(unittest.TestCase):
             response(.2)
 
     def test_three_body_relaxed_strain(self):
-        from irrephon.structure import Crystal
-        from irrephon.gruneisen import StrainResponse
-        from irrephon.dynamical import Pair, dynamical_matrix
+        from irrephon.anharmonic.gruneisen import StrainResponse
+        from irrephon.harmonic.dynamical import Pair, dynamical_matrix
+        from irrephon.symmetry.structure import Crystal
         c = Crystal([[2.,.3,.2],[0,5.,.1],[0,0,6.]], ["A","B"],
                     [[0,0,0],[.4,.08,.03]], [2.,5.])
         # Two bonds from A to distinct B sites. The angular energy is
@@ -352,9 +355,9 @@ class AdditionalChecks(unittest.TestCase):
         self.assertGreater(np.linalg.norm(response.internal), .01)
 
     def test_chain_internal_shift(self):
-        from irrephon.structure import Crystal
-        from irrephon.gruneisen import StrainResponse
-        from irrephon.dynamical import dynamical_matrix
+        from irrephon.anharmonic.gruneisen import StrainResponse
+        from irrephon.harmonic.dynamical import dynamical_matrix
+        from irrephon.symmetry.structure import Crystal
         c = Crystal(np.diag([2.,5.,6.]), ["A","B"], [[0,0,0],[.4,0,0]], [2.,5.])
         bonds = np.array([[0,0,0],[-1,0,0]])
         k, g = np.array([3.,7.]), np.array([4.,-2.])

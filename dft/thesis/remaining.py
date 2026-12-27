@@ -15,13 +15,13 @@ import numpy as np
 
 from dft.graphene.fu_modes import PARTNERS, POINTS
 from dft.thesis.prepare import METAL, STATIC, grid
-from irrephon.differences import central_stencil
-from irrephon.order import OrderMesh
-from irrephon.order_design import design_order
-from irrephon.order_io import write_order_inputs
-from irrephon.strain_io import write_strain_inputs
-from irrephon.structure import Crystal
-from irrephon.supercell import cells_in_supercell, supercell_crystal
+from irrephon.derivatives.differences import central_stencil
+from irrephon.derivatives.order import OrderMesh
+from irrephon.derivatives.design import design_order
+from irrephon.io.order import write_order_inputs
+from irrephon.io.strain import write_strain_inputs
+from irrephon.symmetry.structure import Crystal
+from irrephon.symmetry.supercell import cells_in_supercell, supercell_crystal
 
 ROOT = Path(__file__).resolve().parent
 MASS = {"C": 12.011, "Nb": 92.90637, "Se": 78.971, "Au": 196.96657, "Zn": 65.38, "Pu": 244.0, "U": 238.02891}
@@ -149,7 +149,7 @@ def write_harmonics():
     write_order_inputs(plan, base / "harmonic12", (0.01,), holdout_seed=None)
     decks(base / "harmonic12", g, GRAPHENE, (96, 96, 1), "LDA C")
     write_strain_inputs(g, flat(6), base / "strain6", AREAS, strain=2)
-    from irrephon.gruneisen import strained_crystal
+    from irrephon.anharmonic.gruneisen import strained_crystal
 
     for i, h in enumerate(AREAS):
         for label, sign in (("plus", 1), ("minus", -1)):

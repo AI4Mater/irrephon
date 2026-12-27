@@ -9,21 +9,22 @@ from tempfile import TemporaryDirectory
 import numpy as np
 
 from benchmarks.check_polar import engine
-from irrephon.order import OrderMesh
-from irrephon.order_interpolate import OrderInterpolator
-from irrephon.dynamical import central_force_model, force_constant_matrix
-from irrephon.gruneisen import StrainResponse, strained_crystal
-from irrephon.harmonic import HarmonicModel
-from irrephon.interpolate import mesh_points, pairs_from_mesh
-from irrephon.nac import NacStrainDerivative, NonanalyticCorrection
-from irrephon.self_energy import SelfEnergy
-from irrephon.strain_io import DirectStrain, read_strain, write_strain_inputs
-from irrephon.structure import Crystal
+from irrephon.anharmonic.gruneisen import StrainResponse, strained_crystal
+from irrephon.anharmonic.self_energy import SelfEnergy
+from irrephon.anharmonic.transport import Transport
+from irrephon.derivatives.interpolate import OrderInterpolator
+from irrephon.derivatives.order import OrderMesh
+from irrephon.harmonic.dynamical import central_force_model, force_constant_matrix
+from irrephon.harmonic.interpolate import mesh_points, pairs_from_mesh
+from irrephon.harmonic.model import HarmonicModel
+from irrephon.harmonic.nac import NacStrainDerivative, NonanalyticCorrection
+from irrephon.io.strain import DirectStrain, read_strain, write_strain_inputs
+from irrephon.io.vasp import outcar_header, read_dielectric, vasp_site_permutation
+from irrephon.symmetry.structure import Crystal
+
 from .test_gruneisen import bond_interpolator, spring_pairs
-from .test_phonons import _nacl, _wurtzite
-from irrephon.transport import Transport
-from irrephon.vasp import outcar_header, read_dielectric, vasp_site_permutation
 from .test_order_io import fake_forces
+from .test_phonons import _nacl, _wurtzite
 
 CONVENTIONAL = np.ones((3, 3), int) - 2 * np.eye(3, dtype=int)
 CELLS = np.array([[0, 0, 0], [-1, 0, 0], [0, -1, 0], [0, 0, -1], [-1, -1, 0], [-1, 0, -1], [0, -1, -1], [-1, -1, -1]])

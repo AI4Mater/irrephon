@@ -2,7 +2,7 @@
 import numpy as np
 
 from benchmarks.reproduce_cubic import zirconia
-from irrephon.order_design import OrderCell, design_order
+from irrephon.derivatives.design import OrderCell, design_order
 
 LEVELS = (.001, .003)
 

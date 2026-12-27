@@ -5,15 +5,15 @@ from pathlib import Path
 
 import numpy as np
 
-from irrephon.interpolate import irreducible_mesh
-from irrephon.nac import prepare_tensors
-from irrephon.order import OrderMesh
-from irrephon.order_design import design_order
-from irrephon.order_io import fit_order_manifest, read_order_plan, write_order_inputs
+from irrephon.harmonic.interpolate import irreducible_mesh
+from irrephon.harmonic.nac import prepare_tensors
+from irrephon.derivatives.order import OrderMesh
+from irrephon.derivatives.design import design_order
+from irrephon.io.order import fit_order_manifest, read_order_plan, write_order_inputs
 from benchmarks.reproduce_prb import fluorite
 from dft.joint_archive import read_archive
-from irrephon.spectra import phonon_spectrum
-from irrephon.structure import Crystal
+from irrephon.harmonic.spectra import phonon_spectrum
+from irrephon.symmetry.structure import Crystal
 
 
 def zirconia():

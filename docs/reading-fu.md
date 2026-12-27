@@ -147,7 +147,7 @@ The last column uses the graphene supercell $\hat{\mathbf S}_K$ with three primi
 | $\hat{\boldsymbol{\mathcal Q}}'$ | The integer matrix made from $\hat{\boldsymbol{\mathcal Q}}$ by dropping one row and multiplying by $L$ | | (31) |
 | $L$ | Least common denominator of the components of one $Q$ | | §III B |
 | $\hat{\mathbf N}$ | Smith normal form of $\hat{\boldsymbol{\mathcal Q}}'$. Its diagonal gives the size of the smallest supercell. | | (32) |
-| $\hat{\mathbf S}_Q$ | Smallest supercell that holds all wavevectors of $Q$ | $S^T$ from `minimum_supercell_waves` in `irrephon.supercell` | (35), (36) |
+| $\hat{\mathbf S}_Q$ | Smallest supercell that holds all wavevectors of $Q$ | $S^T$ from `minimum_supercell_waves` in `irrephon.symmetry.supercell` | (35), (36) |
 | $q^c$, $q^s$ | Cosine and sine wave made from $q$ and $-q$ | real standing waves | (41) |
 | $n_m^{\hat{\mathbf S}}$ | Number of measurements needed in supercell $\hat{\mathbf S}$ | number of patterns | (44), (45) |
 | $n_F^{\hat{\mathbf S}}$ | Number of independent force equations per measurement, $n_qn_an_p-d$ in the full supercell | $3n\,n_a-3$ for a crystal | (45) |

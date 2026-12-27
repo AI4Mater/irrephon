@@ -3,9 +3,9 @@ from collections import Counter
 
 import numpy as np
 
-from irrephon.vasp import _OUTCAR_TOLERANCE, _cartesian_mismatch
-from irrephon.vasp import read_force_table
-from irrephon.structure import Crystal
+from irrephon.io.vasp import OUTCAR_TOLERANCE, cartesian_mismatch
+from irrephon.io.vasp import read_force_table
+from irrephon.symmetry.structure import Crystal
 from .vasp_inputs import ROOT, prepare, verify_grid
 
 
@@ -51,7 +51,7 @@ def read_pair(base, n):
         count = check_ibzkpt(folder / "IBZKPT", points, n)
         host = Crystal.from_poscar(folder / "POSCAR", masses={"Zr": 91.224, "O": 15.9994})
         pos, forces = read_force_table(folder / "OUTCAR", host.n_atoms)
-        if pos is None or _cartesian_mismatch(pos, host.cartesian, host.lattice) > _OUTCAR_TOLERANCE:
+        if pos is None or cartesian_mismatch(pos, host.cartesian, host.lattice) > OUTCAR_TOLERANCE:
             raise ValueError(f"{folder}: OUTCAR positions disagree")
         print(folder.name, f"N={n}", count, "IBZ points verified")
         tables.append(forces)

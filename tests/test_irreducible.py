@@ -7,12 +7,12 @@ from tempfile import TemporaryDirectory
 
 import numpy as np
 
-from dft.graphene.fu_modes import TABLE_III, coordinates, mesh_index
-
-from irrephon.irreducible import SymmetryCoordinates, check_partners, little_group_partners, write_table
-from irrephon.order import OrderMesh
 from benchmarks.reproduce_prb import graphene
-from irrephon.structure import diamond
+from dft.graphene.fu_modes import TABLE_III, coordinates, mesh_index
+from irrephon.derivatives.irreducible import SymmetryCoordinates, check_partners, little_group_partners, write_table
+from irrephon.derivatives.order import OrderMesh
+from irrephon.symmetry.structure import diamond
+
 from .test_phonons import _wurtzite
 
 K_CELL = np.array([[2, -1, 0], [1, 1, 0], [0, 0, 1]])

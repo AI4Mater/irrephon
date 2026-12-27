@@ -5,6 +5,7 @@ import doctest
 import importlib.util
 import io
 import json
+import pkgutil
 import re
 import shutil
 import subprocess
@@ -14,6 +15,7 @@ from pathlib import Path
 
 import numpy as np
 
+import irrephon
 from irrephon import Crystal, OrderMesh, design_order
 
 DOCS = Path(__file__).resolve().parents[1] / "docs"
@@ -82,9 +84,9 @@ class ManualTests(unittest.TestCase):
 
     def test_docstrings(self):
         attempted = 0
-        for name in ("bands", "scattering", "differences", "harmonic", "order", "order_design", "spectra", "structure"):
-            result = doctest.testmod(importlib.import_module(f"irrephon.{name}"))
-            self.assertEqual(result.failed, 0, name)
+        for module in pkgutil.walk_packages(irrephon.__path__, "irrephon."):
+            result = doctest.testmod(importlib.import_module(module.name))
+            self.assertEqual(result.failed, 0, module.name)
             attempted += result.attempted
         self.assertGreater(attempted, 0)
 

@@ -4,12 +4,13 @@ import unittest
 
 import numpy as np
 
-from irrephon.order_interpolate import OrderInterpolator
-from irrephon.dynamical import dynamical_matrix
-from irrephon.higher_strain import HigherStrainResponse, mode_strain
-from irrephon.order import OrderMesh
 from benchmarks.reproduce_order import bond_model
 from benchmarks.reproduce_prb import graphene
+from irrephon.anharmonic.higher_strain import HigherStrainResponse, mode_strain
+from irrephon.derivatives.interpolate import OrderInterpolator
+from irrephon.derivatives.order import OrderMesh
+from irrephon.harmonic.dynamical import dynamical_matrix
+
 from .test_gruneisen import Q, spring_pairs
 
 
@@ -81,7 +82,8 @@ class StrainTests(unittest.TestCase):
                 )
 
     def test_screw_relaxation(self):
-        from irrephon.dynamical import Pair
+        from irrephon.harmonic.dynamical import Pair
+
         from .test_phonons import _wurtzite
 
         c = _wurtzite()
@@ -137,8 +139,8 @@ class StrainTests(unittest.TestCase):
             sr.derivative(q, 3)
 
     def test_skew_three_body(self):
-        from irrephon.dynamical import Pair
-        from irrephon.structure import Crystal
+        from irrephon.harmonic.dynamical import Pair
+        from irrephon.symmetry.structure import Crystal
 
         c = Crystal(
             [[2.0, 0.3, 0.2], [0, 5.0, 0.1], [0, 0, 6.0]],
@@ -223,8 +225,8 @@ class StrainTests(unittest.TestCase):
                     np.testing.assert_allclose(z[order - 1, 1] - z[order - 1, 0], shift[order - 1], atol=1e-7)
 
     def test_relaxed_quintic_chain(self):
-        from irrephon.dynamical import eigenvalues_to_thz
-        from irrephon.structure import Crystal
+        from irrephon.harmonic.dynamical import eigenvalues_to_thz
+        from irrephon.symmetry.structure import Crystal
 
         c = Crystal(np.diag([2.0, 5.0, 6.0]), ["C", "Si"], [[0, 0, 0], [0.4, 0, 0]], [2.0, 5.0])
         mesh = np.diag([2, 1, 1])

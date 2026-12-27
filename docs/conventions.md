@@ -43,7 +43,7 @@ This short check shows these rules at work:
 ```python
 import numpy as np
 from irrephon import Crystal, HarmonicModel
-from irrephon.dynamical import central_force_model
+from irrephon.harmonic.dynamical import central_force_model
 
 a1, a2, a3 = [3.0, 0, 0], [-1.5, 2.6, 0], [0, 0, 5.0]
 crystal = Crystal(np.column_stack([a1, a2, a3]), ["B", "N"], [[0, 0, 0], [1 / 3, 2 / 3, 0]], [10.81, 14.007])
