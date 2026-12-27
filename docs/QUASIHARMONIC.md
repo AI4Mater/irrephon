@@ -129,13 +129,13 @@ Sound is too fast for heat to flow between the crests and troughs of the wave, s
 
 All strained lattices must be $(1+\varepsilon)A$ with a symmetric $\varepsilon$, without an extra rotation. The code reads $\varepsilon$ from the lattice and refuses a rotated one.
 
-## VASP files
+## Input files
 
 ```python
 from irrephon import read_elastic, write_elastic_inputs
 ```
 
-`write_elastic_inputs(crystal, "elastic")` writes one folder with a POSCAR for each strained cell. Add INCAR, KPOINTS and POTCAR and relax the atoms at fixed lattice, `ISIF = 2`. Use the same cutoff energy and the same k-point divisions in every cell. Stresses need a high cutoff energy, since a fixed cutoff energy gives each cell a different set of plane waves. `read_elastic("elastic")` checks that each OUTCAR belongs to its cell and has converged, and returns the fitted elastic energy.
+`write_elastic_inputs(crystal, "elastic")` writes one folder with a POSCAR for each strained cell. For VASP add INCAR, KPOINTS and POTCAR and relax the atoms at fixed lattice, `ISIF = 2`. Inputs for LAMMPS and Quantum ESPRESSO, chosen with `code` and `template` as in [`write_order_inputs`](ORDER.md#calculations-with-vasp-lammps-or-quantum-espresso), relax the atoms themselves. For Quantum ESPRESSO set a tight `forc_conv_thr` in the template. Use the same cutoff energy and the same k-point divisions in every cell. Stresses need a high cutoff energy, since a fixed cutoff energy gives each cell a different set of plane waves. `read_elastic("elastic")` checks that each result belongs to its cell and has converged, and returns the fitted elastic energy.
 
 For the phonons, build each strained cell, plan its harmonic calculation with `design_order` and write it with `write_order_inputs`, as for any other crystal. See [harmonic models](HARMONIC.md).
 

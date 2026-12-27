@@ -1,4 +1,4 @@
-"""Checked static VASP stencils for real order-N measurements."""
+"""Displaced structures of a design as input folders, and the fit to the finished calculations."""
 
 import json
 import warnings
@@ -12,14 +12,8 @@ from ..derivatives.differences import GeometryRegistry, TailFit, finite_real
 from ..derivatives.order import OrderMesh
 from ..symmetry.structure import Crystal
 from ..symmetry.supercell import supercell_crystal
-from .vasp import (
-    OUTCAR_TOLERANCE,
-    check_response_loops,
-    read_energy,
-    read_force_constants,
-    read_geometry,
-    vasp_site_permutation,
-)
+from .codes import get_code, template_text
+from .vasp import OUTCAR_TOLERANCE
 
 
 @dataclass
@@ -164,13 +158,17 @@ def _layout(plan, steps, holdout_seed):
     return data, hosts, validation
 
 
-def write_order_inputs(plan, directory, steps, *, holdout_seed=718, max_displacement=None):
-    """Write one POSCAR folder for every displaced structure of a design.
+def write_order_inputs(plan, directory, steps, *, holdout_seed=718, max_displacement=None, code="vasp", template=None):
+    """Write one input folder for every displaced structure of a design.
 
     The new directory also receives a manifest and, unless `holdout_seed` is
-    None, an independent holdout measurement that later tests the fit. Add
-    INCAR, KPOINTS and POTCAR, run VASP in every folder and pass the directory
-    to `fit_order_manifest`. `read_order_plan` recovers the plan later.
+    None, an independent holdout measurement that later tests the fit. Run
+    every folder and pass the directory to `fit_order_manifest`.
+    `read_order_plan` recovers the plan later.
+
+    * VASP: each folder has a POSCAR. Add INCAR, KPOINTS and POTCAR.
+    * LAMMPS: run `lmp -in run.lmp` in each folder.
+    * Quantum ESPRESSO: run `pw.x -in pw.in > pw.out` in each folder.
 
     Parameters
     ----------
@@ -184,14 +182,22 @@ def write_order_inputs(plan, directory, steps, *, holdout_seed=718, max_displace
         Seed of the validation pattern. None saves its calculations.
     max_displacement
         Refuse larger atomic displacements, in Å.
+    code
+        "vasp", "lammps" or "qe".
+    template
+        Path of a file, not used by VASP. For LAMMPS, the commands that define the
+        potential in metal units, such as pair_style and pair_coeff. Types are
+        numbered in the order in which the species first appear. For Quantum
+        ESPRESSO, the pw.x input of the primitive cell. Give absolute paths
+        inside both, since the runs start in their own folders.
 
     Returns
     -------
     dict
         The manifest, also saved as manifest.json.
     """
-    if plan.derivative > 2:
-        raise ValueError("VASP supplies energies, forces and force constants only")
+    program = get_code(code)
+    text = program.prepare(plan.model.crystal, template_text(template), plan.derivative)
     root = Path(directory)
     data, hosts, _ = _layout(plan, steps, holdout_seed)
     if max_displacement is not None:
@@ -204,6 +210,8 @@ def write_order_inputs(plan, directory, steps, *, holdout_seed=718, max_displace
             raise ValueError(
                 f"maximum atomic displacement {actual:.6g} Å exceeds limit {max_displacement}"
             )
+    if code != "vasp":
+        data["code"] = code
     encoded = json.dumps(data, allow_nan=False, indent=2)
     root.mkdir(parents=True, exist_ok=False)
     for rec in data["records"]:
@@ -212,7 +220,8 @@ def write_order_inputs(plan, directory, steps, *, holdout_seed=718, max_displace
         folder.mkdir()
         shift = np.reshape(rec["shift"], (-1, 3))
         frac = host.frac + np.linalg.solve(host.lattice, shift.T).T
-        Crystal(host.lattice, host.species, frac, host.masses).write_poscar(folder / "POSCAR")
+        cell = Crystal(host.lattice, host.species, frac, host.masses)
+        program.write_folder(folder, cell, text, primitive=plan.model.crystal)
     (root / "manifest.json").write_text(encoded + "\n")
     return data
 
@@ -246,33 +255,25 @@ def read_order_plan(directory):
     return OrderPlan(model, data["method"], measurements)
 
 
-def _reader(root, records, hosts, force_atol, warn, fail, derivative=1):
+def _reader(code, root, records, hosts, force_atol, warn, fail, derivative=1):
     names = {r["id"] for r in records}
-    found = {str(p.parent.relative_to(root)) for p in root.rglob("OUTCAR")}
+    found = {str(p.parent.relative_to(root)) for p in root.rglob(code.OUTPUT)}
     if names != found:
         raise ValueError(
-            f"OUTCAR mismatch, missing {sorted(names - found)}, unexpected {sorted(found - names)}"
+            f"{code.OUTPUT} mismatch, missing {sorted(names - found)}, unexpected {sorted(found - names)}"
         )
     seen = set()
     stored = {}
     registries = {key: GeometryRegistry() for key in hosts}
     for r in records:
         name = r["id"]
-        text = (root / name / "OUTCAR").read_text(errors="replace")
-        # Linear response iterates further after the ground-state forces.
-        reached = text.find("EDIFF is reached") if derivative == 2 else text.rfind("EDIFF is reached")
-        if not (
-            0 <= reached < text.rfind("TOTAL-FORCE") < text.rfind("Elapsed time (sec)")
-            and (derivative == 2 or text.count("TOTAL-FORCE") == 1)
-        ):
-            raise ValueError(f"{name}: incomplete, unconverged or nonstatic calculation")
-        if derivative == 2:
-            check_response_loops(text, name)
+        stat = (root / name / code.OUTPUT).stat()
+        if (stat.st_dev, stat.st_ino) in seen:
+            raise ValueError(f"{name}: reused {code.OUTPUT}")
+        seen.add((stat.st_dev, stat.st_ino))
         key = tuple(np.ravel(r["cell"]))
-        host = hosts[key]
         u = np.asarray(r["shift"])
-        permutation = vasp_site_permutation(host.species)
-        f = read_geometry(root, host, permutation, u.shape, name, u, seen)
+        f = code.read_response(root / name, hosts[key], u, derivative)
         if derivative == 1:
             # Translational invariance holds at every displacement, even when
             # higher orders take a point outside the fitted quadratic window.
@@ -284,10 +285,7 @@ def _reader(root, records, hosts, force_atol, warn, fail, derivative=1):
                 warn,
                 fail,
             )
-        elif derivative == 0:
-            f = read_energy(text, name)
         elif derivative == 2:
-            f = read_force_constants(root / name / "vasprun.xml", host, permutation, u)
             flat = f.reshape(u.size, u.size)
             balanced = (flat + flat.T) / 2
             blocks = balanced.reshape(-1, 3, u.size)
@@ -374,7 +372,9 @@ def fit_order_manifest(
     """
     root = Path(directory)
     data, hosts, validation = _layout(plan, steps, holdout_seed)
-    if json.loads((root / "manifest.json").read_text()) != data:
+    saved = json.loads((root / "manifest.json").read_text())
+    code = get_code(saved.pop("code", "vasp"))
+    if saved != data:
         raise ValueError("order manifest differs from expected design or steps")
     h = np.array(data["steps"])
     if fit_steps is not None:
@@ -390,7 +390,7 @@ def fit_order_manifest(
     if not np.isscalar(force_atol) or not np.isfinite(force_atol) or force_atol < 0:
         raise ValueError("expected nonnegative raw force tolerance")
     read = _reader(
-        root, data["records"], hosts, force_atol, residual_warn, residual_raise, plan.derivative
+        code, root, data["records"], hosts, force_atol, residual_warn, residual_raise, plan.derivative
     )
     fit = plan.measure(
         read,

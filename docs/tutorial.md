@@ -266,17 +266,17 @@ full [62.5 62.5 62.5] W/(m K)
 
 The full solution of the Boltzmann equation is larger than the relaxation-time value here, because normal processes redistribute momentum instead of destroying it. The cubic symmetry of the crystal makes the three diagonal elements equal.
 
-## Using VASP instead
+## Using a simulation program instead
 
 Replace the function `forces` by files.
 
-| Step | In this tutorial | With VASP |
+| Step | In this tutorial | With files |
 |---|---|---|
-| Any order | `plan.measure(forces, steps)` | [`write_order_inputs`](ORDER.md#static-vasp-workflow), then `fit_order_manifest` |
+| Any order | `plan.measure(forces, steps)` | [`write_order_inputs`](ORDER.md#calculations-with-vasp-lammps-or-quantum-espresso), then `fit_order_manifest` |
 | Strain | `frequencies_at` | [`write_strain_inputs`](GRUNEISEN.md), then `read_strain` |
-| Polar crystal | none | `LEPSILON` run, then `irrephon.io.vasp.read_dielectric` |
+| Polar crystal | none | VASP run with `LEPSILON`, then `irrephon.io.vasp.read_dielectric` |
 
-The writers create one folder per displaced structure. You add `INCAR`, `KPOINTS` and `POTCAR`, run VASP and pass the folder to the reader. The readers check every `OUTCAR` for electronic convergence, the lattice and the positions.
+The writers create one folder per displaced structure. For VASP you add `INCAR`, `KPOINTS` and `POTCAR`. For LAMMPS and Quantum ESPRESSO you pass a template and get complete inputs. Run the program in every folder and pass the directory to the reader. The readers check that every calculation finished with the right lattice and positions.
 
 Before trusting a result, check these points:
 

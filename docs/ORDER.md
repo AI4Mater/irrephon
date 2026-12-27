@@ -8,7 +8,7 @@ This guide is about steps 2 to 4 of a calculation: count the unknown derivatives
 
 1. `model = OrderMesh(crystal, mesh, N)` finds the independent derivatives. `model.count` is their number.
 2. `plan = design_order(model, "HS-BID")` chooses the displacements. HS-BID is the recommended design for density functional calculations.
-3. With VASP, `write_order_inputs` writes the structures and `fit_order_manifest` reads the results. See the [VASP workflow](#static-vasp-workflow). With a force function in Python, call `plan.measure`.
+3. With VASP, LAMMPS or Quantum ESPRESSO, `write_order_inputs` writes the structures and `fit_order_manifest` reads the results. See [calculations with files](#calculations-with-vasp-lammps-or-quantum-espresso). With a force function in Python, call `plan.measure`.
 
 For ordinary phonons use `OrderMesh(crystal, mesh, 2)` with `design_order(model, "HS-BID")`. One signed pair of displacements per pattern is usually enough. Pass `holdout_seed=None` to both VASP functions to leave out the validation runs, and `select=False` to `fit_order_manifest` when there are fewer than four steps. `model.pairs(result.fit.coefficients)` gives the force constants for `HarmonicModel`.
 
@@ -102,7 +102,7 @@ Following PRB Sec. III C, `quadratic_tail` fits $a+b h^2$ per real response comp
 
 Pass `force_atol` to `measure` as an absolute uncertainty per raw force component in $\mathrm{eV}/\mathrm{Å}$ (default zero). Each differentiated component gets an allowance equal to this tolerance times the sum of the absolute stencil and extrapolation coefficients, combining signed contributions from each shared geometry first. Per-pattern relative thresholds apply only when the residual norm also exceeds the norm of these allowances. `fit.pattern_residuals` retains the ratios, including noisy zero channels. For already differentiated data, pass `response_atol` directly to `fit` in $\mathrm{eV}/\mathrm{Å}^N$. The allowance gates diagnostics and leaves the least-squares solution unchanged.
 
-## Static VASP workflow
+## Calculations with VASP, LAMMPS or Quantum ESPRESSO
 
 Use the same plan, amplitude grid and holdout seed when exporting and fitting. Each design contains a separate repeated-direction probe on the full mesh cell, including for hierarchical and mixed LID training. The full cell can dominate the DFT cost. Inspect the manifest before running any jobs.
 
@@ -113,20 +113,42 @@ plan = design_order(OrderMesh(crystal, mesh, 4), method="HS-BID")
 steps = [0.006, 0.008, 0.018, 0.024]
 data = write_order_inputs(plan, "quartic", steps, holdout_seed=718, max_displacement=0.072)
 print(plan.rank, plan.condition, len(data["records"]))
-# Supply static VASP settings for each cell and collect its OUTCAR.
+# Add INCAR, KPOINTS and POTCAR to every folder and run VASP there.
 result = fit_order_manifest(plan, "quartic", steps, holdout_seed=718, force_atol=5e-7)
 print(result.fit.coefficients, result.fit.coefficient_noise_ratio)
 print(result.holdout_relative, result.step_residuals, result.max_displacement)
 ```
 
-The example steps are illustrative. A repeated order-$N$ stencil can move an atom by up to $N-1$ times the step. The optional `max_displacement` in $\mathrm{Å}$ checks the actual maximum Cartesian displacement over all training and holdout corners before writing. Choose a material-specific limit and check it again when changing derivative order. The writer creates a new directory with grouped POSCARs and a JSON manifest of the primitive structure, directions, signed weights and unique Cartesian shifts. It rejects unresolved periodic geometries and any shared nonzero training and validation displacement. A common zero corner is evaluated once per cell. The reader validates the expected manifest and file inventory, checks one converged static force block per OUTCAR and verifies its positions and POSCAR against the generated displacement. The caller controls electronic settings and POTCAR provenance.
+This example uses VASP, the default. The other programs need a template, and irrephon then writes complete inputs:
+
+```python
+write_order_inputs(plan, "quartic", steps, code="lammps", template="potential.lmp")
+write_order_inputs(plan, "quartic", steps, code="qe", template="primitive.in")
+```
+
+| Program | Template | Written to each folder | Run in each folder | Read back |
+|---|---|---|---|---|
+| VASP | none | `POSCAR` | VASP, after you add `INCAR`, `KPOINTS` and `POTCAR` | `OUTCAR`, also `vasprun.xml` for force constants |
+| LAMMPS | commands that define the potential | `structure.data`, `run.lmp` | `lmp -in run.lmp` | `forces.dump`, `values.txt` |
+| Quantum ESPRESSO | `pw.x` input of the primitive cell | `pw.in` | `pw.x -in pw.in > pw.out` | `pw.out` |
+
+The manifest records the program, so `fit_order_manifest` needs no extra argument. Write absolute paths to potential files, because every run starts in its own folder.
+
+* **LAMMPS.** The template holds commands such as `pair_style` and `pair_coeff`, in `metal` units. Atom types are numbered in the order in which the species first appear in `crystal.species`. LAMMPS accepts only cells whose first vector lies along $x$ and whose second lies in the $xy$ plane. irrephon rotates the cell to fit and rotates the forces and stresses back.
+* **Quantum ESPRESSO.** Your cutoffs, smearing, pseudopotentials and convergence thresholds are kept. irrephon replaces the cell, the atoms, `calculation` and the number of atoms. It divides the k-point grid by the size of a diagonal supercell. For other supercells, or if the division leaves a remainder, it chooses a grid at least as dense as yours. Leave out settings that depend on the number of atoms, such as `nbnd`. Forces are printed with eight decimals in $\mathrm{Ry}/\mathrm{bohr}$, so choose a tight `conv_thr`.
+
+The Quantum ESPRESSO files have been tested with version 7.2 on silicon. The LAMMPS files have so far been tested only against a small stand-in for the program, so check your first run with extra care.
+
+Both supply energies and forces. For designs with `derivative=2`, use VASP or your own Python function.
+
+The example steps are illustrative. A repeated order-$N$ stencil can move an atom by up to $N-1$ times the step. The optional `max_displacement` in $\mathrm{Å}$ checks the actual maximum Cartesian displacement over all training and holdout corners before writing. Choose a material-specific limit and check it again when changing derivative order. The writer creates a new directory with one folder per structure and a JSON manifest of the primitive structure, directions, signed weights and unique Cartesian shifts. It rejects unresolved periodic geometries and any shared nonzero training and validation displacement. A common zero corner is evaluated once per cell. The reader validates the expected manifest and file inventory, checks that each calculation finished, and compares its lattice and positions with the generated displacement. The electronic settings and pseudopotentials are yours to choose.
 
 For harmonic force constants one step without a validation run is enough. Pass `steps=[0.01]` and `holdout_seed=None` to both functions and `select=False` to the reader. `read_order_plan(directory)` recovers the plan from the manifest when the fit happens in a later session.
 
 The same functions handle plans with `derivative=0` and `derivative=2`. `force_atol` then has the units of that quantity.
 
-* Energies come from the free energy `TOTEN`, whose **negative** derivatives with respect to atomic positions give the VASP forces. The holdout uses four patterns because each gives one number. `TOTEN` has eight decimals, so check `fit.coefficient_noise_ratio` with `force_atol=5e-9` or larger.
-* Force constants come from the Hessian in `vasprun.xml`, next to the `OUTCAR` that supplies the positions. The input structure in that file must match the displaced cell, and every electronic loop in the `OUTCAR` must converge. The reader also checks symmetry under exchange and the acoustic sum rule. It has been tested on synthetic files only, since no linear-response output is archived here.
+* VASP energies come from the free energy `TOTEN`, whose **negative** derivatives with respect to atomic positions give the VASP forces. The holdout uses four patterns because each gives one number. `TOTEN` has eight decimals, so check `fit.coefficient_noise_ratio` with `force_atol=5e-9` or larger.
+* VASP force constants come from the Hessian in `vasprun.xml`, next to the `OUTCAR` that supplies the positions. The input structure in that file must match the displaced cell, and every electronic loop in the `OUTCAR` must converge. The reader also checks symmetry under exchange and the acoustic sum rule. It has been tested on synthetic files only, since no linear-response output is archived here.
 
 Fu subset selection is the default and requires at least four steps. Use `select=False, weight_by_step=True` for all-step weighting. Training and validation use separate extrapolations. Use `fit_steps=steps[:-1], select=False` to repeat the fit without the largest step on an ascending grid. Keep the complete original `steps` argument. The reader validates every file, including force balance, even for explicitly omitted amplitudes. `evaluations` counts archived geometries and `fit.evaluations` counts training geometries used by this fit.
 

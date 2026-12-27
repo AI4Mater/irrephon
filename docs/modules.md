@@ -78,14 +78,17 @@ Folder `irrephon/anharmonic`. `self_energy` covers three-phonon processes and `f
 
 ## Files of force calculations
 
-Folder `irrephon/io`. `order` writes the displaced structures of a design and fits the finished calculations. `strain` does the same for phonons of strained cells and `elastic` for their stresses. `vasp` reads and checks single VASP files.
+Folder `irrephon/io`. `order` writes the displaced structures of a design and fits the finished calculations. `strain` does the same for phonons of strained cells and `elastic` for their stresses. `vasp`, `lammps` and `qe` write and read the files of one program, and `codes` selects among them.
 
 ```{eval-rst}
 .. autosummary::
    :toctree: generated
 
+   irrephon.io.codes
    irrephon.io.elastic
+   irrephon.io.lammps
    irrephon.io.order
+   irrephon.io.qe
    irrephon.io.strain
    irrephon.io.vasp
 ```

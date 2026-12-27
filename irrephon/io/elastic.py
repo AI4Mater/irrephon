@@ -7,16 +7,18 @@ import numpy as np
 
 from ..anharmonic.elastic import deformed_crystal, design_strains, fit_strain_energy
 from ..symmetry.structure import Crystal
-from .vasp import check_converged, check_lattice, read_energy, read_stress
+from .codes import get_code, template_text
 
 
-def write_elastic_inputs(crystal, directory, order=4, amplitudes=(0.02, 0.04), *, source="stress", symmetric=False):
-    """Write one POSCAR folder for every strained cell that the elastic energy needs.
+def write_elastic_inputs(crystal, directory, order=4, amplitudes=(0.02, 0.04), *, source="stress", symmetric=False,
+                         code="vasp", template=None):  # fmt: skip
+    """Write one input folder for every strained cell that the elastic energy needs.
 
-    Add INCAR, KPOINTS and POTCAR and run VASP in every folder. Relax the
-    atoms at fixed lattice (ISIF = 2), or keep them fixed for the clamped-ion
-    energy. Use the same cutoff energy and k-point divisions in all cells. The
-    stress needs a high cutoff energy, since the plane waves change with the cell.
+    For VASP add INCAR, KPOINTS and POTCAR to every folder. Relax the atoms at
+    fixed lattice (ISIF = 2), or keep them fixed for the clamped-ion energy.
+    The LAMMPS and Quantum ESPRESSO inputs relax the atoms themselves. Use the
+    same cutoff energy and k-point divisions in all cells. The stress needs a
+    high cutoff energy, since the plane waves change with the cell.
 
     Parameters
     ----------
@@ -32,18 +34,23 @@ def write_elastic_inputs(crystal, directory, order=4, amplitudes=(0.02, 0.04), *
         "stress" or "energy", the result that `read_elastic` will use.
     symmetric
         Only strains that preserve all symmetry.
+    code, template
+        Program and its template, as in `write_order_inputs`.
 
     Returns
     -------
     list of ndarray
         The strains, in the order of the folders.
     """
+    program = get_code(code)
+    text = program.prepare(crystal, template_text(template))
     strains = design_strains(crystal, order, amplitudes, source=source, symmetric=symmetric)
     root = Path(directory)
     root.mkdir(parents=True)
     for i, strain in enumerate(strains):
         (root / f"e{i:03d}").mkdir()
-        deformed_crystal(crystal, strain).write_poscar(root / f"e{i:03d}/POSCAR")
+        cell = deformed_crystal(crystal, strain)
+        program.write_folder(root / f"e{i:03d}", cell, text, primitive=cell, relax=True)
     data = dict(
         format="elastic-1",
         lattice=crystal.lattice.tolist(),
@@ -54,6 +61,7 @@ def write_elastic_inputs(crystal, directory, order=4, amplitudes=(0.02, 0.04), *
         source=source,
         symmetric=bool(symmetric),
         strains=[s.tolist() for s in strains],
+        code=code,
     )
     (root / "elastic.json").write_text(json.dumps(data, indent=2, allow_nan=False) + "\n")
     return strains
@@ -65,7 +73,7 @@ def read_elastic(directory):
     Parameters
     ----------
     directory
-        Folder with elastic.json and one OUTCAR per strained cell.
+        Folder with elastic.json and the results of every strained cell.
 
     Returns
     -------
@@ -78,13 +86,11 @@ def read_elastic(directory):
         raise ValueError("expected an elastic-1 folder")
     crystal = Crystal(np.array(data["lattice"]), data["species"], np.array(data["frac"]), np.array(data["masses"]))
     strains, values = np.array(data["strains"]), []
-    read = read_stress if data["source"] == "stress" else read_energy
+    program = get_code(data.get("code", "vasp"))
     for i, strain in enumerate(strains):
-        path = root / f"e{i:03d}/OUTCAR"
-        if not path.is_file():
-            raise ValueError(f"{path} is missing")
-        check_lattice(path, deformed_crystal(crystal, strain).lattice)
-        check_converged(path)
-        values.append(read(path.read_text(errors="replace"), path.parent.name))
+        folder = root / f"e{i:03d}"
+        if not (folder / program.OUTPUT).is_file():
+            raise ValueError(f"{folder / program.OUTPUT} is missing")
+        values.append(program.read_strained(folder, deformed_crystal(crystal, strain), data["source"]))
     key = "stresses" if data["source"] == "stress" else "energies"
     return fit_strain_energy(crystal, strains, order=data["order"], symmetric=data["symmetric"], **{key: values})

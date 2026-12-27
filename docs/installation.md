@@ -43,7 +43,7 @@ Continue with the [tutorial](tutorial.md).
 
 irrephon does not calculate forces itself. The tutorial uses a simple spring model, so you can follow it without other software. For real materials you need one of these:
 
-- VASP. irrephon writes the displaced structures and reads the forces, see the [VASP workflow](ORDER.md#static-vasp-workflow). It does not include pseudopotentials.
+- VASP, LAMMPS or Quantum ESPRESSO. irrephon writes their input and reads their results, see [calculations with these programs](ORDER.md#calculations-with-vasp-lammps-or-quantum-espresso). It does not include pseudopotentials or interatomic potentials.
 - Any other DFT code, machine-learning potential or force field that you can call from Python, see [force measurements](ORDER.md#force-measurements).
 
 ## Install from source

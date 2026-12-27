@@ -14,7 +14,7 @@ Import the public classes and functions listed here from `irrephon`. Call method
 | Count irreducible derivatives | {py:class}`~irrephon.OrderMesh`, {py:func}`~irrephon.invariant_counts` | [Any order](theory/2-symmetry.md#any-order) |
 | Compare derivatives with a published table | {py:class}`~irrephon.SymmetryCoordinates` | [Coordinates](theory/2-symmetry.md#choice-of-coordinates) |
 | Plan displaced supercells | {py:func}`~irrephon.design_order` | [Designs](theory/3-measurement.md#designs) |
-| Exchange files with VASP | {py:func}`~irrephon.write_order_inputs`, {py:func}`~irrephon.fit_order_manifest` | [Fitting](theory/3-measurement.md#fitting-and-its-quality) |
+| Exchange files with VASP, LAMMPS or Quantum ESPRESSO | {py:func}`~irrephon.write_order_inputs`, {py:func}`~irrephon.fit_order_manifest` | [Fitting](theory/3-measurement.md#fitting-and-its-quality) |
 | Compute phonon frequencies | {py:class}`~irrephon.HarmonicModel` | [Phonons](theory/1-lattice-dynamics.md#harmonic-phonons) |
 | Follow branches along a path | {py:func}`~irrephon.band_structure` | [Branches](theory/2-symmetry.md#following-a-branch) |
 | Find the structures that an unstable mode can lead to | {py:func}`~irrephon.mode_patterns`, then {py:func}`~irrephon.distortions` | [Freezing in](theory/2-symmetry.md#freezing-in-a-mode) |
@@ -57,7 +57,7 @@ Describe the crystal, then ask what symmetry allows. `symmetry_report` answers f
 
 ## Displacement designs and fits
 
-`design_order` returns an {py:class}`~irrephon.derivatives.design.OrderPlan`. Its method `measure` calls a Python force function and returns an {py:class}`~irrephon.derivatives.design.OrderFit`. For VASP use the writer and reader below. The reader returns an {py:class}`~irrephon.io.order.OrderValidation`, which contains the fit and the prediction of the holdout. Harmonic force constants use the same functions with order 2.
+`design_order` returns an {py:class}`~irrephon.derivatives.design.OrderPlan`. Its method `measure` calls a Python force function and returns an {py:class}`~irrephon.derivatives.design.OrderFit`. For VASP, LAMMPS and Quantum ESPRESSO use the writer and reader below. The reader returns an {py:class}`~irrephon.io.order.OrderValidation`, which contains the fit and the prediction of the holdout. Harmonic force constants use the same functions with order 2.
 
 ```{eval-rst}
 .. currentmodule:: irrephon

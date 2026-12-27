@@ -17,7 +17,52 @@ from ..symmetry.structure import Crystal
 # A VASP TOTAL-FORCE coordinate printed to five decimals is off by at most
 # 5e-6 Å per component, about 1e-5 Å in length. This window accepts that
 # printout and still rejects a 0.01 Å step that is wrong by about a percent.
+OUTPUT = "OUTCAR"
 OUTCAR_TOLERANCE = 2e-5
+
+
+def prepare(crystal, template, derivative=1):
+    """VASP inputs other than POSCAR are left to the caller."""
+    if template is not None:
+        raise ValueError("VASP takes no template, add INCAR, KPOINTS and POTCAR to every folder")
+    if derivative > 2:
+        raise ValueError("VASP supplies energies, forces and force constants only")
+
+
+def write_folder(folder, cell, template=None, *, primitive=None, relax=False):
+    """Write the POSCAR of one cell."""
+    cell.write_poscar(Path(folder) / "POSCAR")
+
+
+def read_response(folder, host, shift, derivative):
+    """Energy in eV, forces in eV/Å or force constants in eV/Å² of `host` displaced by `shift`."""
+    folder = Path(folder)
+    name = folder.name
+    text = (folder / OUTPUT).read_text(errors="replace")
+    # Linear response iterates further after the ground-state forces.
+    reached = text.find("EDIFF is reached") if derivative == 2 else text.rfind("EDIFF is reached")
+    if not (
+        0 <= reached < text.rfind("TOTAL-FORCE") < text.rfind("Elapsed time (sec)")
+        and (derivative == 2 or text.count("TOTAL-FORCE") == 1)
+    ):
+        raise ValueError(f"{name}: incomplete, unconverged or nonstatic calculation")
+    if derivative == 2:
+        check_response_loops(text, name)
+    permutation = vasp_site_permutation(host.species)
+    forces = read_geometry(folder.parent, host, permutation, shift.shape, name, shift, set())
+    if derivative == 1:
+        return forces
+    if derivative == 0:
+        return read_energy(text, name)
+    return read_force_constants(folder / "vasprun.xml", host, permutation, shift)
+
+
+def read_strained(folder, cell, source):
+    """True stress in GPa, positive under tension, or energy in eV of a strained cell."""
+    path = Path(folder) / OUTPUT
+    check_lattice(path, cell.lattice)
+    check_converged(path)
+    return (read_stress if source == "stress" else read_energy)(path.read_text(errors="replace"), path.parent.name)
 
 
 def vasp_site_permutation(species: list[str]) -> np.ndarray:

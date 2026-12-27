@@ -27,8 +27,8 @@ irrephon is an open-source Python package for harmonic and anharmonic lattice dy
 
 **Calculators**
 
-- Built-in VASP input and output
-- Python interface for any other source of energies, forces or force constants, such as DFT codes, machine-learning potentials and classical force fields
+- Built-in input and output for VASP, LAMMPS and Quantum ESPRESSO
+- Python interface for any other source of energies, forces or force constants, such as other DFT codes, machine-learning potentials and classical force fields
 
 ## Why use it?
 
@@ -65,7 +65,7 @@ print(plan.pattern_count, "displacement patterns, each with both signs")
 5 displacement patterns, each with both signs
 ```
 
-Then write the structures for VASP with [`write_order_inputs`](https://irrephon.readthedocs.io/en/latest/ORDER.html#static-vasp-workflow), or pass your own force function to `plan.measure`. The [tutorial](https://irrephon.readthedocs.io/en/latest/tutorial.html) goes all the way to thermal conductivity and runs on a laptop in seconds.
+Then write the structures for VASP, LAMMPS or Quantum ESPRESSO with [`write_order_inputs`](https://irrephon.readthedocs.io/en/latest/ORDER.html#calculations-with-vasp-lammps-or-quantum-espresso), or pass your own force function to `plan.measure`. The [tutorial](https://irrephon.readthedocs.io/en/latest/tutorial.html) goes all the way to thermal conductivity and runs on a laptop in seconds.
 
 Python 3.11 or newer is required. The only dependencies are NumPy and spglib.
 

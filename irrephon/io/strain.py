@@ -19,6 +19,7 @@ from ..harmonic.model import HarmonicModel, as_harmonic, same_crystal
 from ..harmonic.nac import NacStrainDerivative, NacStrainPath
 from ..symmetry.operations import space_group_operations
 from ..symmetry.structure import Crystal
+from .codes import get_code, template_text
 from .order import fit_order_manifest, read_order_plan, write_order_inputs
 from .vasp import read_dielectric
 
@@ -46,6 +47,8 @@ def write_strain_inputs(
     maximum_displacement=0.01,
     polar=False,
     internal=None,
+    code="vasp",
+    template=None,
 ):
     """Write harmonic calculations at several strains, for direct differences.
 
@@ -83,7 +86,13 @@ def write_strain_inputs(
         Prepare dielectric calculations.
     internal
         Shifts in Å per unit strain.
+    code, template
+        Program and its template, as in `write_order_inputs`. Dielectric
+        calculations need VASP.
     """
+    if polar and code != "vasp":
+        raise ValueError("polar=True needs VASP, which supplies the dielectric tensors")
+    get_code(code).prepare(crystal, template_text(template))
     steps = _steps(steps)
     root = Path(directory)
     if root.exists():
@@ -124,7 +133,8 @@ def write_strain_inputs(
     text = json.dumps(data, indent=2, allow_nan=False)
     root.mkdir(parents=True)
     for label, plan in plans.items():
-        write_order_inputs(plan, root / label / "harmonic", (maximum_displacement,), holdout_seed=None)
+        write_order_inputs(plan, root / label / "harmonic", (maximum_displacement,), holdout_seed=None,
+                           code=code, template=template)  # fmt: skip
         if polar:
             (root / label / "dielectric").mkdir()
             plan.model.crystal.write_poscar(root / label / "dielectric/POSCAR")
