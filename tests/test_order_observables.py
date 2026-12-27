@@ -11,11 +11,11 @@ from pathlib import Path
 import numpy as np
 
 from irrephon.dynamical import eigenvalues_to_thz
-from irrephon.fitting import supercell_crystal, vasp_site_permutation
 from irrephon.order import OrderMesh
 from irrephon.order_design import OrderCell, _fractions, _simple_basis, design_order
 from irrephon.order_io import fit_order_manifest, write_order_inputs
-from irrephon.realspace import outcar_header
+from irrephon.supercell import supercell_crystal
+from irrephon.vasp import outcar_header, vasp_site_permutation
 from benchmarks.reproduce_order import bond_model
 from irrephon.structure import Crystal
 from irrephon.supercell import cells_in_supercell

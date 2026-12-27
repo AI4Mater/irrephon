@@ -1,27 +1,26 @@
 """Direct strain derivatives of phonons from force calculations on strained cells.
 
 Each strain amplitude has a compressed and an expanded cell. Every cell carries
-a complete harmonic measurement in the `joint_io` layout. Polar crystals also
+a complete harmonic measurement from `write_order_inputs`. Polar crystals also
 need Born charges and the dielectric tensor of each strained primitive cell.
 """
 
 import json
-import re
 import warnings
 from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
 
-from .fitting import _OUTCAR_TOLERANCE, _cartesian_mismatch, vasp_site_permutation
 from .gruneisen import _shifts, mode_derivatives, relaxed_crystal, strain_tensor, strained_crystal
 from .harmonic import HarmonicModel, as_harmonic, same_crystal
-from .joint import design_measurements
-from .joint_io import fit_joint_manifest, write_joint_manifest
 from .nac import NacStrainDerivative, NacStrainPath
-from .realspace import check_converged, check_lattice, check_response_loops, read_force_table
+from .order import OrderMesh
+from .order_design import design_order
+from .order_io import fit_order_manifest, read_order_plan, write_order_inputs
 from .structure import Crystal
 from .symmetry import space_group_operations
+from .vasp import read_dielectric
 
 _SIGNS = (("minus", -1), ("plus", 1))
 
@@ -51,12 +50,12 @@ def write_strain_inputs(
     """Write harmonic calculations at several strains, for direct differences.
 
     A new directory receives two harmonic measurements per amplitude, one for
-    each sign.
+    each sign, in `s00_plus/harmonic`, `s00_minus/harmonic` and so on.
 
     `strain` is 1, 2 or 3 for log length, area or volume in the first lattice
     directions, or a symmetric Cartesian tensor. `steps` are the amplitudes s
     in exp(s E).
-    With `polar=True` each cell gains a `dielectric/POSCAR` for a static
+    With `polar=True` each cell also gets a POSCAR in `s00_plus/dielectric` for a static
     LEPSILON calculation. Reduced atomic coordinates stay fixed unless
     `internal` gives the Cartesian shift of each atom in Å per unit s, from
     `internal_response` or a measurement. The first-order shift is enough,
@@ -77,7 +76,7 @@ def write_strain_inputs(
     strain
         Strain direction.
     method
-        Harmonic measurement design.
+        Harmonic measurement design, as in `design_order`.
     maximum_displacement
         Largest atomic displacement in Å.
     polar
@@ -107,9 +106,9 @@ def write_strain_inputs(
     for i, h in enumerate(steps):
         for name, sign in _SIGNS:
             cell = relaxed_crystal(crystal, sign * h, tensor, internal)
-            plans[f"s{i:02d}_{name}"] = design_measurements(cell, mesh, method)
+            plans[f"s{i:02d}_{name}"] = design_order(OrderMesh(cell, mesh, 2), method)
     data = dict(
-        format="strain-1",
+        format="strain-2",
         lattice=crystal.lattice.tolist(),
         species=list(crystal.species),
         frac=crystal.frac.tolist(),
@@ -117,6 +116,7 @@ def write_strain_inputs(
         mesh=np.asarray(mesh).tolist(),
         strain=tensor.tolist(),
         steps=steps.tolist(),
+        maximum_displacement=float(maximum_displacement),
         polar=bool(polar),
     )
     if internal is not None:
@@ -124,10 +124,10 @@ def write_strain_inputs(
     text = json.dumps(data, indent=2, allow_nan=False)
     root.mkdir(parents=True)
     for label, plan in plans.items():
-        write_joint_manifest(plan, root / label, maximum_displacement)
+        write_order_inputs(plan, root / label / "harmonic", (maximum_displacement,), holdout_seed=None)
         if polar:
             (root / label / "dielectric").mkdir()
-            plan.crystal.write_poscar(root / label / "dielectric/POSCAR")
+            plan.model.crystal.write_poscar(root / label / "dielectric/POSCAR")
     (root / "strain.json").write_text(text + "\n")
 
 
@@ -136,40 +136,6 @@ def _steps(steps):
     if not len(h) or not np.isfinite(h).all() or h[0] <= 0 or h[-1] > 0.2 or np.any(np.diff(h) < 1e-9):
         raise ValueError("expected distinct positive strain steps, at most 0.2")
     return h
-
-
-def read_dielectric(path, crystal):
-    """Born charges in package layout and atom order, and the ion-clamped dielectric tensor.
-
-    Reads the last tensors of a VASP LEPSILON or LCALCEPS OUTCAR for this primitive cell.
-    """
-    text = Path(path).read_text(errors="replace")
-    order = vasp_site_permutation(crystal.species)
-    positions, _ = read_force_table(path, crystal.n_atoms)
-    expected = crystal.cartesian[order]
-    if positions is None or _cartesian_mismatch(positions, expected, crystal.lattice) > _OUTCAR_TOLERANCE:
-        raise ValueError(f"{path} positions missing or from another cell")
-    check_lattice(path, crystal.lattice)
-    check_converged(path)
-    check_response_loops(text, path)
-    number = r"\s+[-+0-9.Ee]+"
-    dielectric = re.findall(
-        r"MACROSCOPIC STATIC DIELECTRIC TENSOR \(including local field effects(?: in DFT)?\)\s*\n\s*-+\s*\n"
-        rf"((?:(?:{number}){{3}}\s*\n){{3}})",
-        text,
-    )
-    charges = re.findall(
-        r"BORN EFFECTIVE CHARGES \(including local field effects\)[^\n]*\n\s*-+\s*\n"
-        rf"((?:\s*ion\s+\d+\s*\n(?:\s*[123](?:{number}){{3}}\s*\n){{3}}){{{crystal.n_atoms}}})",
-        text,
-    )
-    if not dielectric or not charges:
-        raise ValueError(f"{path} lacks a dielectric tensor or Born charges with local fields")
-    epsilon = np.array(dielectric[-1].split(), float).reshape(3, 3)
-    rows = [line.split()[1:] for line in charges[-1].splitlines() if line.strip() and "ion" not in line]
-    born = np.empty((crystal.n_atoms, 3, 3))
-    born[order] = np.array(rows, float).reshape(-1, 3, 3)
-    return born, epsilon
 
 
 @dataclass
@@ -263,7 +229,7 @@ class DirectStrain:
 def read_strain(directory, *, reference=None, residual_warn=0.01, residual_raise=0.10):
     """Read the calculations of `write_strain_inputs` and fit every strained cell.
 
-    Residual limits are those of `fit_joint_manifest`. Polar tensors are
+    Residual limits are those of `fit_order_manifest`. Polar tensors are
     projected onto the symmetry of their strained cell.
 
     Parameters
@@ -282,7 +248,9 @@ def read_strain(directory, *, reference=None, residual_warn=0.01, residual_raise
     """
     root = Path(directory)
     data = json.loads((root / "strain.json").read_text())
-    if data["format"] != "strain-1":
+    if data["format"] == "strain-1":
+        raise ValueError(f"{root} was written by irrephon 0.1.0, read it with that version")
+    if data["format"] != "strain-2":
         raise ValueError("unsupported strain manifest format")
     crystal = Crystal(np.array(data["lattice"]), data["species"], np.array(data["frac"]), np.array(data["masses"]))
     mesh = np.array(data["mesh"])
@@ -293,13 +261,19 @@ def read_strain(directory, *, reference=None, residual_warn=0.01, residual_raise
         for name, sign in _SIGNS:
             folder = root / f"s{i:02d}_{name}"
             target = relaxed_crystal(crystal, sign * h, data["strain"], internal)
-            plan, fit = fit_joint_manifest(folder, residual_warn=residual_warn, residual_raise=residual_raise)
-            if not same_crystal(plan.crystal, target) or not np.array_equal(plan.mesh, mesh):
+            plan = read_order_plan(folder / "harmonic")
+            if not same_crystal(plan.model.crystal, target) or not np.array_equal(plan.model.mesh, mesh):
                 raise ValueError(f"{folder} manifest does not match its strained cell")
-            for j, probe in enumerate(plan.probes):
-                for side in ("plus", "minus"):
-                    check_lattice(folder / f"p{j:03d}_{side}/OUTCAR", target.lattice @ probe.supercell)
-            pairs = plan.pairs(fit)
+            result = fit_order_manifest(
+                plan,
+                folder / "harmonic",
+                (data["maximum_displacement"],),
+                holdout_seed=None,
+                select=False,
+                residual_warn=residual_warn,
+                residual_raise=residual_raise,
+            )
+            pairs = plan.model.pairs(result.fit.coefficients)
             if data["polar"]:
                 born, dielectric = read_dielectric(folder / "dielectric/OUTCAR", target)
                 pair.append(

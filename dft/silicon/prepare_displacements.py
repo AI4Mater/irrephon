@@ -1,7 +1,7 @@
 """Write the silicon force jobs from one relaxed primitive POSCAR.
 
 The primitive cell is diamond Si. A 2x2x2 mesh has irreducible points Gamma,
-L and X. Each point uses the Fu minimum supercell and one probe, so there
+L and X. Each point has one pattern in its smallest supercell, so there
 are six displaced cells. Phonopy supplies the independent reference on the
 16-atom 2x2x2 primitive supercell, with a central difference of 0.01 A.
 
@@ -11,7 +11,6 @@ mesh of the primitive cell. Electronic settings match the relaxation.
 
 from __future__ import annotations
 
-import json
 import shutil
 import sys
 from pathlib import Path
@@ -22,9 +21,10 @@ from phonopy import Phonopy
 from phonopy.interface.vasp import write_vasp
 from phonopy.structure.atoms import PhonopyAtoms
 
-from irrephon.interpolate import irreducible_mesh, mesh_points
+from irrephon.order import OrderMesh
+from irrephon.order_design import design_order
+from irrephon.order_io import write_order_inputs
 from irrephon.structure import Crystal
-from irrephon.supercell import minimum_supercell
 from irrephon.symmetry import idealize_crystal
 
 PRIMITIVE_MESH = 12
@@ -88,23 +88,6 @@ def kmesh(crystal: Crystal, supercell: np.ndarray) -> np.ndarray:
     return np.maximum(1, np.rint(lengths / spacing).astype(int))
 
 
-def physical_label(q: np.ndarray) -> str:
-    """Gamma, L ([111] in Cartesian reciprocal space), or X (a cube axis)."""
-    q = np.mod(np.asarray(q, dtype=float), 1.0)
-    if np.max(np.abs(q)) < 1e-8:
-        return "G"
-    k = _RECIPROCAL @ q
-    direction = np.abs(k) / np.linalg.norm(k)
-    if np.max(np.abs(direction - direction[0])) < 1e-6:
-        return "L"
-    if np.max(direction) > 0.9:
-        return "X"
-    raise ValueError(f"mesh point {q} is neither Gamma, L nor X")
-
-
-_RECIPROCAL = None
-
-
 def require_diamond(crystal: Crystal) -> Crystal:
     """Keep the relaxed cell when it is already Fd-3m. Otherwise snap it."""
     cell = (crystal.lattice.T, crystal.frac, [14, 14])
@@ -137,14 +120,13 @@ def write_run(directory: Path, label: str, poscar: Path, mesh: np.ndarray) -> No
         + " ".join(str(int(n)) for n in mesh)
         + "\n0 0 0\n"
     )
-    name = "si_" + label.replace("q_", "").replace("_00_plus", "p").replace("_00_minus", "m").replace("phonopy_", "ph")
+    name = "si_" + label
     script = directory / "run_one.sh"
     script.write_text(RUN_SCRIPT.format(name=name))
     script.chmod(0o755)
 
 
 def main() -> None:
-    global _RECIPROCAL
     if len(sys.argv) != 3:
         raise SystemExit("usage: prepare_displacements.py CONTCAR OUTPUT_DIR")
     source = Path(sys.argv[1])
@@ -152,28 +134,17 @@ def main() -> None:
     if root.exists() and any(root.iterdir()):
         raise SystemExit(f"{root} is not empty")
     crystal = require_diamond(Crystal.from_poscar(source))
-    _RECIPROCAL = 2.0 * np.pi * np.linalg.inv(crystal.lattice).T
     # Four primitive cells fill the conventional cube.
     conventional = float((4.0 * abs(np.linalg.det(crystal.lattice))) ** (1.0 / 3.0))
     print(f"conventional cubic a = {conventional:.6f} A")
-    points = irreducible_mesh(crystal, mesh_points(PHONOPY_SUPERCELL))
-    labels = {}
-    from irrephon.fitting import write_displacement_manifest
-
-    manifest_root = root / "manifests"
-    for q in points:
-        label = physical_label(q)
-        if label in labels:
-            raise SystemExit(f"two irreducible points labeled {label}")
-        labels[label] = [float(value) for value in q]
-        directory = manifest_root / f"q_{label}"
-        write_displacement_manifest(crystal, q, str(directory), maximum_displacement=STEP)
-        mesh = kmesh(crystal, minimum_supercell(q))
-        manifest = json.loads((directory / "manifest.json").read_text())
-        print(f"q_{label} q={np.round(q, 5)} supercell={manifest['supercell']} records={len(manifest['records'])} kmesh={mesh.tolist()}")
-        for record in manifest["records"]:
-            write_run(root / "run" / f"q_{label}_{record['id']}", f"q_{label}_{record['id']}", directory / record["poscar"], mesh)
-    (manifest_root / "labels.json").write_text(json.dumps({"step_A": STEP, "primitive_mesh": PRIMITIVE_MESH, "q": labels}, indent=2) + "\n")
+    plan = design_order(OrderMesh(crystal, PHONOPY_SUPERCELL, 2), "HS-BID", overbundle=False)
+    # Pass this folder to fit_order_manifest after copying each OUTCAR back.
+    manifest = write_order_inputs(plan, root / "harmonic", (STEP,), holdout_seed=None)
+    for record in manifest["records"]:
+        name, supercell = record["id"], np.array(record["cell"])
+        mesh = kmesh(crystal, supercell)
+        print(f"{name} supercell={supercell.tolist()} kmesh={mesh.tolist()}")
+        write_run(root / "run" / name, name, root / "harmonic" / name / "POSCAR", mesh)
     crystal.write_poscar(root / "POSCAR")
 
     atoms = PhonopyAtoms(symbols=list(crystal.species), cell=crystal.lattice.T, scaled_positions=crystal.frac, masses=crystal.masses)

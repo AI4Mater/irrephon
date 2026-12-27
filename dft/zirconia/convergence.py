@@ -3,8 +3,8 @@ from collections import Counter
 
 import numpy as np
 
-from irrephon.fitting import _cartesian_mismatch, _OUTCAR_TOLERANCE
-from irrephon.realspace import read_force_table
+from irrephon.vasp import _OUTCAR_TOLERANCE, _cartesian_mismatch
+from irrephon.vasp import read_force_table
 from irrephon.structure import Crystal
 from .vasp_inputs import ROOT, prepare, verify_grid
 

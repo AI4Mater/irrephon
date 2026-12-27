@@ -5,10 +5,10 @@ from phonopy.physical_units import get_physical_units
 
 from irrephon.dynamical import dynamical_matrix, eigenvalues_to_thz
 from irrephon.interpolate import expand_mesh, pairs_from_mesh
-from irrephon.joint_io import fit_joint_manifest
 from irrephon.nac import NonanalyticCorrection
 from benchmarks.reproduce_prb import _zirconia_points
 from irrephon.spectra import phonon_spectrum
+from dft.joint_archive import read_archive
 from .table_iii import ROOT, REFERENCE, partners, project
 
 
@@ -48,15 +48,16 @@ def path():
 
 
 def spectra():
-    plan, fit = fit_joint_manifest(ROOT / "hs_bid")
-    c, pairs = plan.crystal, plan.pairs(fit)
-    printed = printed_pairs(c, plan.mesh)
+    archive = read_archive(ROOT / "hs_bid")
+    c, mesh_matrix = archive.plan.model.crystal, archive.plan.model.mesh
+    pairs = archive.pairs(archive.fit())
+    printed = printed_pairs(c, mesh_matrix)
     distance, ticks, waves = path()
     units = get_physical_units()
     with np.load(ROOT / "dielectric/tensors.npz") as data:
         opts = dict(born=data["born"], dielectric=data["dielectric"], nac_factor=units.Hartree*units.Bohr)
     correction = NonanalyticCorrection(c, **opts)
-    short = correction.remove_from_pairs(pairs, plan.mesh)
+    short = correction.remove_from_pairs(pairs, mesh_matrix)
     mass = np.sqrt(np.repeat(c.masses, 3))
     values = []
     for i, q in enumerate(waves):
@@ -66,11 +67,11 @@ def spectra():
         values.append(eigenvalues_to_thz(np.linalg.eigvalsh(matrices)))
     values = np.array(values)
     # Cross-check endpoints, mesh points and points inside each segment through the public API.
-    mesh = np.max(abs(waves @ plan.mesh - np.rint(waves @ plan.mesh)), axis=1) < 1e-10
+    mesh = np.max(abs(waves @ mesh_matrix - np.rint(waves @ mesh_matrix)), axis=1) < 1e-10
     indices = np.unique(np.r_[np.flatnonzero(mesh), 81, 407, 559, 809])
     for i in indices:
         ray = waves[-2] if i == len(waves)-1 else waves[1]
-        for j, kw in [(1, {}), (2, dict(opts, supercell=plan.mesh, q_direction=ray))]:
+        for j, kw in [(1, {}), (2, dict(opts, supercell=mesh_matrix, q_direction=ray))]:
             result = phonon_spectrum(c, pairs, [waves[i]], **kw)[0]
             np.testing.assert_allclose(np.sort(result.frequencies), values[i, j], atol=2e-6, rtol=0)
     np.testing.assert_allclose(values[mesh][1:-1, 1], values[mesh][1:-1, 2], atol=1e-7)

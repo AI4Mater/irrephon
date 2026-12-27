@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import numpy as np
 
+from .structure import Crystal
 from .symmetry import WAVEVECTOR_RTOL, clean_wavevector, is_gamma
 
 
@@ -80,6 +81,27 @@ def cells_in_supercell(supercell: np.ndarray) -> np.ndarray:
                 if np.all(local >= -1e-8) and np.all(local < 1.0 - 1e-8):
                     found.append([i, j, k])
     return np.array(found, dtype=int)
+
+
+def supercell_crystal(crystal: Crystal, supercell: np.ndarray) -> Crystal:
+    """Supercell with sites in cell-major order.
+
+    VASP POSCAR output groups those sites by species. `write_poscar` does that,
+    and `vasp_site_permutation` maps the grouped force rows back.
+    """
+    cells = cells_in_supercell(supercell)
+    species = []
+    frac = []
+    masses = []
+    matrix = np.asarray(supercell, dtype=float)
+    for cell in cells:
+        for kappa in range(crystal.n_atoms):
+            species.append(crystal.species[kappa])
+            local = np.linalg.solve(matrix, crystal.frac[kappa] + cell.astype(float))
+            frac.append(local)
+            masses.append(crystal.masses[kappa])
+    lattice = crystal.lattice @ matrix
+    return Crystal(lattice, species, np.array(frac), np.array(masses))
 
 
 def _smith_normal_form(matrix: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:

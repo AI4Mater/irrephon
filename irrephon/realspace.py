@@ -1,4 +1,4 @@
-"""Real-space force constants: acoustic sum rule, symmetrization, and file input.
+"""Real-space force constants: acoustic sum rule, symmetrization, and model forces.
 
 The acoustic sum rule is a condition on the pair force constants,
 sum_{R, κ'} Φ(κ, κ'; R) = 0. Correcting one Fourier component at Γ leaves
@@ -7,14 +7,12 @@ a jump in the acoustic branches as q moves away from Γ.
 
 from __future__ import annotations
 
-import re
-from pathlib import Path
-
 import numpy as np
 
 from .dynamical import Pair
 from .mechanical import atom_map, cartesian_rotation
 from .structure import Crystal
+from .supercell import cells_in_supercell
 
 
 def pair_acoustic_residual(pairs: list[Pair], n_atoms: int) -> float:
@@ -95,130 +93,6 @@ def symmetrize_force_constants(crystal: Crystal, pairs: list[Pair], symprec: flo
     return _enforce_reciprocity(scaled)
 
 
-def read_forces(path: str, n_atoms: int) -> np.ndarray:
-    """Last TOTAL-FORCE block of a VASP OUTCAR, or a plain n_atoms×3 table.
-
-    The last TOTAL-FORCE block must contain exactly `n_atoms` force rows.
-    A shorter final block is not replaced by an earlier one, and a longer
-    block is not truncated. A file with no TOTAL-FORCE header is accepted
-    only when it is exactly `n_atoms` lines of three floats. Positions printed
-    beside an OUTCAR force are available from `read_force_table`.
-    """
-    _positions, forces = read_force_table(path, n_atoms)
-    return forces
-
-
-def read_force_table(path: str, n_atoms: int) -> tuple[np.ndarray | None, np.ndarray]:
-    """Forces, and the Cartesian positions printed with them when the file has any.
-
-    An OUTCAR TOTAL-FORCE row is position then force. A plain three-column
-    table has no positions, so the first return is None. Positions are the
-    only way to tell which displaced structure produced a force file.
-    """
-    with open(path) as stream:
-        text = stream.read().splitlines()
-    headers = [index for index, line in enumerate(text) if "TOTAL-FORCE" in line]
-    if headers:
-        rows = _total_force_rows(text, headers[-1])
-        if len(rows) != n_atoms:
-            raise ValueError(f"{path} last TOTAL-FORCE block has {len(rows)} rows, expected {n_atoms}")
-        array = np.array(rows, dtype=float)
-        if not np.all(np.isfinite(array)):
-            raise ValueError(f"{path} TOTAL-FORCE block contains a non-finite value")
-        return array[:, :3], array[:, 3:6]
-    rows = []
-    for line in text:
-        if not line.strip():
-            continue
-        values = line.split()
-        if len(values) != 3:
-            raise ValueError(f"{path} has no TOTAL-FORCE block and is not an {n_atoms}×3 force table")
-        try:
-            rows.append([float(values[0]), float(values[1]), float(values[2])])
-        except ValueError as exc:
-            raise ValueError(f"{path} has no TOTAL-FORCE block and is not an {n_atoms}×3 force table") from exc
-    if len(rows) != n_atoms:
-        raise ValueError(f"{path} has {len(rows)} force rows, expected {n_atoms}")
-    table = np.array(rows, dtype=float)
-    if not np.all(np.isfinite(table)):
-        raise ValueError(f"{path} force table contains a non-finite value")
-    return None, table
-
-
-def check_lattice(path, lattice, tolerance=2e-5):
-    """Compare the last lattice printed in an OUTCAR with the columns of `lattice`.
-
-    Positions and volume do not determine the cell. A strain can keep both.
-    """
-    lines = Path(path).read_text(errors="replace").splitlines()
-    starts = [i for i, line in enumerate(lines) if "direct lattice vectors" in line]
-    if not starts:
-        raise ValueError(f"{path} has no lattice vectors")
-    rows = [_lattice_row(line) for line in lines[starts[-1] + 1 : starts[-1] + 4]]
-    if [len(row) for row in rows] != [3, 3, 3]:
-        raise ValueError(f"{path} has unreadable lattice vectors")
-    if np.max(abs(np.array(rows, float) - lattice.T)) > tolerance:
-        raise ValueError(f"{path} lattice vectors belong to another cell")
-
-
-def _lattice_row(line):
-    """The direct vector in the first three of six columns."""
-    words = line.split()
-    if len(words) != 6:
-        # VASP's nine-decimal columns can touch without spaces.
-        words = re.findall(r"-?\d+\.\d{9}", line)
-    try:
-        return [float(word) for word in words[:3]]
-    except ValueError:
-        return []
-
-
-def check_converged(path):
-    """Require a finished OUTCAR whose last forces follow a converged electronic loop."""
-    text = Path(path).read_text(errors="replace")
-    last = text.rfind("TOTAL-FORCE")
-    loop = max((m.start() for m in re.finditer(r"Iteration\s+\d+\(\s*1\)", text[: max(last, 0)])), default=-1)
-    if not loop < text.rfind("EDIFF is reached", 0, max(last, 0)) < last < text.rfind("Elapsed time (sec)"):
-        raise ValueError(f"{path} is incomplete or its electronic loop is unconverged")
-
-
-def check_response_loops(text, name):
-    """Require convergence of the ground state and of every linear-response loop."""
-    loops = re.split(r"Iteration\s+\d+\(\s*1\)", text)[1:]
-    if len(loops) < 2:
-        raise ValueError(f"{name}: OUTCAR has no linear-response loops")
-    bad = sum("EDIFF is reached" not in loop for loop in loops)
-    if bad:
-        raise ValueError(f"{name}: {bad} of {len(loops)} electronic loops unconverged")
-
-
-def outcar_header(lattice):
-    """Convergence line and lattice block of an OUTCAR, for synthetic files."""
-    rows = np.hstack([np.asarray(lattice).T, np.linalg.inv(lattice)])
-    head = "      direct lattice vectors" + 17 * " " + "reciprocal lattice vectors\n"
-    head = " aborting loop because EDIFF is reached\n" + head
-    return head + "".join("   " + "".join(f"{x:13.9f}" for x in row) + "\n" for row in rows)
-
-
-def _total_force_rows(text: list[str], header: int) -> list[list[float]]:
-    """Position and force columns of one TOTAL-FORCE block, stopping before the drift line."""
-    index = header + 1
-    if index < len(text) and set(text[index].strip()) <= set("- "):
-        index += 1
-    rows = []
-    while index < len(text):
-        values = text[index].split()
-        if len(values) < 6:
-            break
-        try:
-            numbers = [float(value) for value in values[:6]]
-        except ValueError:
-            break
-        rows.append(numbers)
-        index += 1
-    return rows
-
-
 def _enforce_reciprocity(accumulated: dict[tuple, np.ndarray]) -> list[Pair]:
     """Replace each pair and its partner by the average of Φ and Φ_partner^T.
 
@@ -297,3 +171,40 @@ def _pair_sum(pairs: list[Pair], n_atoms: int) -> np.ndarray:
     for pair in pairs:
         total[pair.kappa] += pair.phi
     return total
+
+
+def supercell_force_function(crystal: Crystal, pairs, supercell: np.ndarray):
+    """Forces on supercell atoms from real-space pairs.
+
+    `displacement` and the returned forces both have shape (n_cells, n_atoms, 3).
+    The hidden pairs are the only place the force constants enter, so a fit can
+    call this function without ever seeing Φ(q).
+    """
+    supercell = np.asarray(supercell, dtype=float)
+    cells = cells_in_supercell(supercell)
+    lookup = {tuple(int(value) for value in cell): index for index, cell in enumerate(cells)}
+    n_cells = len(cells)
+    n_atoms = crystal.n_atoms
+    prepared = []
+    for pair in pairs:
+        cell = np.rint(np.asarray(pair.cell, dtype=float)).astype(int)
+        prepared.append((pair.kappa, pair.kappa_prime, cell, np.array(pair.phi, dtype=float)))
+
+    def wrap(cell: np.ndarray) -> int:
+        local = np.linalg.solve(supercell, np.asarray(cell, dtype=float))
+        local = local - np.floor(local + 1e-8)
+        key = tuple(int(value) for value in np.rint(supercell @ local).astype(int))
+        if key not in lookup:
+            raise RuntimeError(f"supercell image {key} is not in the cell list")
+        return lookup[key]
+
+    def evaluate(displacement: np.ndarray) -> np.ndarray:
+        disp = np.asarray(displacement, dtype=float).reshape(n_cells, n_atoms, 3)
+        forces = np.zeros_like(disp)
+        for kappa, kappa_prime, cell, phi in prepared:
+            for index, origin in enumerate(cells):
+                destination = wrap(origin + cell)
+                forces[index, kappa] -= phi @ disp[destination, kappa_prime]
+        return forces
+
+    return evaluate

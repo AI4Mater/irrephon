@@ -12,18 +12,18 @@ from benchmarks.check_polar import engine
 from irrephon.order import OrderMesh
 from irrephon.order_interpolate import OrderInterpolator
 from irrephon.dynamical import central_force_model, force_constant_matrix
-from irrephon.fitting import supercell_crystal, supercell_force_function, vasp_site_permutation
 from irrephon.gruneisen import StrainResponse, strained_crystal
 from irrephon.harmonic import HarmonicModel
 from irrephon.interpolate import mesh_points, pairs_from_mesh
 from irrephon.nac import NacStrainDerivative, NonanalyticCorrection
-from irrephon.realspace import outcar_header
 from irrephon.self_energy import SelfEnergy
-from irrephon.strain_io import DirectStrain, read_dielectric, read_strain, write_strain_inputs
+from irrephon.strain_io import DirectStrain, read_strain, write_strain_inputs
 from irrephon.structure import Crystal
 from .test_gruneisen import bond_interpolator, spring_pairs
 from .test_phonons import _nacl, _wurtzite
 from irrephon.transport import Transport
+from irrephon.vasp import outcar_header, read_dielectric, vasp_site_permutation
+from .test_order_io import fake_forces
 
 CONVENTIONAL = np.ones((3, 3), int) - 2 * np.eye(3, dtype=int)
 CELLS = np.array([[0, 0, 0], [-1, 0, 0], [0, -1, 0], [0, 0, -1], [-1, -1, 0], [-1, 0, -1], [0, -1, -1], [-1, -1, -1]])
@@ -182,7 +182,7 @@ class PolarTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 strained_crystal(c, 0.01, bad)
         # A [111] strain of fluorite frees the anion sublattice shift.
-        from .test_joint import fluorite
+        from benchmarks.reproduce_prb import fluorite
 
         with TemporaryDirectory() as tmp:
             mesh = np.eye(3, dtype=int)
@@ -225,7 +225,7 @@ class PolarTests(unittest.TestCase):
                     expected.append(exact)
                     blocks = [exact.nac.matrix(q) for q in points]
                     full = exact.pairs + pairs_from_mesh(exact.crystal, CONVENTIONAL, blocks, points)
-                    fake_forces(root / f"s{i:02d}_{name}", exact.crystal, full)
+                    fake_forces(root / f"s{i:02d}_{name}/harmonic", exact.crystal, full)
                     fake_dielectric(root / f"s{i:02d}_{name}/dielectric", exact.crystal, *tensors(s))
             result = read_strain(root)
             self.assertIsInstance(result, DirectStrain)
@@ -345,26 +345,6 @@ class PolarTests(unittest.TestCase):
     def test_internal_coordinate_warning(self):
         with TemporaryDirectory() as tmp, self.assertWarnsRegex(UserWarning, "1 internal"):
             write_strain_inputs(_wurtzite(), np.eye(3, dtype=int), Path(tmp) / "w", (0.01,))
-
-
-def fake_forces(root, crystal, pairs):
-    """OUTCAR force tables for every POSCAR of one joint measurement."""
-    import json
-
-    for i, probe in enumerate(json.loads((root / "manifest.json").read_text())["probes"]):
-        cell = np.array(probe["supercell"])
-        host = supercell_crystal(crystal, cell)
-        order = vasp_site_permutation(host.species)
-        evaluate = supercell_force_function(crystal, pairs, cell)
-        for sign in ("plus", "minus"):
-            folder = root / f"p{i:03d}_{sign}"
-            moved = Crystal.from_poscar(folder / "POSCAR")
-            shift = moved.frac - host.frac[order]
-            shift -= np.rint(shift)
-            u = np.empty((host.n_atoms, 3))
-            u[order] = shift @ host.lattice.T
-            f = evaluate(u.reshape(-1, crystal.n_atoms, 3)).reshape(-1, 3)[order]
-            table(folder / "OUTCAR", moved.lattice, moved.cartesian, f)
 
 
 def table(path, lattice, positions, forces, extra=""):

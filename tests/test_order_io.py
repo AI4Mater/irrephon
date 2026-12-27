@@ -8,12 +8,14 @@ from pathlib import Path
 import numpy as np
 
 from irrephon.dynamical import force_constant_matrix
-from irrephon.fitting import supercell_crystal, supercell_force_function, vasp_site_permutation
 from irrephon.order import OrderMesh
 from irrephon.order_design import design_order
-from irrephon.order_io import fit_order_manifest, write_order_inputs
-from irrephon.realspace import outcar_header
+from irrephon.order_io import fit_order_manifest, read_order_plan, write_order_inputs
+from irrephon.realspace import supercell_force_function
+from irrephon.supercell import supercell_crystal
+from irrephon.vasp import outcar_header, vasp_site_permutation
 from benchmarks.reproduce_order import bond_model
+from benchmarks.reproduce_prb import fluorite
 from .test_order import K, graphene
 
 STEPS = (0.01, 0.015, 0.03, 0.045)
@@ -59,6 +61,13 @@ def write_forces(folder, crystal, record, forces):
         out.write("Elapsed time (sec): 1\n")
 
 
+def fake_forces(root, crystal, pairs):
+    """OUTCAR files of a harmonic crystal for every record of a manifest."""
+    for record in json.loads((root / "manifest.json").read_text())["records"]:
+        evaluate = supercell_force_function(crystal, pairs, np.array(record["cell"]))
+        write_forces(root / record["id"], crystal, record, evaluate(np.array(record["shift"])))
+
+
 class OrderIOTests(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -100,15 +109,55 @@ class OrderIOTests(unittest.TestCase):
         self.assertEqual(len(data["records"]), 2 * plan.pattern_count)
         target = np.random.default_rng(4).normal(size=model.count)
         pairs = model.pairs(target)
-        for record in data["records"]:
-            write_forces(self.root / record["id"], crystal, record, supercell_force_function(
-                crystal, pairs, np.array(record["cell"]))(np.array(record["shift"])))
+        fake_forces(self.root, crystal, pairs)
+        plan = read_order_plan(self.root)
         result = fit_order_manifest(plan, self.root, (0.01,), holdout_seed=None, select=False)
         np.testing.assert_allclose(result.fit.coefficients, target, atol=1e-7)
         self.assertIsNone(result.holdout_relative)
         # The pairs give back the fitted matrices on the mesh.
         for (_, j), block in model.tensors(target):
             np.testing.assert_allclose(force_constant_matrix(crystal, pairs, model.points[j]), block, atol=1e-10)
+
+    def test_harmonic_residuals(self):
+        crystal = fluorite()
+        mesh = 2 * np.ones((3, 3), dtype=int) - 4 * np.eye(3, dtype=int)
+        plan = design_order(OrderMesh(crystal, mesh, 2), "HS-BID")
+        write_order_inputs(plan, self.root, (0.007,), holdout_seed=None)
+        fake_forces(self.root, crystal, plan.model.pairs(np.random.default_rng(4).normal(size=plan.rank)))
+        largest = json.loads((self.root / "manifest.json").read_text())["records"]
+        self.assertAlmostEqual(max(np.linalg.norm(r["shift"], axis=-1).max() for r in largest), 0.007)
+
+        def fit(**options):
+            return fit_order_manifest(plan, self.root, (0.007,), holdout_seed=None, select=False, **options)
+
+        fit()
+        paths = [self.root / r["id"] / "OUTCAR" for r in largest]
+        # Repeated forces in the first signed pair, one row of the table per atom.
+        original = [p.read_text() for p in paths]
+
+        def scale(*factors):
+            for path, text, factor in zip(paths, original, factors):
+                head, table = text.split("----\n")
+                rows, foot = table.split("Elapsed")
+                rows = np.array([row.split() for row in rows.strip().splitlines()], float)
+                rows[:, 3:] *= factor
+                body = "\n".join(" ".join(f"{x:.12f}" for x in row) for row in rows)
+                path.write_text(f"{head}----\n{body}\nElapsed{foot}")
+
+        scale(1.05, 1.05)
+        with self.assertWarnsRegex(UserWarning, "residual"):
+            fit()
+        scale(0, 0)
+        with self.assertRaisesRegex(ValueError, "cell 0 p000"):
+            fit()
+        fit(residual_warn=None, residual_raise=None)
+        scale(1, 1)
+        with self.assertRaises(FileExistsError):
+            write_order_inputs(plan, self.root, (0.007,), holdout_seed=None)
+        poscar = self.root / largest[0]["id"] / "POSCAR"
+        poscar.write_bytes((self.root / largest[1]["id"] / "POSCAR").read_bytes())
+        with self.assertRaisesRegex(ValueError, "displaced structure"):
+            fit()
 
     def test_corruption(self):
         p = design_order(OrderMesh(graphene(), np.eye(3), 4))

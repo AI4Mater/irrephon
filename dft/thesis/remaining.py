@@ -16,15 +16,12 @@ import numpy as np
 from dft.graphene.fu_modes import PARTNERS, POINTS
 from dft.thesis.prepare import METAL, STATIC, grid
 from irrephon.differences import central_stencil
-from irrephon.fitting import supercell_crystal
-from irrephon.joint import design_measurements
-from irrephon.joint_io import write_joint_manifest
 from irrephon.order import OrderMesh
 from irrephon.order_design import design_order
 from irrephon.order_io import write_order_inputs
 from irrephon.strain_io import write_strain_inputs
 from irrephon.structure import Crystal
-from irrephon.supercell import cells_in_supercell
+from irrephon.supercell import cells_in_supercell, supercell_crystal
 
 ROOT = Path(__file__).resolve().parent
 MASS = {"C": 12.011, "Nb": 92.90637, "Se": 78.971, "Au": 196.96657, "Zn": 65.38, "Pu": 244.0, "U": 238.02891}
@@ -148,7 +145,8 @@ def write_series(root, crystal, cell, probes, amplitudes):
 def write_harmonics():
     """The 12-point phonon mesh, and phonons at strained areas."""
     base, g = ROOT / "graphene", graphene()
-    write_joint_manifest(design_measurements(g, flat(12)), base / "harmonic12")
+    plan = design_order(OrderMesh(g, flat(12), 2), "HS-BID")
+    write_order_inputs(plan, base / "harmonic12", (0.01,), holdout_seed=None)
     decks(base / "harmonic12", g, GRAPHENE, (96, 96, 1), "LDA C")
     write_strain_inputs(g, flat(6), base / "strain6", AREAS, strain=2)
     from irrephon.gruneisen import strained_crystal
@@ -248,10 +246,10 @@ RELAXED = {
 def write_ready():
     for name, (crystal, meshes, kmesh, incar, potentials) in READY.items():
         for n in meshes:
-            plan = design_measurements(crystal, n * np.eye(3, dtype=int))
+            plan = design_order(OrderMesh(crystal, n * np.eye(3, dtype=int), 2), "HS-BID")
             for h in (0.01, 0.02):
                 root = ROOT / name / f"harmonic{n}/h{h:.2f}"
-                write_joint_manifest(plan, root, h)
+                write_order_inputs(plan, root, (h,), holdout_seed=None)
                 decks(root, crystal, incar, kmesh, potentials)
 
 
@@ -306,10 +304,10 @@ def write_phonons(names, crystal=relaxed_crystal):
     for name in names:
         _, mesh, kmesh, incar, potentials, amplitudes = RELAXED[name]
         cell = crystal(name)
-        plan = design_measurements(cell, np.diag(mesh))
+        plan = design_order(OrderMesh(cell, np.diag(mesh), 2), "HS-BID")
         for h in amplitudes:
             root = ROOT / name / f"harmonic/h{h:.2f}"
-            write_joint_manifest(plan, root, h)
+            write_order_inputs(plan, root, (h,), holdout_seed=None)
             decks(root, cell, incar, kmesh, potentials)
 
 

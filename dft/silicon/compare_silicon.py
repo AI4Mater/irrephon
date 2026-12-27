@@ -1,5 +1,8 @@
 """Compare the silicon 2x2x2 Fu fit with phonopy at Gamma, X and L.
 
+The pilot folder was written by version 0.1.0, one manifest per wavevector.
+Its patterns are fitted together here.
+
 Excerpts of each run directory's OUTCAR are written to the manifest force
 names. The fit is judged by the relative residual and the OUTCAR total-drift
 line. Frequencies use asr="project". The keep setting is printed so the
@@ -10,16 +13,19 @@ uniform translations.
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import numpy as np
 from phonopy import load
 from phonopy.interface.vasp import parse_set_of_forces
 
-from irrephon.fitting import phi_from_manifest
-from irrephon.interpolate import expand_mesh, pairs_from_mesh
+from irrephon.order import OrderMesh
+from irrephon.order_design import OrderPlan
 from irrephon.spectra import phonon_spectrum
 from irrephon.structure import Crystal
+from irrephon.supercell import supercell_crystal
+from irrephon.vasp import _OUTCAR_TOLERANCE, _cartesian_mismatch, read_force_table
 
 from ..outcar_excerpt import excerpt
 
@@ -60,22 +66,16 @@ def attach_forces() -> list[tuple[str, np.ndarray]]:
 
 
 def fu_frequencies(crystal: Crystal) -> dict[str, np.ndarray]:
-    blocks = []
-    representatives = []
+    patterns, responses = [], []
     for label in ("G", "L", "X"):
-        directory = ROOT / "manifests" / f"q_{label}"
-        fit = phi_from_manifest(crystal, str(directory), force_atol=0.0)
-        diagnostics = fit.diagnostics
-        print(
-            f"q_{label} rank {fit[1]} condition {diagnostics['condition']:.4g} "
-            f"relative_residual {diagnostics['relative_residual']} "
-            f"position_mismatch {diagnostics['position_mismatch']} "
-            f"amplitude_resolution {diagnostics['amplitude_resolution']}"
-        )
-        representatives.append(_manifest_q(directory))
-        blocks.append(np.asarray(fit[0], dtype=complex))
-    points, expanded = expand_mesh(crystal, representatives, blocks, supercell=MESH)
-    pairs = pairs_from_mesh(crystal, MESH, expanded, points)
+        supercell, pattern, response = read_pair(crystal, ROOT / "manifests" / f"q_{label}")
+        patterns.append((supercell, pattern))
+        responses.append(response.ravel())
+    model = OrderMesh(crystal, MESH, 2)
+    plan = OrderPlan.from_patterns(model, patterns)
+    fit = plan.fit(np.concatenate(responses))
+    print(f"rank {plan.rank} condition {plan.condition:.4g} relative residuals {fit.pattern_residuals}")
+    pairs = model.pairs(fit.coefficients)
     projected = {}
     for label, q in POINTS.items():
         kept = phonon_spectrum(crystal, pairs, [q], asr="keep", symmetrize=True)[0]
@@ -86,9 +86,23 @@ def fu_frequencies(crystal: Crystal) -> dict[str, np.ndarray]:
     return projected
 
 
-def _manifest_q(directory: Path) -> np.ndarray:
-    import json
-    return np.asarray(json.loads((directory / "manifest.json").read_text())["q"], dtype=float)
+def read_pair(crystal: Crystal, directory: Path) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Supercell, pattern and central difference of the forces for one archived wavevector."""
+    data = json.loads((directory / "manifest.json").read_text())
+    supercell, order = np.array(data["supercell"]), np.array(data["permutation"])
+    host = supercell_crystal(crystal, supercell)
+    forces, shifts = [], []
+    for record in data["records"]:
+        shift = np.array(record["displacement"])
+        positions, table = read_force_table(directory / record["forces"], host.n_atoms)
+        expected = (host.cartesian + shift.reshape(-1, 3))[order]
+        if positions is None or _cartesian_mismatch(positions, expected, host.lattice) > _OUTCAR_TOLERANCE:
+            raise SystemExit(f"{directory.name} {record['id']} positions do not match its displacement")
+        forces.append(table[np.argsort(order)].reshape(shift.shape))
+        shifts.append(shift / record["delta"])
+    if len(forces) != 2 or not np.allclose(shifts[0], -shifts[1], atol=1e-12):
+        raise SystemExit(f"{directory.name} is not one signed pair")
+    return supercell, shifts[0], (forces[0] - forces[1]) / (2 * data["records"][0]["delta"])
 
 
 def phonopy_frequencies() -> dict[str, np.ndarray]:

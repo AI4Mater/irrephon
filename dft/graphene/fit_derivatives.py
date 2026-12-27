@@ -6,9 +6,7 @@ irrephon's symmetry-adapted basis, f = −Σ c_a H_a ε. Phonopy is used only
 afterwards, as an independent dynamical matrix.
 
 A localized displacement has Bloch amplitude 1/N at every commensurate q.
-N is the number of primitive cells. The factor 2 in bloch_force belongs to a
-cosine pattern, whose Fourier coefficient is 1/2 away from Γ. It is not
-applied here. The same 1/N multiplies the displacement and the central-
+N is the number of primitive cells. The same 1/N multiplies the displacement and the central-
 difference force, and the central difference has already divided by the step,
 so the residual is in eV/Å².
 
@@ -33,14 +31,7 @@ from irrephon.dynamical import (
     little_group_matrices,
     symmetry_adapted_basis,
 )
-from irrephon.fitting import (
-    _design_condition,
-    _design_singular_values,
-    derivative_basis,
-    design_rank,
-    fit_coefficients,
-    reconstruct_phi,
-)
+from irrephon.spectra import symmetry_report
 from irrephon.structure import Crystal
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -94,13 +85,16 @@ def _fit_cell(crystal: Crystal, cell: dict, supercell: np.ndarray, wavevectors: 
 
 
 def _fit_one(crystal: Crystal, q: np.ndarray, probes: list[np.ndarray], forces: list[np.ndarray]) -> dict:
-    basis = derivative_basis(crystal, q)
+    basis = symmetry_report(crystal, q)["derivative_basis"]
     probes = [np.asarray(probe, dtype=complex).reshape(-1) for probe in probes]
     forces = [np.asarray(force, dtype=complex).reshape(-1) for force in forces]
-    coefficients, rank, residual = fit_coefficients(basis, probes, forces)
-    singular = _design_singular_values(basis, probes)
-    phi = reconstruct_phi(basis, coefficients)
+    design = _design(basis, probes)
     target = np.concatenate([_real_imag(force) for force in forces])
+    coefficients = np.linalg.lstsq(design, target, rcond=1e-8)[0]
+    residual = np.linalg.norm(design @ coefficients - target)
+    singular = np.linalg.svd(design, compute_uv=False)
+    rank = _rank(basis, probes)
+    phi = np.tensordot(coefficients, basis, axes=1)
     norm = float(np.linalg.norm(target))
     return {
         "q": np.asarray(q, dtype=float),
@@ -112,11 +106,20 @@ def _fit_one(crystal: Crystal, q: np.ndarray, probes: list[np.ndarray], forces: 
         "response_norm": norm,
         "relative_residual": None if norm <= 1e-8 else float(residual) / norm,
         "singular_values": np.asarray(singular, dtype=float),
-        "condition": _design_condition(basis, probes),
+        "condition": singular[0] / singular[-1] if rank == len(basis) else np.inf,
         "derivatives": _derivatives(crystal, q, phi),
-        "only_x_rank": design_rank(basis, probes[:1]),
-        "only_z_rank": design_rank(basis, probes[1:]),
+        "only_x_rank": _rank(basis, probes[:1]),
+        "only_z_rank": _rank(basis, probes[1:]),
     }
+
+
+def _design(basis: list[np.ndarray], probes: list[np.ndarray]) -> np.ndarray:
+    """Real rows of f = −Σ c_a H_a ε, one column per derivative."""
+    return np.vstack([np.column_stack([_real_imag(-(h @ probe)) for h in basis]) for probe in probes])
+
+
+def _rank(basis: list[np.ndarray], probes: list[np.ndarray]) -> int:
+    return int(np.linalg.matrix_rank(_design(basis, probes), rtol=1e-8)) if probes else 0
 
 
 def _print_fit(q: np.ndarray, result: dict) -> None:
@@ -175,8 +178,8 @@ def _synthetic_round_trip() -> None:
     Bloch content sits on Γ, K, and K̄ at once, with Φ(K̄) = Φ(K)*.
     """
     crystal = reference._load(json.loads((ROOT / "forces.json").read_text())["cells"]["p"])["crystal"]
-    gamma = reconstruct_phi(derivative_basis(crystal, GAMMA), np.array([4.0, -7.0]))
-    k_matrix = reconstruct_phi(derivative_basis(crystal, K_POINT), np.array([10.0, 20.0, 30.0, 40.0]))
+    gamma = np.tensordot([4.0, -7.0], symmetry_report(crystal, GAMMA)["derivative_basis"], axes=1)
+    k_matrix = np.tensordot([10.0, 20.0, 30.0, 40.0], symmetry_report(crystal, K_POINT)["derivative_basis"], axes=1)
     _recover(crystal, np.eye(3, dtype=int), (GAMMA,), {_key(GAMMA): gamma})
     _recover(
         crystal,

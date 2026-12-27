@@ -26,9 +26,10 @@ from irrephon.interpolate import mesh_points, pairs_from_mesh
 from irrephon.nac import NAC_FACTOR_VASP, NacStrainDerivative, NonanalyticCorrection
 from irrephon.strain_io import read_strain, write_strain_inputs
 from irrephon.structure import Crystal
-from .test_joint import fluorite
+from benchmarks.reproduce_prb import fluorite
 from .test_phonons import _wurtzite
-from .test_polar import fake_dielectric, fake_forces
+from .test_order_io import fake_forces
+from .test_polar import fake_dielectric
 
 DIELECTRIC = 2.4
 # A dense reciprocal sum leaves only the bonded pairs in the real-space part.
@@ -274,7 +275,7 @@ class PolarRelaxationTests(unittest.TestCase):
                     exact = ions.model(cell)
                     full = pairs_from_mesh(cell, mesh, [exact.force_constants(q) for q in points], points)
                     folder = root / f"s{i:02d}_{name}"
-                    fake_forces(folder, cell, full)
+                    fake_forces(folder / "harmonic", cell, full)
                     born = ions.charges[:, None, None] * np.eye(3)
                     fake_dielectric(folder / "dielectric", cell, born, DIELECTRIC * np.eye(3))
             direct = read_strain(root)

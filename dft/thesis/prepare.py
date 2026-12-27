@@ -9,8 +9,6 @@ from pathlib import Path
 
 import numpy as np
 
-from irrephon.joint import design_measurements
-from irrephon.joint_io import write_joint_manifest
 from irrephon.order import OrderMesh
 from irrephon.order_design import design_order
 from irrephon.order_io import write_order_inputs
@@ -137,7 +135,8 @@ def cubic_plan(name):
 
 def write_harmonic(name, divisions):
     m = MATERIALS[name]
-    write_joint_manifest(design_measurements(m.crystal(), divisions * I3), ROOT / name / "harmonic")
+    plan = design_order(OrderMesh(m.crystal(), divisions * I3, 2), "HS-BID")
+    write_order_inputs(plan, ROOT / name / "harmonic", (0.01,), holdout_seed=None)
     for poscar in sorted((ROOT / name / "harmonic").glob("*/POSCAR")):
         deck(poscar.parent, m, m.crystal())
 

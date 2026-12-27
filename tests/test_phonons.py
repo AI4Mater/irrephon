@@ -15,7 +15,6 @@ import numpy as np
 
 from irrephon.dynamical import central_force_model, dynamical_matrix, eigenvalues_to_thz, force_constant_matrix, little_group_matrices
 from irrephon.mechanical import mechanical_matrix
-from irrephon.realspace import outcar_header
 from irrephon.spectra import phonon_spectrum, symmetry_report
 from irrephon.structure import Crystal, diamond, perovskite
 from irrephon.supercell import minimum_supercell
@@ -413,38 +412,6 @@ def test_time_reversal_quartet_at_the_zone_corner():
         assert np.allclose(quartet, quartet[0], atol=1e-6), frequencies
 
 
-def test_force_fit_recovers_diamond_and_pnma():
-    from irrephon.fitting import bundled_probes, fit_coefficients, forces_from_phi, reconstruct_phi
-
-    for crystal, q in (
-        (diamond(), np.array([0.0, 0.5, 0.5])),
-        (_pnma(), np.array([0.0, 0.5, 0.0])),
-    ):
-        bond = _nearest_bond(crystal)
-        pairs = central_force_model(crystal, bond=bond, stiffness=1.0, cutoff_pad=0.05)
-        phi = force_constant_matrix(crystal, pairs, q)
-        basis = symmetry_report(crystal, q)["derivative_basis"]
-        probes = bundled_probes(basis)
-        coefficients, rank, residual = fit_coefficients(basis, probes, forces_from_phi(phi, probes))
-        assert rank == len(basis)
-        assert residual < 1e-6
-        assert np.linalg.norm(reconstruct_phi(basis, coefficients) - phi) < 1e-6
-
-
-def test_central_difference_removes_the_cubic_error():
-    from irrephon.fitting import central_difference
-
-    stiffness = 2.0
-    cubic = 0.4
-    displacement = np.array([0.3, -0.1, 0.2])
-
-    def force_at(step):
-        return -stiffness * step + cubic * step ** 3
-
-    recovered = central_difference(force_at, displacement)
-    assert np.allclose(recovered, -stiffness * displacement, atol=1e-8)
-
-
 def test_fourier_interpolation_round_trip():
     from irrephon.interpolate import interpolate_phi, mesh_points, pairs_from_mesh
 
@@ -488,7 +455,7 @@ def test_outcar_forces_and_blank_poscar_title():
     import os
     import tempfile
 
-    from irrephon.realspace import read_forces
+    from irrephon.vasp import read_forces
 
     outcar = """
  POSITION                                       TOTAL-FORCE (eV/Angst)
@@ -742,56 +709,11 @@ def test_symmetrize_enforces_reciprocity_under_noise():
         phonon_spectrum(crystal, noisy, [q], symmetrize=True)
 
 
-def test_central_difference_keeps_complex_forces():
-    from irrephon.fitting import central_difference
-
-    crystal = diamond()
-    q = np.array([0.0, 0.25, 0.25])
-    phi = force_constant_matrix(crystal, central_force_model(crystal, bond=_diamond_bond(), stiffness=1.0), q)
-    displacement = np.zeros(phi.shape[0])
-    displacement[0] = 1.0
-    recovered = central_difference(lambda step: -(phi @ step), displacement)
-    assert np.allclose(recovered, -(phi @ displacement), atol=1e-8)
-
-
-def test_bundled_probe_can_be_a_single_displacement():
-    from irrephon.fitting import bundled_probes, fit_coefficients, forces_from_phi, reconstruct_phi
-
-    crystal = diamond()
-    q = np.array([0.0, 0.25, 0.25])
-    phi = force_constant_matrix(crystal, central_force_model(crystal, bond=_diamond_bond(), stiffness=1.0), q)
-    basis = symmetry_report(crystal, q)["derivative_basis"]
-    probes = bundled_probes(basis)
-    assert len(probes) == 1
-    coefficients, rank, residual = fit_coefficients(basis, probes, forces_from_phi(phi, probes))
-    assert rank == len(basis)
-    assert residual < 1e-8
-    assert np.linalg.norm(reconstruct_phi(basis, coefficients) - phi) < 1e-8
-
-
-def test_fit_rejects_a_missing_force_and_an_empty_basis():
-    from irrephon.fitting import fit_coefficients
-
-    basis = symmetry_report(diamond(), np.array([0.0, 0.5, 0.5]))["derivative_basis"]
-    displacement = np.zeros(6)
-    displacement[0] = 1.0
-    force = np.zeros(6)
-    try:
-        fit_coefficients(basis, [displacement, displacement, displacement], [force, force])
-    except ValueError:
-        pass
-    else:
-        raise AssertionError("a missing force measurement was accepted")
-    _coefficients, rank, residual = fit_coefficients([], [], [np.array([3.0, 4.0])])
-    assert rank == 0
-    assert abs(residual - 5.0) < 1e-12
-
-
 def test_read_forces_rejects_a_truncated_or_mismatched_block():
     import os
     import tempfile
 
-    from irrephon.realspace import read_forces
+    from irrephon.vasp import read_forces
 
     complete = """
  TOTAL-FORCE
@@ -828,27 +750,6 @@ def test_read_forces_rejects_a_truncated_or_mismatched_block():
             except ValueError:
                 continue
             raise AssertionError(f"{name} was accepted")
-
-
-def test_supercell_forces_recover_the_mesh_without_seeing_phi():
-    from irrephon.fitting import phi_from_force_callback, supercell_force_function
-    from irrephon.interpolate import interpolate_phi, mesh_points, pairs_from_mesh
-
-    for crystal in (diamond(), _pnma()):
-        pairs = _springs(crystal)
-        supercell = 2 * np.eye(3, dtype=int)
-        # The callback closes over the pairs. The fitter receives only forces.
-        callback = supercell_force_function(crystal, pairs, supercell)
-        mesh = mesh_points(supercell)
-        blocks = []
-        for q in mesh:
-            phi, _rank, residual = phi_from_force_callback(crystal, q, callback, supercell)
-            assert residual < 1e-8
-            assert np.linalg.norm(phi - force_constant_matrix(crystal, pairs, q)) < 1e-8
-            blocks.append(phi)
-        sample = np.array([0.11, 0.17, 0.23])
-        recovered = pairs_from_mesh(crystal, supercell, blocks, mesh)
-        assert np.linalg.norm(interpolate_phi(crystal, recovered, sample) - force_constant_matrix(crystal, pairs, sample)) < 1e-8
 
 
 def _springs(crystal: Crystal):
@@ -895,93 +796,6 @@ def test_noisy_coordinates_match_squared_operations():
                 result = phonon_spectrum(noisy, pairs, [q], symprec=symprec, idealize=idealize)[0]
                 got = sorted((block.dimension, block.corep_dimension) for block in result.blocks)
                 assert got == expected
-
-
-def test_force_callback_requires_the_supercell_shape():
-    from irrephon.fitting import (
-        bloch_force,
-        callback_from_forces,
-        cosine_pattern,
-        displaced_supercells,
-        phi_from_force_callback,
-        reshape_supercell_forces,
-        supercell_crystal,
-        supercell_force_function,
-    )
-    from irrephon.supercell import cells_in_supercell
-
-    crystal = diamond()
-    pairs = central_force_model(crystal, bond=_diamond_bond(), stiffness=1.0)
-    q_delta = np.array([0.0, 0.25, 0.25])
-    supercell = minimum_supercell(q_delta)
-    callback = supercell_force_function(crystal, pairs, supercell)
-    stored = []
-    requested = []
-
-    def recording(displacement):
-        force = callback(displacement)
-        stored.append(np.array(force, copy=True))
-        requested.append(np.array(displacement, copy=True))
-        return force
-
-    direct = force_constant_matrix(crystal, pairs, q_delta)
-    phi, _rank, residual = phi_from_force_callback(crystal, q_delta, recording, supercell)
-    assert residual < 1e-8
-    assert np.linalg.norm(phi - direct) < 1e-8
-    assert len(stored) == 2
-    try:
-        callback_from_forces(stored)
-    except ValueError:
-        pass
-    else:
-        raise AssertionError("forces without their displacements were accepted")
-    reversed_forces = list(reversed(stored))
-    reversed_steps = list(reversed(requested))
-    replayed, _rank, residual = phi_from_force_callback(
-        crystal, q_delta, callback_from_forces(reversed_forces, reversed_steps), supercell
-    )
-    assert residual < 1e-8
-    assert np.linalg.norm(replayed - direct) < 1e-8
-    try:
-        bloch_force(crystal, supercell, q_delta, np.ones(6), callback_from_forces(stored, requested), deltas=(0.02,))
-    except ValueError:
-        pass
-    else:
-        raise AssertionError("a force recorded at one step was reused at another")
-
-    def extra_rows(displacement):
-        force = callback(displacement)
-        return np.concatenate([np.zeros_like(force), force], axis=0)
-
-    def flat_rows(displacement):
-        return callback(displacement).reshape(-1, 3)
-
-    for bad in (extra_rows, flat_rows):
-        try:
-            bloch_force(crystal, supercell, q_delta, np.ones(6), bad)
-        except ValueError:
-            continue
-        raise AssertionError("a malformed force array was accepted")
-    n_cells = len(cells_in_supercell(supercell))
-
-    def adapted(displacement):
-        return reshape_supercell_forces(callback(displacement).reshape(-1, 3), n_cells, crystal.n_atoms)
-
-    recovered = bloch_force(crystal, supercell, q_delta, np.ones(6), adapted)
-    probe = np.ones(6)
-    assert np.linalg.norm(recovered + direct @ probe) < 1e-8
-    host = supercell_crystal(crystal, supercell)
-    assert host.n_atoms == n_cells * crystal.n_atoms
-    pattern = cosine_pattern(crystal, supercell, q_delta, np.ones(6)).reshape(host.n_atoms, 3)
-    plus, minus = displaced_supercells(crystal, supercell, q_delta, np.ones(6), delta=0.01)
-
-    def image(moved):
-        delta = moved.frac - host.frac
-        delta -= np.rint(delta)
-        return delta @ host.lattice.T
-
-    assert np.allclose(image(plus), 0.01 * pattern, atol=1e-8)
-    assert np.allclose(image(minus), -0.01 * pattern, atol=1e-8)
 
 
 def test_mesh_rejects_gaps_and_the_star_expands():
@@ -1036,50 +850,11 @@ def test_skewed_supercell_is_reduced_before_the_image_search():
     assert abs(np.linalg.norm(found[0]) - best) < 1e-6
 
 
-def test_one_amplitude_is_the_central_difference():
-    from irrephon.fitting import central_difference, reconstruct_phi
-
-    def linear(displacement):
-        return -np.asarray(displacement, dtype=float)
-
-    direction = np.ones(3)
-    for deltas in ((0.1,), (0.1, 0.1), (0.1, 0.2)):
-        assert np.allclose(central_difference(linear, direction, deltas), -direction)
-    try:
-        reconstruct_phi([np.eye(2), 2.0 * np.eye(2)], [1.0])
-    except ValueError:
-        pass
-    else:
-        raise AssertionError("a short coefficient list was accepted")
-    try:
-        reconstruct_phi([], [])
-    except ValueError:
-        pass
-    else:
-        raise AssertionError("an empty basis was accepted")
-
-
-def test_bundled_probe_uses_the_best_conditioned_pattern():
-    from irrephon.fitting import _design_condition, _probe_pool, bundled_probes
-
-    q = np.array([0.0, 0.25, 0.25])
-    basis = symmetry_report(diamond(), q)["derivative_basis"]
-    probes = bundled_probes(basis)
-    pool = _probe_pool(basis[0].shape[0])
-    assert len(pool) <= 20
-    best = min(_design_condition(basis, [probe]) for probe in pool)
-    assert len(probes) == 1
-    assert abs(_design_condition(basis, probes) - best) < 1e-8
-    dense = np.arange(1, basis[0].shape[0] + 1, dtype=float)
-    dense /= np.linalg.norm(dense)
-    assert _design_condition(basis, probes) < _design_condition(basis, [dense])
-
-
 def test_species_order_is_mapped_back_from_a_poscar():
     import os
     import tempfile
 
-    from irrephon.fitting import reshape_supercell_forces, vasp_site_permutation
+    from irrephon.vasp import vasp_site_permutation
 
     species = ["C", "Si", "C", "Si"]
     permutation = vasp_site_permutation(species)
@@ -1090,9 +865,6 @@ def test_species_order_is_mapped_back_from_a_poscar():
         crystal.write_poscar(path)
         read = Crystal.from_poscar(path)
     assert np.allclose(read.frac, crystal.frac[permutation], atol=1e-8)
-    cell_major = np.arange(12, dtype=float).reshape(4, 3)
-    restored = reshape_supercell_forces(cell_major[permutation], 2, 2, permutation)
-    assert np.allclose(restored.reshape(4, 3), cell_major)
 
 
 def _wurtzite() -> Crystal:
@@ -1203,553 +975,6 @@ def test_factor_system_matches_noisy_products():
             assert worst < 1e-8, (seed, worst)
 
 
-def test_manifest_ties_each_force_to_its_displacement():
-    import os
-    import tempfile
-
-    from irrephon.fitting import (
-        bloch_force,
-        callback_from_manifest,
-        phi_from_manifest,
-        supercell_force_function,
-        write_displacement_manifest,
-    )
-
-    crystal = diamond()
-    q = np.array([0.0, 0.25, 0.25])
-    pairs = central_force_model(crystal, bond=_diamond_bond(), stiffness=1.0)
-    direct = force_constant_matrix(crystal, pairs, q)
-    with tempfile.TemporaryDirectory() as folder:
-        write_displacement_manifest(crystal, q, folder)
-        manifest = json_load(os.path.join(folder, "manifest.json"))
-        supercell = np.array(manifest["supercell"], dtype=int)
-        permutation = np.array(manifest["permutation"], dtype=int)
-        callback = supercell_force_function(crystal, pairs, supercell)
-        for record in manifest["records"]:
-            displacement = np.array(record["displacement"], dtype=float)
-            flat = callback(displacement).reshape(-1, 3)
-            path = os.path.join(folder, record["forces"])
-            np.savetxt(path, flat[permutation])
-        phi, _rank, residual = phi_from_manifest(crystal, folder)
-        assert residual < 1e-8
-        assert np.linalg.norm(phi - direct) < 1e-8
-        step = float(manifest["records"][0]["delta"])
-        wrong = 0.01 if abs(step - 0.01) > 1e-8 else 0.02
-        probe = np.array(manifest["records"][0]["probe"], dtype=float)
-        try:
-            bloch_force(crystal, supercell, q, probe, callback_from_manifest(folder), deltas=(wrong,))
-        except ValueError:
-            pass
-        else:
-            raise AssertionError("forces from one step were accepted at another")
-        replay = callback_from_manifest(folder)
-        try:
-            replay.assert_complete()
-        except ValueError:
-            pass
-        else:
-            raise AssertionError("unread force records were accepted")
-        with open(os.path.join(folder, "FORCES_extra"), "w") as handle:
-            handle.write("0 0 0\n")
-        try:
-            callback_from_manifest(folder)
-        except ValueError:
-            pass
-        else:
-            raise AssertionError("an extra force file was accepted")
-    try:
-        from irrephon.fitting import displaced_supercells
-
-        displaced_supercells(crystal, np.eye(3), q, np.ones(6))
-    except ValueError as exc:
-        assert "commensurate" in str(exc)
-    else:
-        raise AssertionError("an incommensurate supercell was displaced")
-
-
-def test_manifest_rejects_stale_files_and_a_short_fit():
-    import json
-    import os
-    import tempfile
-
-    from irrephon.fitting import phi_from_manifest, write_displacement_manifest
-    from benchmarks.reproduce_prb import fluorite
-
-    crystal = diamond()
-    q = np.array([0.0, 0.25, 0.25])
-    pairs = central_force_model(crystal, bond=_diamond_bond(), stiffness=1.0)
-    direct = force_constant_matrix(crystal, pairs, q)
-    with tempfile.TemporaryDirectory() as folder:
-        write_displacement_manifest(crystal, q, folder, maximum_displacement=0.01)
-        _write_manifest_forces(folder, crystal, pairs)
-        phi, _rank, residual = phi_from_manifest(crystal, folder)
-        assert residual < 1e-8 and np.linalg.norm(phi - direct) < 1e-8
-        original = open(os.path.join(folder, "manifest.json")).read()
-        try:
-            write_displacement_manifest(crystal, q, folder, maximum_displacement=0.02)
-        except ValueError:
-            pass
-        else:
-            raise AssertionError("a new step reused the old force files")
-        assert open(os.path.join(folder, "manifest.json")).read() == original
-        write_displacement_manifest(crystal, q, folder, maximum_displacement=0.01)
-        phi, _rank, residual = phi_from_manifest(crystal, folder)
-        assert np.linalg.norm(phi - direct) < 1e-8
-        changed = Crystal(crystal.lattice * 1.01, list(crystal.species), crystal.frac.copy(), crystal.masses.copy())
-        reordered = Crystal(crystal.lattice.copy(), list(crystal.species), crystal.frac[::-1].copy(), crystal.masses.copy())
-        for other in (changed, reordered):
-            try:
-                phi_from_manifest(other, folder)
-            except ValueError:
-                continue
-            raise AssertionError("a different crystal was accepted")
-        manifest = json_load(os.path.join(folder, "manifest.json"))
-        manifest["records"][1]["sign"] *= -1
-        with open(os.path.join(folder, "manifest.json"), "w") as handle:
-            json.dump(manifest, handle)
-        try:
-            phi_from_manifest(crystal, folder)
-        except ValueError:
-            pass
-        else:
-            raise AssertionError("a record sign that contradicts its displacement was accepted")
-
-    structure = fluorite()
-    point = np.array([0.5, 0.5, 0.5])
-    with tempfile.TemporaryDirectory() as folder:
-        write_displacement_manifest(structure, point, folder)
-        manifest = json_load(os.path.join(folder, "manifest.json"))
-        assert len({record["probe_index"] for record in manifest["records"]}) >= 2
-        kept = [record for record in manifest["records"] if int(record["probe_index"]) == 0]
-        manifest["records"] = kept
-        with open(os.path.join(folder, "manifest.json"), "w") as handle:
-            json.dump(manifest, handle)
-        for record in kept:
-            rows = np.zeros((manifest["n_cells"] * manifest["n_atoms"], 3))
-            np.savetxt(os.path.join(folder, record["forces"]), rows)
-        try:
-            phi_from_manifest(structure, folder)
-        except ValueError as exc:
-            assert "rank" in str(exc).lower()
-        else:
-            raise AssertionError("an underdetermined manifest returned force constants")
-
-
-def test_outcar_positions_have_to_match_the_displacement():
-    import os
-    import tempfile
-
-    from irrephon.fitting import phi_from_manifest, write_displacement_manifest
-
-    crystal = diamond()
-    q = np.array([0.0, 0.25, 0.25])
-    pairs = central_force_model(crystal, bond=_diamond_bond(), stiffness=1.0)
-    direct = force_constant_matrix(crystal, pairs, q)
-    with tempfile.TemporaryDirectory() as folder:
-        write_displacement_manifest(crystal, q, folder)
-        _write_manifest_forces(folder, crystal, pairs, outcar=True)
-        phi, _rank, residual = phi_from_manifest(crystal, folder)
-        assert residual < 1e-8 and np.linalg.norm(phi - direct) < 1e-8
-        manifest = json_load(os.path.join(folder, "manifest.json"))
-        first, second = manifest["records"]
-        first_path = os.path.join(folder, first["forces"])
-        second_path = os.path.join(folder, second["forces"])
-        first_text = open(first_path).read()
-        second_text = open(second_path).read()
-        open(first_path, "w").write(second_text)
-        open(second_path, "w").write(first_text)
-        try:
-            phi_from_manifest(crystal, folder)
-        except ValueError:
-            pass
-        else:
-            raise AssertionError("swapped OUTCAR files were accepted")
-
-
-def test_a_large_force_residual_is_rejected():
-    from irrephon.fitting import phi_from_force_callback
-
-    crystal = diamond()
-    q = np.array([0.0, 0.25, 0.25])
-    supercell = minimum_supercell(q)
-
-    def callback(displacement):
-        flat = np.array(displacement, dtype=float).reshape(-1)
-        return np.roll(flat, 1).reshape(displacement.shape)
-
-    try:
-        phi_from_force_callback(crystal, q, callback, supercell)
-    except ValueError as exc:
-        assert "residual" in str(exc).lower()
-    else:
-        raise AssertionError("an inconsistent force was fit without an error")
-
-
-def test_manifest_geometry_is_rebuilt_from_the_probe():
-    import json
-    import os
-    import tempfile
-
-    from irrephon.fitting import phi_from_manifest, supercell_force_function, write_displacement_manifest
-
-    crystal = diamond()
-    q = np.array([0.0, 0.25, 0.25])
-    pairs = central_force_model(crystal, bond=_diamond_bond(), stiffness=1.0)
-    direct = force_constant_matrix(crystal, pairs, q)
-
-    def save(folder, manifest):
-        with open(os.path.join(folder, "manifest.json"), "w") as handle:
-            json.dump(manifest, handle)
-
-    with tempfile.TemporaryDirectory() as folder:
-        write_displacement_manifest(crystal, q, folder)
-        _write_manifest_forces(folder, crystal, pairs, outcar=True, position_decimals=5, force_decimals=6)
-        phi, _rank, _residual = phi_from_manifest(crystal, folder)
-        assert np.linalg.norm(phi - direct) < 1e-3
-        manifest = json_load(os.path.join(folder, "manifest.json"))
-        for record in manifest["records"]:
-            record["delta"] *= 2.0
-            record["displacement"] = (2.0 * np.array(record["displacement"], dtype=float)).tolist()
-        save(folder, manifest)
-        try:
-            phi_from_manifest(crystal, folder)
-        except ValueError as exc:
-            assert "displaced" in str(exc).lower()
-        else:
-            raise AssertionError("a doubled step with the old coordinates was accepted")
-
-    with tempfile.TemporaryDirectory() as folder:
-        write_displacement_manifest(crystal, q, folder)
-        _write_manifest_forces(folder, crystal, pairs, outcar=True)
-        manifest = json_load(os.path.join(folder, "manifest.json"))
-        first, second = manifest["records"]
-        first["displaced_frac"], second["displaced_frac"] = second["displaced_frac"], first["displaced_frac"]
-        save(folder, manifest)
-        first_path = os.path.join(folder, first["forces"])
-        second_path = os.path.join(folder, second["forces"])
-        first_text = open(first_path).read()
-        second_text = open(second_path).read()
-        open(first_path, "w").write(second_text)
-        open(second_path, "w").write(first_text)
-        try:
-            phi_from_manifest(crystal, folder)
-        except ValueError:
-            pass
-        else:
-            raise AssertionError("swapped force files and coordinates were accepted")
-
-    with tempfile.TemporaryDirectory() as folder:
-        write_displacement_manifest(crystal, q, folder)
-        _write_manifest_forces(folder, crystal, pairs, outcar=True)
-        manifest = json_load(os.path.join(folder, "manifest.json"))
-        path = os.path.join(folder, manifest["records"][0]["forces"])
-        lines = open(path).read().splitlines()
-        table = next(index for index, line in enumerate(lines) if "TOTAL-FORCE" in line)
-        for index, line in enumerate(lines):
-            parts = line.split()
-            if index > table and len(parts) >= 6:
-                parts[0] = "nan"
-                lines[index] = " ".join(parts)
-                break
-        open(path, "w").write("\n".join(lines) + "\n")
-        try:
-            phi_from_manifest(crystal, folder)
-        except ValueError as exc:
-            assert "finite" in str(exc).lower()
-        else:
-            raise AssertionError("a non-finite OUTCAR coordinate was accepted")
-
-    with tempfile.TemporaryDirectory() as folder:
-        write_displacement_manifest(crystal, q, folder)
-        manifest = json_load(os.path.join(folder, "manifest.json"))
-        supercell = np.array(manifest["supercell"], dtype=int)
-        permutation = np.array(manifest["permutation"], dtype=int)
-        lattice = np.array(manifest["primitive"]["lattice"], dtype=float) @ supercell.astype(float)
-        callback = supercell_force_function(crystal, pairs, supercell)
-        for record in manifest["records"]:
-            displacement = np.array(record["displacement"], dtype=float).reshape(-1, 3)
-            reference = np.array(record["reference_frac"], dtype=float).reshape(-1, 3) @ lattice.T
-            cartesian = (reference + 1.009 * displacement)[permutation]
-            cartesian += lattice[:, 0]
-            rows = callback(1.009 * displacement).reshape(-1, 3)[permutation]
-            lines = [outcar_header(lattice) + " POSITION                                       TOTAL-FORCE (eV/Angst)", "-" * 80]
-            for position, force in zip(cartesian, rows):
-                lines.append(" ".join(f"{value: .16f}" for value in list(position) + list(force)))
-            lines += [" total drift: 0 0 0", " Elapsed time (sec): 1"]
-            with open(os.path.join(folder, record["forces"]), "w") as handle:
-                handle.write("\n".join(lines) + "\n")
-        try:
-            phi_from_manifest(crystal, folder)
-        except ValueError as exc:
-            assert "position" in str(exc).lower()
-        else:
-            raise AssertionError("a 0.9 percent amplitude error was accepted")
-
-    with tempfile.TemporaryDirectory() as folder:
-        write_displacement_manifest(crystal, q, folder, maximum_displacement=1e-6)
-        _write_manifest_forces(folder, crystal, pairs, outcar=True)
-        try:
-            phi_from_manifest(crystal, folder)
-        except ValueError as exc:
-            assert "cannot be told apart" in str(exc)
-        else:
-            raise AssertionError("a step below the coordinate tolerance was treated as checked")
-
-    with tempfile.TemporaryDirectory() as folder:
-        write_displacement_manifest(crystal, q, folder, maximum_displacement=1e-6)
-        _write_manifest_forces(folder, crystal, pairs)
-        phi, _rank, _residual = phi_from_manifest(crystal, folder)
-        assert np.linalg.norm(phi - direct) < 1e-6
-
-    with tempfile.TemporaryDirectory() as folder:
-        write_displacement_manifest(crystal, q, folder)
-        manifest = json_load(os.path.join(folder, "manifest.json"))
-        manifest["permutation"][0], manifest["permutation"][1] = manifest["permutation"][1], manifest["permutation"][0]
-        save(folder, manifest)
-        try:
-            phi_from_manifest(crystal, folder)
-        except ValueError as exc:
-            assert "permutation" in str(exc).lower()
-        else:
-            raise AssertionError("a rewritten species permutation was accepted")
-
-    with tempfile.TemporaryDirectory() as folder:
-        write_displacement_manifest(crystal, q, folder)
-        manifest = json_load(os.path.join(folder, "manifest.json"))
-        poscar = os.path.join(folder, manifest["records"][0]["poscar"])
-        lines = open(poscar).read().splitlines()
-        direct_line = next(index for index, line in enumerate(lines) if line.strip().lower().startswith("direct"))
-        coords = lines[direct_line + 1].split()
-        coords[0] = str(float(coords[0]) + 0.2)
-        lines[direct_line + 1] = " ".join(coords)
-        open(poscar, "w").write("\n".join(lines) + "\n")
-        try:
-            phi_from_manifest(crystal, folder)
-        except ValueError as exc:
-            assert "poscar" in str(exc).lower()
-        else:
-            raise AssertionError("an edited POSCAR was accepted")
-
-
-def test_noisy_forces_stay_within_a_raised_limit():
-    import warnings
-
-    from irrephon.fitting import phi_from_force_callback, supercell_force_function
-
-    crystal = diamond()
-    q = np.array([0.0, 0.25, 0.25])
-    supercell = minimum_supercell(q)
-    pairs = central_force_model(crystal, bond=_diamond_bond(), stiffness=10.0)
-    direct = force_constant_matrix(crystal, pairs, q)
-    exact = supercell_force_function(crystal, pairs, supercell)
-    rng = np.random.default_rng(0)
-
-    def noisy(displacement, scale, generator):
-        force = np.array(exact(displacement), dtype=float)
-        return force + generator.normal(scale=scale, size=force.shape)
-
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter("always")
-        fit = phi_from_force_callback(crystal, q, lambda displacement: noisy(displacement, 1e-4, rng), supercell)
-    phi, _rank, _residual = fit
-    assert fit.relative_residual < 0.10
-    assert fit.diagnostics["force_norm"] > 0.0
-    assert fit.diagnostics["smallest_singular_value"] is not None
-    assert np.linalg.norm(phi - direct) / np.linalg.norm(direct) < 0.05
-    assert not any(issubclass(item.category, UserWarning) for item in caught)
-
-    warn_rng = np.random.default_rng(1)
-
-    def warn_callback(displacement):
-        return noisy(displacement, 1e-3, warn_rng)
-
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter("always")
-        warned = phi_from_force_callback(
-            crystal, q, warn_callback, supercell, residual_warn=0.0, residual_raise=None
-        )
-    assert warned.relative_residual > 0.0
-    assert any(issubclass(item.category, UserWarning) for item in caught)
-
-    tight_rng = np.random.default_rng(2)
-    try:
-        phi_from_force_callback(
-            crystal,
-            q,
-            lambda displacement: noisy(displacement, 1e-3, tight_rng),
-            supercell,
-            residual_warn=None,
-            residual_raise=1e-6,
-        )
-    except ValueError as exc:
-        assert "residual" in str(exc).lower()
-    else:
-        raise AssertionError("a tight residual limit accepted noisy forces")
-
-    def rolled(displacement):
-        flat = np.array(displacement, dtype=float).reshape(-1)
-        return np.roll(flat, 1).reshape(displacement.shape)
-
-    allowed = phi_from_force_callback(crystal, q, rolled, supercell, residual_warn=None, force_atol=1e6)
-    assert allowed.relative_residual > 0.10
-    assert allowed.diagnostics["raw_force_norm"] > 0.0
-    assert allowed.diagnostics["response_norm"] > allowed.diagnostics["raw_force_norm"]
-
-
-def test_raw_force_tolerance_and_distinct_force_files():
-    import json
-    import os
-    import tempfile
-    import warnings
-
-    from irrephon.fitting import phi_from_force_callback, phi_from_manifest, supercell_force_function, write_displacement_manifest
-
-    crystal = diamond()
-    q = np.zeros(3)
-    supercell = minimum_supercell(q)
-    pairs = central_force_model(crystal, bond=_diamond_bond(), stiffness=1.0)
-    exact = supercell_force_function(crystal, pairs, supercell)
-
-    def shifted(displacement):
-        return exact(displacement) + 1e-5 * np.sign(displacement)
-
-    fit = phi_from_force_callback(
-        crystal, q, shifted, supercell, residual_warn=None, residual_raise=0.0, force_atol=1e-5
-    )
-    allowance = fit.diagnostics["response_allowance"]
-    assert allowance > 1e-5 * np.sqrt(12)
-    assert fit.diagnostics["residual"] <= allowance
-    assert fit.diagnostics["raw_force_norm"] > 0.0
-    try:
-        phi_from_force_callback(crystal, q, shifted, supercell, residual_warn=None, residual_raise=0.0, force_atol=0.0)
-    except ValueError as exc:
-        assert "residual" in str(exc).lower()
-    else:
-        raise AssertionError("a raw force error was judged against the differentiated response")
-
-    def rolled(displacement):
-        flat = np.array(displacement, dtype=float).reshape(-1)
-        return np.roll(flat, 1).reshape(displacement.shape)
-
-    try:
-        phi_from_force_callback(crystal, q, rolled, supercell, residual_warn=None, force_atol=1e-5)
-    except ValueError as exc:
-        assert "residual" in str(exc).lower()
-    else:
-        raise AssertionError("a scrambled force was covered by a 1e-5 eV/Å tolerance")
-
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter("always")
-        quiet = phi_from_force_callback(
-            crystal, q, lambda displacement: np.zeros_like(displacement), supercell, residual_warn=None, residual_raise=None
-        )
-    assert quiet.relative_residual is None
-    assert quiet.diagnostics["below_resolution"]
-    assert any("undefined" in str(item.message) for item in caught)
-
-    point = np.array([0.0, 0.25, 0.25])
-    with tempfile.TemporaryDirectory() as folder:
-        write_displacement_manifest(crystal, point, folder)
-        _write_manifest_forces(folder, crystal, pairs)
-        manifest = json_load(os.path.join(folder, "manifest.json"))
-        manifest["records"][1]["forces"] = "./" + manifest["records"][0]["forces"]
-        with open(os.path.join(folder, "manifest.json"), "w") as handle:
-            json.dump(manifest, handle)
-        try:
-            phi_from_manifest(crystal, folder)
-        except ValueError as exc:
-            assert "share" in str(exc).lower()
-        else:
-            raise AssertionError("two records were allowed to use one force file")
-
-    with tempfile.TemporaryDirectory() as folder:
-        write_displacement_manifest(crystal, point, folder, maximum_displacement=1e-4)
-        manifest = json_load(os.path.join(folder, "manifest.json"))
-        supercell_matrix = np.array(manifest["supercell"], dtype=int)
-        permutation = np.array(manifest["permutation"], dtype=int)
-        lattice = np.array(manifest["primitive"]["lattice"], dtype=float) @ supercell_matrix.astype(float)
-        callback = supercell_force_function(crystal, pairs, supercell_matrix)
-        for record in manifest["records"]:
-            displacement = np.array(record["displacement"], dtype=float).reshape(-1, 3)
-            reference = np.array(record["reference_frac"], dtype=float).reshape(-1, 3) @ lattice.T
-            cartesian = (reference + displacement + 0.1 * displacement)[permutation]
-            rows = callback(displacement).reshape(-1, 3)[permutation]
-            lines = [outcar_header(lattice) + " POSITION                                       TOTAL-FORCE (eV/Angst)", "-" * 80]
-            for position, force in zip(cartesian, rows):
-                lines.append(" ".join(f"{value: .16f}" for value in list(position) + list(force)))
-            lines += [" total drift: 0 0 0", " Elapsed time (sec): 1"]
-            with open(os.path.join(folder, record["forces"]), "w") as handle:
-                handle.write("\n".join(lines) + "\n")
-        with warnings.catch_warnings(record=True) as caught:
-            warnings.simplefilter("always")
-            small = phi_from_manifest(crystal, folder, residual_warn=None)
-        assert small.diagnostics["position_mismatch"] > 5e-6
-        assert small.diagnostics["amplitude_resolution"] > 0.01
-        assert any("not known to 1%" in str(item.message) for item in caught)
-
-
-def test_imaginary_gamma_probe_uses_the_sine_pattern():
-    from irrephon.fitting import bloch_force, supercell_force_function
-
-    crystal = diamond()
-    pairs = central_force_model(crystal, bond=_diamond_bond(), stiffness=1.0)
-    q = np.zeros(3)
-    probe = 1j * np.arange(6)
-    direct = force_constant_matrix(crystal, pairs, q)
-    calls = []
-
-    def callback(displacement):
-        calls.append(np.asarray(displacement))
-        return supercell_force_function(crystal, pairs, np.eye(3))(displacement)
-
-    recovered = bloch_force(crystal, np.eye(3), q, probe, callback)
-    assert len(calls) == 2
-    assert np.linalg.norm(recovered + direct @ probe) < 1e-8
-
-
-def _write_manifest_forces(folder, crystal, pairs, outcar=False, position_decimals=None, force_decimals=None):
-    import os
-
-    from irrephon.fitting import supercell_force_function
-
-    manifest = json_load(os.path.join(folder, "manifest.json"))
-    supercell = np.array(manifest["supercell"], dtype=int)
-    permutation = np.array(manifest["permutation"], dtype=int)
-    callback = supercell_force_function(crystal, pairs, supercell)
-    lattice = np.array(manifest["primitive"]["lattice"], dtype=float) @ supercell.astype(float)
-    for record in manifest["records"]:
-        displacement = np.array(record["displacement"], dtype=float)
-        flat = callback(displacement).reshape(-1, 3)
-        rows = flat[permutation]
-        path = os.path.join(folder, record["forces"])
-        if not outcar:
-            np.savetxt(path, rows)
-            continue
-        cartesian = np.array(record["displaced_frac"], dtype=float).reshape(-1, 3) @ lattice.T
-        cartesian = cartesian[permutation]
-        cartesian += lattice[:, 0]
-        if position_decimals is not None:
-            cartesian = np.round(cartesian, position_decimals)
-        if force_decimals is not None:
-            rows = np.round(rows, force_decimals)
-        position_format = ".16f" if position_decimals is None else f".{position_decimals}f"
-        force_format = ".16f" if force_decimals is None else f".{force_decimals}f"
-        lines = [outcar_header(lattice) + " POSITION                                       TOTAL-FORCE (eV/Angst)", "-" * 80]
-        for position, force in zip(cartesian, rows):
-            values = [f"{value: {position_format}}" for value in position] + [f"{value: {force_format}}" for value in force]
-            lines.append(" ".join(values))
-        lines += [" total drift: 0 0 0", " Elapsed time (sec): 1"]
-        with open(path, "w") as handle:
-            handle.write("\n".join(lines) + "\n")
-
-
-def json_load(path):
-    import json
-
-    with open(path) as handle:
-        return json.load(handle)
-
-
 def test_elongated_lattice_keeps_both_shortest_images():
     from irrephon.interpolate import _shortest_images
 
@@ -1771,203 +996,10 @@ def test_report_counts_derivatives():
     assert sum(dim * mult for _label, dim, mult in report["irreps"]) == 6
 
 
-def test_one_graphene_pattern_determines_six_derivatives():
-    from irrephon.fitting import derivative_basis
-    from irrephon.measurements import best_planar_pattern, reconstruction_error, select_patterns
-    from benchmarks.reproduce_prb import graphene
-    from irrephon.supercell import cells_in_supercell
-
-    crystal = graphene()
-    supercell = np.array([[2, -1, 0], [1, 1, 0], [0, 0, 1]])
-    groups = [
-        (np.zeros(3), derivative_basis(crystal, np.zeros(3))),
-        (np.array([1.0 / 3.0, 1.0 / 3.0, 0.0]), derivative_basis(crystal, np.array([1.0 / 3.0, 1.0 / 3.0, 0.0]))),
-    ]
-    assert sum(len(basis) for _q, basis in groups) == 6
-    cells = cells_in_supercell(supercell.astype(float))
-    found = select_patterns(groups, cells)
-    assert len(found.patterns) == 1
-    assert found.rank == 6
-    assert np.isfinite(found.condition)
-    assert reconstruction_error(groups, cells, list(found.patterns)) < 1e-8
-    planar = best_planar_pattern(groups, cells)
-    assert planar.rank == 6 and len(planar.patterns) == 1
-    assert reconstruction_error(groups, cells, list(planar.patterns)) < 1e-8
-    from irrephon.measurements import weighted_condition
-
-    # Equal real-space force noise weights K by both K and K̄. The reciprocal
-    # condition of this pattern is about 1.48; the Parseval condition is 2.
-    assert abs(weighted_condition(groups, cells, list(planar.patterns)) - 2.0) < 0.05
-
-
-def test_zirconia_overbundling_matches_table_ii():
-    from irrephon.measurements import cover_wavevectors, reconstruction_error
-    from benchmarks.reproduce_prb import _ibz, fluorite, mesh_q
-    from irrephon.supercell import cells_in_supercell
-
-    crystal = fluorite()
-    conventional = np.array([[-1, 1, 1], [1, -1, 1], [1, 1, -1]], dtype=int)
-    waves, chosen = cover_wavevectors(crystal, _ibz(crystal, mesh_q(2 * conventional)))
-    assert sum(wave.n_derivatives for wave in waves) == 52
-    assert sorted(len(wave.alone.patterns) for wave in waves) == [1, 1, 1, 1, 2, 2]
-    assert sum(2 * len(wave.alone.patterns) for wave in waves) == 16
-    assert sorted(len(waves[index].bundled.patterns) for index in chosen) == [1, 1, 2, 2]
-    assert sum(2 * len(waves[index].bundled.patterns) for index in chosen) == 12
-    covered = set()
-    for index in chosen:
-        covered.update(waves[index].partners)
-        cells = cells_in_supercell(waves[index].supercell.astype(float))
-        group = [(arm, derivative_basis_of(crystal, arm)) for arm in waves[index].arms]
-        assert reconstruction_error(group, cells, list(waves[index].bundled.patterns)) < 1e-8
-        assert realspace_error(crystal, waves[index].supercell, group, list(waves[index].bundled.patterns)) < 1e-8
-    assert covered == set(range(len(waves)))
-
-
-def realspace_error(crystal, supercell, group, patterns):
-    from irrephon.measurements import realspace_recovery_error
-
-    return realspace_recovery_error(crystal, supercell, group, patterns)
-
-
-def test_overbundling_is_unchanged_for_every_x_arm():
-    from irrephon.interpolate import _same_star
-    from irrephon.measurements import cover_wavevectors
-    from benchmarks.reproduce_prb import _ibz, fluorite, mesh_q
-    from irrephon.symmetry import space_group_operations
-
-    crystal = fluorite()
-    operations = space_group_operations(crystal)
-    canonical = np.array([0.5, 0.5, 0.0])
-    conventional = np.array([[-1, 1, 1], [1, -1, 1], [1, 1, -1]], dtype=int)
-    ibz = _ibz(crystal, mesh_q(2 * conventional))
-    for arm in (np.array([0.5, 0.5, 0.0]), np.array([0.0, 0.5, 0.5]), np.array([0.5, 0.0, 0.5])):
-        points = [arm if _same_star(q, canonical, operations) else q for q in ibz]
-        _waves, chosen = cover_wavevectors(crystal, points)
-        evaluations = sum(2 * len(_waves[index].bundled.patterns) for index in chosen)
-        assert evaluations == 12
-
-
-def test_triclinic_gamma_needs_three_displacements():
-    from irrephon.measurements import select_patterns
-    from irrephon.structure import Crystal
-    from irrephon.supercell import cells_in_supercell, minimum_supercell
-    from irrephon.symmetry import space_group_operations
-
-    lattice = np.array([[1.0, 0.2, 0.1], [0.0, 1.3, 0.15], [0.0, 0.0, 0.8]])
-    crystal = Crystal(lattice.T, ["A", "B"], np.array([[0.0, 0.0, 0.0], [0.17, 0.31, 0.44]]), np.array([12.0, 16.0]))
-    assert len(space_group_operations(crystal)) == 1
-    q = np.zeros(3)
-    basis = derivative_basis_of(crystal, q)
-    assert len(basis) == 6
-    found = select_patterns([(q, basis)], cells_in_supercell(minimum_supercell(q).astype(float)))
-    assert len(found.patterns) == 3
-    assert found.rank == 6
-
-
-def test_monatomic_gamma_is_an_empty_measurement():
-    from irrephon.measurements import cover_wavevectors
-    from irrephon.structure import Crystal
-
-    crystal = Crystal(np.eye(3), ["Na"], np.array([[0.0, 0.0, 0.0]]), np.array([22.99]))
-    waves, chosen = cover_wavevectors(crystal, [np.zeros(3), np.array([0.5, 0.0, 0.0])])
-    gamma = next(wave for wave in waves if np.max(np.abs(wave.q)) < 1e-8)
-    assert gamma.n_derivatives == 0
-    assert gamma.alone.patterns == ()
-    assert chosen
-
-
-def test_rutile_mesh_has_a_finite_cover():
-    from irrephon.measurements import cover_wavevectors
-    from benchmarks.reproduce_prb import _ibz, mesh_q
-    from irrephon.structure import Crystal
-
-    u = 0.305
-    lattice = np.diag([4.594, 4.594, 2.959])
-    frac = np.mod(
-        np.array(
-            [
-                [0.0, 0.0, 0.0],
-                [0.5, 0.5, 0.5],
-                [u, u, 0.0],
-                [-u, -u, 0.0],
-                [0.5 + u, 0.5 - u, 0.5],
-                [0.5 - u, 0.5 + u, 0.5],
-            ]
-        ),
-        1.0,
-    )
-    crystal = Crystal(lattice, ["Ti", "Ti", "O", "O", "O", "O"], frac, np.array([47.867, 47.867, 15.999, 15.999, 15.999, 15.999]))
-    waves, chosen = cover_wavevectors(crystal, _ibz(crystal, mesh_q(2 * np.eye(3, dtype=int))))
-    assert waves and chosen
-    assert all(wave.bundled.rank == wave.bundled.expected for wave in waves)
-
-
-def test_recovery_accepts_an_empty_gamma_and_a_partial_mesh():
-    from irrephon.measurements import realspace_recovery_error, reconstruction_error, select_patterns
-    from irrephon.structure import Crystal
-    from irrephon.supercell import cells_in_supercell, minimum_supercell
-
-    lattice = np.array([[3.0, 0.3, 0.4], [0.0, 4.0, 0.6], [0.0, 0.0, 5.0]])
-    crystal = Crystal(lattice, ["Na"], np.array([[0.0, 0.0, 0.0]]), np.array([22.99]))
-    points = [np.zeros(3), np.array([0.5, 0.0, 0.0]), np.array([0.25, 0.0, 0.0])]
-    waves, chosen = cover_from_points(crystal, points)
-    assert sum(2 * len(waves[index].bundled.patterns) for index in chosen) == 10
-    for wave in waves:
-        if not wave.bundled.patterns:
-            continue
-        group = [(arm, derivative_basis_of(crystal, arm)) for arm in wave.arms]
-        cells = cells_in_supercell(wave.supercell.astype(float))
-        assert reconstruction_error(group, cells, list(wave.bundled.patterns)) < 1e-8
-        assert realspace_recovery_error(crystal, wave.supercell, group, list(wave.bundled.patterns)) < 1e-8
-    supercell = minimum_supercell(points[2])
-    assert abs(round(np.linalg.det(supercell))) == 4
-    joint = select_patterns(
-        [(q, derivative_basis_of(crystal, q)) for q in points],
-        cells_in_supercell(supercell.astype(float)),
-    )
-    assert len(joint.patterns) == 3 and joint.rank == 12
-    assert realspace_recovery_error(
-        crystal,
-        supercell,
-        [(q, derivative_basis_of(crystal, q)) for q in points],
-        list(joint.patterns),
-    ) < 1e-8
-    try:
-        reconstruction_error([(points[1], derivative_basis_of(crystal, points[1]))], cells_in_supercell(supercell.astype(float)), [])
-    except ValueError as error:
-        assert "nonempty" in str(error)
-    else:
-        raise AssertionError("an empty displacement list reported a successful recovery")
-
-
-def test_pool_patterns_have_unit_maximum_displacement():
-    from irrephon.measurements import _pool
-
-    for vector in _pool(18, 12):
-        peak = float(np.max(np.linalg.norm(vector.reshape(-1, 3), axis=1)))
-        assert abs(peak - 1.0) < 1e-8
-
-
-def cover_from_points(crystal, points):
-    from irrephon.measurements import cover_wavevectors
-
-    return cover_wavevectors(crystal, points)
-
-
-def derivative_basis_of(crystal, q):
-    from irrephon.fitting import derivative_basis
-
-    return derivative_basis(crystal, q)
-
-
 @needs_phonopy
 def test_stored_graphene_forces_superpose_onto_the_joint_pattern():
     import json
     from pathlib import Path
-
-    from irrephon.fitting import derivative_basis
-    from irrephon.measurements import best_planar_pattern
-    from irrephon.supercell import cells_in_supercell
 
     root = Path(__file__).resolve().parents[1] / "dft" / "graphene"
     if not (root / "forces.json").is_file() or not (root / "k_forces.json").is_file():
@@ -1979,14 +1011,7 @@ def test_stored_graphene_forces_superpose_onto_the_joint_pattern():
 
     crystal = direct.reference._load(json.loads((root / "forces.json").read_text())["cells"]["p"])["crystal"]
     k_cell = direct.reference._load(json.loads((root / "k_forces.json").read_text())["cells"]["k"])
-    groups = [
-        (direct.GAMMA, derivative_basis(crystal, direct.GAMMA)),
-        (direct.K_POINT, derivative_basis(crystal, direct.K_POINT)),
-    ]
-    cells = cells_in_supercell(direct.K_MATRIX.astype(float))
-    pattern = best_planar_pattern(groups, cells).patterns[0]
-    origin = next(index for index, cell in enumerate(cells) if np.all(cell == 0))
-    weights = (float(pattern[origin, 0, 0]), float(pattern[origin, 0, 2]))
+    weights = (0.8, 0.6)
     sites = direct._sites(crystal, k_cell["crystal"].cartesian)
     response = weights[0] * direct._central_difference(k_cell, "xp", "xm")
     response = response + weights[1] * direct._central_difference(k_cell, "zp", "zm")
@@ -2707,15 +1732,13 @@ def test_large_tensor_edits_are_not_silent():
 
 
 def _check_wavevector_paths(crystal, q, result, order):
-    from irrephon.fitting import derivative_basis
-
     ops, matrices = little_group_matrices(crystal, q)
     assert len(ops) == order, (q, len(ops))
     report = symmetry_report(crystal, q)
     assert report["irreps"] == [(b.label, b.dimension, b.multiplicity) for b in result.blocks]
     assert all(len(b.character) == order for b in result.blocks)
     assert sum(b.basis.shape[1] for b in result.derivatives) == 3 * crystal.n_atoms
-    basis = derivative_basis(crystal, q)
+    basis = report["derivative_basis"]
     assert len(basis) == report["n_irreducible_derivatives"]
     for h in basis:
         assert all(np.linalg.norm(u @ h @ u.conj().T - h) < 1e-7 for u in matrices)
@@ -2756,8 +1779,6 @@ def test_exact_and_adjacent_zone_boundaries():
 
 
 def test_time_reversal_at_and_next_to_a_half_integer():
-    from irrephon.measurements import _row_weight
-
     # P1 has only the identity. It takes q to -q only at a TRIM.
     crystal = Crystal(
         [[3.0, 0.3, 0.2], [0.0, 3.5, 0.4], [0.0, 0.0, 4.0]],
@@ -2770,7 +1791,6 @@ def test_time_reversal_at_and_next_to_a_half_integer():
         # A real symmetric 6x6 matrix has 21 parameters, a Hermitian one 36.
         assert report["n_irreducible_derivatives"] == (21 if x == 0.5 else 36)
         assert report["supercell_multiplicity"] == (2 if x == 0.5 else None)
-        assert _row_weight(q, "parseval") == (1.0 if x == 0.5 else np.sqrt(2.0))
 
 
 def test_tensor_adjustment_uses_original_inputs():

@@ -19,7 +19,7 @@ from .nac import NacStrainPath
 from .order import OrderMesh, invariant_counts
 from .order_design import design_order
 from .order_interpolate import OrderInterpolator
-from .order_io import fit_order_manifest, write_order_inputs
+from .order_io import fit_order_manifest, read_order_plan, write_order_inputs
 from .scattering import phonon_scattering
 from .self_energy import SelfEnergy
 from .spectra import phonon_spectrum, symmetry_report
@@ -58,6 +58,7 @@ __all__ = [
     "phonon_scattering",
     "phonon_spectrum",
     "quadratic_tail",
+    "read_order_plan",
     "read_strain",
     "relaxed_crystal",
     "symmetry_report",

@@ -17,6 +17,7 @@ import numpy as np
 from irrephon.dynamical import symmetry_adapted_basis
 from irrephon.spectra import symmetry_report
 from irrephon.structure import Crystal
+from irrephon.supercell import minimum_supercell
 from irrephon.symmetry import little_group, space_group_operations
 
 
@@ -113,22 +114,22 @@ def _zirconia_points():
     }
 
 
-def _computed_counts(crystal: Crystal, waves, chosen: tuple[int, ...]) -> dict[str, tuple[int, int, bool]]:
-    """Map each printed Table II label onto the computed measurement."""
+def _counts_by_point(plan) -> dict[str, int]:
+    """Patterns in the smallest supercell of each named point. Points of equal star share a name."""
     from irrephon.interpolate import _same_star
-    from irrephon.symmetry import space_group_operations
 
-    canonical = _zirconia_points()
+    crystal = plan.model.crystal
     operations = space_group_operations(crystal)
-    found = {}
-    for index, wave in enumerate(waves):
-        for name, point in canonical.items():
-            if _same_star(wave.q, point, operations):
-                found[name] = (len(wave.alone.patterns), len(wave.bundled.patterns), index in chosen)
-    missing = set(canonical) - set(found)
-    if missing:
-        raise RuntimeError(f"computed Table II is missing {sorted(missing)}")
-    return found
+    counts = dict.fromkeys(_zirconia_points(), 0)
+    for m in plan.measurements:
+        size = m.cell.shape[0]
+        # The points of the largest smallest supercell belong to this cell alone.
+        held = [q for q in mesh_q(m.cell.cell) if abs(round(np.linalg.det(minimum_supercell(q)))) == size]
+        names = {name for name, q in _zirconia_points().items() for k in held if _same_star(k, q, operations)}
+        if len(names) != 1:
+            raise AssertionError(f"supercell of {size} cells holds {names}")
+        counts[names.pop()] += len(m.directions)
+    return counts
 
 
 def zirconia_table_ii() -> list[tuple]:
@@ -184,36 +185,31 @@ def main() -> None:
         print(" ", q, content, count)
 
     print("\nTable II printed, with the count computed from the derivative bases")
-    from irrephon.measurements import cover_wavevectors
+    from irrephon.order import OrderMesh
+    from irrephon.order_design import design_order
 
-    waves, chosen = cover_wavevectors(flu, ibz)
-    computed = _computed_counts(flu, waves, chosen)
+    model = OrderMesh(flu, 2 * conventional, 2)
+    alone = _counts_by_point(design_order(model, "HS-BID", overbundle=False))
+    bundled = _counts_by_point(design_order(model, "HS-BID"))
     for name, _cell, det, nm, ndft in zirconia_table_ii():
-        alone, bundled, kept = computed[name]
-        role = "kept" if kept else "carried by a larger cell"
+        role = "kept" if bundled[name] else "carried by a larger cell"
         print(
             f"  {name:3}  det {det:2}  printed measurements {nm}  printed DFT {ndft}  "
-            f"computed alone {alone}  computed bundle {bundled}  {role}"
+            f"computed HS-BID {alone[name]}  overbundled {bundled[name]}  {role}"
         )
-    alone_dft = sum(2 * len(wave.alone.patterns) for wave in waves)
-    bundled_dft = sum(2 * len(waves[index].bundled.patterns) for index in chosen)
-    print(f"  computed DFT alone {alone_dft}  overbundled {bundled_dft}")
+        if alone[name] != nm:
+            raise AssertionError(f"{name} needs {alone[name]} patterns, Table II prints {nm}")
+    print(f"  computed DFT HS-BID {2 * sum(alone.values())}  overbundled {2 * sum(bundled.values())}")
 
-
-    from irrephon.joint import design_measurements
-    from irrephon.interpolate import _same_star
-
-    ops = space_group_operations(flu)
     for method, expected in (("SS-BID", 1), ("HS-BID", 6), ("HS-LID", 36)):
-        plan = design_measurements(flu, 2 * conventional, method)
-        count = len(plan.probes)
+        plan = design_order(model, method)
+        count = plan.pattern_count
         if count != expected or plan.rank != total:
             raise AssertionError(f"{method} has {count} patterns and rank {plan.rank}")
         print(f"  {method} patterns {count}  DFT {2*count}  rank {plan.rank}/{total}  "
               f"condition {plan.condition:.3f}")
         if method == "HS-LID":
-            counts = {name: sum(int(_same_star(p.host_q, q, ops)) for p in plan.probes)
-                      for name, q in _zirconia_points().items()}
+            counts = _counts_by_point(plan)
             if counts != {"Γ": 2, "L": 6, "X": 6, "A": 9, "Δ": 6, "W": 7}:
                 raise AssertionError(counts)
             print("    patterns by point", counts)

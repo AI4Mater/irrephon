@@ -6,7 +6,7 @@ import re
 
 import numpy as np
 
-from irrephon.realspace import read_force_table
+from irrephon.vasp import read_force_table
 
 from .quartic_gamma import BASE, REFERENCE, STEPS, design, fit_order_manifest, physical
 

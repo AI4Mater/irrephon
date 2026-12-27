@@ -32,13 +32,13 @@ python -m benchmarks.reproduce_prb
 python -m dft.zirconia.check_inputs
 ```
 
-To create a separate design, specify a new directory. Available methods are SS-BID, HS-BID, HS-BID-alone and HS-LID.
+To create a separate design, specify a new directory. Available methods are SS-BID, HS-BID, HS-BID-alone and HS-LID. HS-BID-alone does not let larger supercells stand in for smaller ones.
 
 ```sh
 python -m dft.zirconia.benchmark prepare dft/zirconia/new_ss_bid --method SS-BID
 ```
 
-Each signed directory needs an OUTCAR with the static forces and positions for its POSCAR. The reader checks positions modulo supercell translations and undoes the species grouping. It uses the last TOTAL-FORCE block. Check electronic convergence separately. The reader warns above 1% and raises above 10% for the global fit and each pattern separately. The relative residual is the Euclidean norm of the prediction error divided by the measured response norm. A vanishing observed pattern with a nonzero prediction fails the check. For diagnostic inspection, pass `residual_warn=None, residual_raise=None` to `fit_joint_manifest`.
+Each signed directory needs an OUTCAR with the static forces and positions for its POSCAR. The reader checks positions modulo supercell translations and undoes the species grouping. It uses the last TOTAL-FORCE block. Check electronic convergence separately. The reader warns above 1% and raises above 10% for the global fit and each pattern separately. The relative residual is the Euclidean norm of the prediction error divided by the measured response norm. A vanishing observed pattern with a nonzero prediction fails the check. For diagnostic inspection, pass `residual_warn=None, residual_raise=None` to the fit.
 
 The pair ratio $\lVert F_+ + F_-\rVert / \lVert F_+ - F_-\rVert$ is reported separately. It is undefined for identical forces. A large ratio can indicate residual equilibrium forces, nonlinear effects or inconsistent runs. It has no automatic cutoff. A uniform scaling error can still fit perfectly.
 
@@ -49,4 +49,4 @@ python -m dft.zirconia.benchmark fit dft/zirconia/hs_bid --tensors tensors.npz -
 
 The optional NumPy archive contains Born charges under `born` (3 by 3 by 3, Zr/O/O, phonopy convention) and the electronic dielectric tensor under `dielectric` (3 by 3). The benchmark projects the tensors onto the crystal symmetry, removes the net Born charge, reports the original imbalance and maximum edits, then supplies the corrected tensors to both solvers. The extra comparison approaches Γ along reduced (1,0,0). Both comparisons use the same fitted pair constants for the six irreducible points and one point off the mesh. They check interpolation and diagonalization. An independent force prediction requires a separate displacement data set.
 
-For programmatic use, `plan, fit = irrephon.joint_io.fit_joint_manifest(directory)` gives unweighted force-constant matrices in `fit.matrices` in the order of `plan.points`. Use `plan.pairs(fit)` for interpolation. The real coefficients depend on the chosen symmetry basis and cannot be compared element by element to Table III without matching conventions.
+The archived folders have the layout of irrephon 0.1.0, and new designs use `write_order_inputs`. The `fit` command reads both. In Python, `archive = dft.joint_archive.read_archive(directory)` followed by `archive.pairs(archive.fit())` gives the pair force constants for interpolation. The real coefficients depend on the chosen symmetry basis and cannot be compared element by element to Table III without matching conventions.

@@ -6,10 +6,10 @@ import numpy as np
 
 from irrephon.dynamical import force_constant_matrix
 from benchmarks.fluorite_modes import partners
-from irrephon.joint_io import fit_joint_manifest
 from irrephon.mechanical import mechanical_matrix
 from benchmarks.reproduce_prb import _zirconia_points
 from irrephon.symmetry import little_group, space_group_operations
+from dft.joint_archive import read_archive
 
 ROOT = Path(__file__).resolve().parent / "hkp_results"
 
@@ -59,11 +59,11 @@ def project(crystal, pairs, name, q):
 
 
 def main():
-    plan, fit = fit_joint_manifest(ROOT / "hs_bid")
-    pairs = plan.pairs(fit)
+    archive = read_archive(ROOT / "hs_bid")
+    pairs = archive.pairs(archive.fit())
     rows, bases = [], {}
     for name, q in _zirconia_points().items():
-        blocks, error = project(plan.crystal, pairs, name, q)
+        blocks, error = project(archive.plan.model.crystal, pairs, name, q)
         print(name, "reconstruction error", error)
         if blocks.keys() != REFERENCE[name].keys():
             raise ValueError(name)

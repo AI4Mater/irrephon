@@ -16,7 +16,8 @@ from pathlib import Path
 import numpy as np
 
 from irrephon.differences import quadratic_tail
-from irrephon.fitting import read_geometry, supercell_crystal, vasp_site_permutation
+from irrephon.supercell import supercell_crystal
+from irrephon.vasp import read_geometry, vasp_site_permutation
 from irrephon.order_design import OrderCell
 
 

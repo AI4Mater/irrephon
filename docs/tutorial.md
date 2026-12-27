@@ -102,29 +102,26 @@ A $3\times3\times3$ supercell has 54 atoms and $162^3=4.25\times10^6$ cubic forc
 
 Theory: [measurement](theory/3-measurement.md) and [phonons](theory/1-lattice-dynamics.md#harmonic-phonons).
 
-`design_measurements` chooses displacement patterns, each in the smallest supercell that holds its wavevectors. The response is the central difference of the forces.
+Harmonic force constants are the derivatives of order 2. `design_order` chooses displacement patterns in the smallest supercells that hold their wavevectors. `measure` calls the force function for each pattern with both signs, takes the central difference and fits the derivatives.
 
 ```python
 from irrephon import HarmonicModel
-from irrephon.joint import design_measurements
+from irrephon import design_order
 
-plan = design_measurements(crystal, mesh, "HS-BID")
-print("cells per pattern:", [round(abs(np.linalg.det(p.supercell))) for p in plan.probes])
+model = OrderMesh(crystal, mesh, 2)
+plan = design_order(model, "HS-BID")
+print("cells and patterns:", [(m.cell.shape[0], len(m.directions)) for m in plan.measurements])
 
 h = 0.01  # Å
-responses = [
-    (forces(p.supercell, h * p.pattern) - forces(p.supercell, -h * p.pattern)) / (2 * h)
-    for p in plan.probes
-]
-fit = plan.fit(responses)
-harmonic = HarmonicModel(crystal, plan.pairs(fit))
+fit = plan.measure(forces, [h], select=False)
+harmonic = HarmonicModel(crystal, model.pairs(fit.coefficients))
 print("relative residual below 0.1%:", fit.relative_residual < 1e-3)
 for name, q in {"Γ": [0, 0, 0], "X": [0.5, 0.5, 0], "L": [0.5, 0, 0]}.items():
     print(name, abs(harmonic.frequencies(q)).round(2))
 ```
 
 ```text
-cells per pattern: [3, 3, 3]
+cells and patterns: [(3, 1), (3, 1), (3, 1)]
 relative residual below 0.1%: True
 Γ [ 0.    0.    0.   12.06 12.06 12.06]
 X [ 5.01  5.01 11.09 11.09 13.06 13.06]
@@ -135,12 +132,9 @@ Three patterns determine all harmonic derivatives. $X$ and $L$ are not on the $3
 
 ```python
 small = 2 * np.eye(3, dtype=int)
-other = design_measurements(crystal, small, "HS-BID")
-responses = [
-    (forces(p.supercell, h * p.pattern) - forces(p.supercell, -h * p.pattern)) / (2 * h)
-    for p in other.probes
-]
-direct = HarmonicModel(crystal, other.pairs(other.fit(responses)))
+other = OrderMesh(crystal, small, 2)
+fit = design_order(other, "HS-BID").measure(forces, [h], select=False)
+direct = HarmonicModel(crystal, other.pairs(fit.coefficients))
 print(np.abs(direct.frequencies([0.5, 0.5, 0]) - harmonic.frequencies([0.5, 0.5, 0])).max() < 0.01)
 ```
 
@@ -211,18 +205,14 @@ print(predicted.round(2))
 [0.35 0.35 1.65 1.65 1.6  1.6 ]
 ```
 
-The model lets us compute the same quantity without any cubic force constants, from harmonic frequencies in slightly compressed and expanded crystals.
+The model lets us compute the same quantity without any cubic force constants, from harmonic frequencies in slightly compressed and expanded crystals. The comparison needs small errors, so each displacement pattern now has two amplitudes, and the fit extrapolates to zero amplitude. With the single amplitude of section 3 the first value would be off by $0.013$.
 
 ```python
 def frequencies_at(log_volume):
     strained = silicon(np.exp(log_volume / 3))
-    plan = design_measurements(strained, mesh, "HS-BID")
-    responses = []
-    for p in plan.probes:
-        plus = forces(p.supercell, h * p.pattern, strained)
-        minus = forces(p.supercell, -h * p.pattern, strained)
-        responses.append((plus - minus) / (2 * h))
-    return HarmonicModel(strained, plan.pairs(plan.fit(responses))).frequencies(q)
+    model = OrderMesh(strained, mesh, 2)
+    fit = design_order(model, "HS-BID").measure(lambda s, u: forces(s, u, strained), [h, 2 * h], select=False)
+    return HarmonicModel(strained, model.pairs(fit.coefficients)).frequencies(q)
 
 
 step = 0.005
@@ -282,10 +272,9 @@ Replace the function `forces` by files.
 
 | Step | In this tutorial | With VASP |
 |---|---|---|
-| Harmonic | `plan.fit(responses)` | `irrephon.joint_io.write_joint_manifest`, then `fit_joint_manifest` |
-| Cubic and higher | `plan.measure(forces, steps)` | [`write_order_inputs`](ORDER.md#static-vasp-workflow), then `fit_order_manifest` |
+| Any order | `plan.measure(forces, steps)` | [`write_order_inputs`](ORDER.md#static-vasp-workflow), then `fit_order_manifest` |
 | Strain | `frequencies_at` | [`write_strain_inputs`](GRUNEISEN.md), then `read_strain` |
-| Polar crystal | none | `LEPSILON` run, then `irrephon.strain_io.read_dielectric` |
+| Polar crystal | none | `LEPSILON` run, then `irrephon.vasp.read_dielectric` |
 
 The writers create one folder per displaced structure. You add `INCAR`, `KPOINTS` and `POTCAR`, run VASP and pass the folder to the reader. The readers check every `OUTCAR` for electronic convergence, the lattice and the positions.
 

@@ -29,8 +29,8 @@ Import the public classes and functions listed here from `irrephon`. Call method
 
 The [tutorial](tutorial.md) builds two models from the same force calculator.
 
-1. Fit harmonic force constants with `design_measurements` from `irrephon.joint`. Pass the fitted pairs to `HarmonicModel` for frequencies and the density of states.
-2. Fit cubic derivatives with `OrderMesh` and `design_order`. Pass the mesh and the fitted coefficients to `OrderInterpolator`.
+1. Fit harmonic force constants with `OrderMesh(crystal, mesh, 2)` and `design_order`. Pass `OrderMesh.pairs(coefficients)` to `HarmonicModel` for frequencies and the density of states.
+2. Fit cubic derivatives the same way with order 3. Pass the mesh and the fitted coefficients to `OrderInterpolator`.
 3. Combine the harmonic and cubic models in `StrainResponse` for Grüneisen parameters or in `SelfEnergy` for linewidths. Pass the latter to `Transport` for thermal conductivity.
 
 ## Crystals and symmetry
@@ -56,7 +56,7 @@ Describe the crystal, then ask what symmetry allows. `symmetry_report` answers f
 
 ## Displacement designs and fits
 
-`design_order` returns an {py:class}`~irrephon.order_design.OrderPlan`. Its method `measure` calls a Python force function and returns an {py:class}`~irrephon.order_design.OrderFit`. For VASP use the writer and reader below. The reader returns an {py:class}`~irrephon.order_io.OrderValidation`, which contains the fit and the prediction of the holdout. The harmonic workflow of the tutorial uses {py:func}`~irrephon.joint.design_measurements`.
+`design_order` returns an {py:class}`~irrephon.order_design.OrderPlan`. Its method `measure` calls a Python force function and returns an {py:class}`~irrephon.order_design.OrderFit`. For VASP use the writer and reader below. The reader returns an {py:class}`~irrephon.order_io.OrderValidation`, which contains the fit and the prediction of the holdout. Harmonic force constants use the same functions with order 2.
 
 ```{eval-rst}
 .. currentmodule:: irrephon
@@ -64,6 +64,8 @@ Describe the crystal, then ask what symmetry allows. `symmetry_report` answers f
 .. autofunction:: design_order
 
 .. autofunction:: write_order_inputs
+
+.. autofunction:: read_order_plan
 
 .. autofunction:: fit_order_manifest
 

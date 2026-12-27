@@ -1,20 +1,25 @@
 """Checked static VASP stencils for real order-N measurements."""
 
 import json
-import re
 import warnings
-import xml.etree.ElementTree as ElementTree
 from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
 
 from .differences import TailFit, _Geometries, _real
-from .dynamical import _EV_OVER_AMU_TO_THZ2
-from .fitting import _OUTCAR_TOLERANCE, _cartesian_mismatch, read_geometry, supercell_crystal, vasp_site_permutation
-from .order_design import Measurement, OrderCell, OrderFit, _repeat, _sample
-from .realspace import check_response_loops
+from .order import OrderMesh
+from .order_design import Measurement, OrderCell, OrderFit, OrderPlan, _repeat, _sample
 from .structure import Crystal
+from .supercell import supercell_crystal
+from .vasp import (
+    _OUTCAR_TOLERANCE,
+    _energy,
+    _force_constants,
+    check_response_loops,
+    read_geometry,
+    vasp_site_permutation,
+)
 
 
 @dataclass
@@ -163,8 +168,9 @@ def write_order_inputs(plan, directory, steps, *, holdout_seed=718, max_displace
     """Write one POSCAR folder for every displaced structure of a design.
 
     The new directory also receives a manifest and, unless `holdout_seed` is
-    None, an independent holdout measurement that later tests the fit. Add INCAR, KPOINTS and POTCAR, run
-    VASP in every folder and pass the directory to `fit_order_manifest`.
+    None, an independent holdout measurement that later tests the fit. Add
+    INCAR, KPOINTS and POTCAR, run VASP in every folder and pass the directory
+    to `fit_order_manifest`. `read_order_plan` recovers the plan later.
 
     Parameters
     ----------
@@ -211,79 +217,33 @@ def write_order_inputs(plan, directory, steps, *, holdout_seed=718, max_displace
     return data
 
 
-def _energy(text, name):
-    """Free energy, the potential whose derivatives are the VASP forces."""
-    values = re.findall(r"free\s+energy\s+TOTEN\s*=\s*(\S+)\s+eV", text)
-    if not values or not np.isfinite(float(values[-1])):
-        raise ValueError(f"{name}: missing free energy TOTEN")
-    return np.array(float(values[-1]))
+def read_order_plan(directory):
+    """The design saved by `write_order_inputs`, to fit it in a later session.
 
+    Parameters
+    ----------
+    directory
+        Folder with the manifest.
 
-def _read_hessian(path, host, permutation, shift):
-    """Mass-weighted Hessian of vasprun.xml, after comparing its structures with this record.
-
-    Every structure must be the displaced cell. The mass weights are removed.
-
-    The Hessian belongs to the structure of its own calculation, which a run
-    that moves atoms does not share with the input structure.
+    Returns
+    -------
+    OrderPlan
+        Plan with the saved displacement patterns.
     """
-    species, types, structures, hessians, units = None, None, {}, [], ""
-    for _, node in ElementTree.iterparse(path):
-        if node.tag == "atominfo":
-            species = [(row.findtext("c") or "").strip() for row in node.findall("array[@name='atoms']/set/rc")]
-            # Columns: number of atoms, element, mass, valence, potential.
-            rows = [[c.text or "" for c in row] for row in node.findall("array[@name='atomtypes']/set/rc")]
-            types = [row[1].strip() for row in rows for _ in range(int(row[0]))]
-            masses = np.array([float(row[2]) for row in rows for _ in range(int(row[0]))])
-        elif node.tag == "structure" and node.get("name") != "primitive_cell":
-            # The file can start with a reduced primitive cell, which is not computed.
-            structures[node.get("name") or f"calculation {len(structures)}"] = node
-        elif node.tag == "dynmat":
-            hessians += [
-                [(v.text or "").split() for v in table.findall("v")] for table in node.findall("varray[@name='hessian']")
-            ]
-            units = (node.findtext("i[@name='unit']") or "").strip()
-        elif node.tag in ("scstep", "eigenvalues", "projected", "dos"):
-            node.clear()
-    if "initialpos" not in structures or not species:
-        raise ValueError(f"{path}: no input structure")
-    if len(hessians) != 1:
-        raise ValueError(f"{path}: expected one Hessian, found {len(hessians)}")
-    if not species == types == [host.species[i] for i in permutation]:
-        raise ValueError(f"{path}: site order or atom counts differ from the design")
-    expected = (host.cartesian + shift.reshape(-1, 3))[permutation]
-    for name, structure in structures.items():
-        basis, frac = (
-            np.array([(v.text or "").split() for v in structure.findall(where)], float)
-            for where in ("crystal/varray[@name='basis']/v", "varray[@name='positions']/v")
-        )
-        if basis.shape != (3, 3) or not np.max(abs(basis - host.lattice.T)) <= _OUTCAR_TOLERANCE:
-            raise ValueError(f"{path}: {name} lattice belongs to another cell")
-        if frac.shape != expected.shape or not (
-            _cartesian_mismatch(frac @ host.lattice.T, expected, host.lattice) <= _OUTCAR_TOLERANCE
-        ):
-            raise ValueError(f"{path}: {name} positions inconsistent with the displacement")
-    size = 3 * len(masses)
-    if len(hessians[0]) != size or any(len(row) != size for row in hessians[0]):
-        raise ValueError(f"{path}: incomplete force constants")
-    # VASP stores -Φ / sqrt(m m'). Version 5 writes eV/(Å² amu) and names no unit, version 6 writes THz².
-    if units not in ("", "THz^2"):
-        raise ValueError(f"{path}: unknown unit {units!r} of the Hessian")
-    root = np.sqrt(np.repeat(masses, 3))
-    result = -np.array(hessians[0], float) * np.outer(root, root)
-    if units == "THz^2":
-        result /= _EV_OVER_AMU_TO_THZ2
-    return result
-
-
-def _force_constants(path, host, permutation, shift):
-    """Second energy derivatives in eV/Å², cell-major, from a VASP linear-response run."""
-    table = _read_hessian(path, host, permutation, shift)
-    if not np.isfinite(table).all():
-        raise ValueError(f"{path}: incomplete force constants")
-    inverse = np.argsort(permutation)
-    table = table.reshape(host.n_atoms, 3, host.n_atoms, 3)[inverse][:, :, inverse]
-    return table.reshape(shift.shape + shift.shape)
+    data = json.loads((Path(directory) / "manifest.json").read_text())
+    if data["format"] != "order-1":
+        raise ValueError("expected an order-1 manifest")
+    crystal = Crystal(np.array(data["lattice"]), data["species"], np.array(data["frac"]), np.array(data["masses"]))
+    model = OrderMesh(crystal, np.array(data["mesh"]), data["order"], symprec=data["symprec"])
+    derivative = data.get("derivative", 1)
+    measurements = []
+    for saved in data["measurements"]:
+        if saved["role"] == "train":
+            cell = OrderCell(model, np.array(saved["cell"]))
+            u = np.array(saved["directions"])
+            matrix = cell.observable(u, derivative)
+            measurements.append(Measurement(cell, u, matrix, np.linalg.matrix_rank(matrix), derivative))
+    return OrderPlan(model, data["method"], measurements)
 
 
 def _reader(root, records, hosts, force_atol, warn, fail, derivative=1):
@@ -389,7 +349,7 @@ def fit_order_manifest(
     Parameters
     ----------
     plan
-        The `OrderPlan` that wrote the inputs.
+        The `OrderPlan` that wrote the inputs, also from `read_order_plan`.
     directory
         Folder with the manifest and finished calculations.
     steps

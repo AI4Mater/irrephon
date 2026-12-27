@@ -13,7 +13,8 @@ from .digitize_fig6a import BRANCHES, KNOTS, OUT, SETS, path_coords
 from .gruneisen import response
 from irrephon.gruneisen import mode_derivatives
 from irrephon.dynamical import dynamical_matrix
-from irrephon.joint import Probe, design_measurements
+from irrephon.order import OrderMesh
+from irrephon.order_design import OrderPlan
 
 INK, GREY, BLUE, RED, JADE, GOLD = "#132e43","#536878","#2b64ba","#be4924","#00776d","#936314"
 COLORS = [BLUE,"#799348",RED,"#9460a6"]
@@ -71,15 +72,15 @@ def direct_points():
             seen = set()
             plus,minus = [bench.forces(bench.BASE/label,"z"+sign,host,h*u,seen)
                           for sign,h in zip("pm",(bench.STEP,-bench.STEP))]
-            probes = [Probe(bench.SUPERCELL,v) for v in (u,np.roll(u,1,axis=2))]
-            plan = design_measurements(c,bench.SUPERCELL,"SS-BID",probes=probes)
+            patterns = [(bench.SUPERCELL,v) for v in (u,np.roll(u,1,axis=2))]
+            plan = OrderPlan.from_patterns(OrderMesh(c,bench.SUPERCELL,2),patterns)
             y = (plus-minus).ravel()/(2*bench.STEP)
             A = plan.matrix[:len(y)]
             x,_,rank,_ = np.linalg.lstsq(A,y,rcond=1e-9)
             assert rank == 2
             bench.report_fit(label+" z",y,A@x,1)
-            states.append([m/c.masses[0] for _,m in sorted(zip(plan.points,plan.reconstruct(x)),
-                                                           key=lambda pair:np.linalg.norm(pair[0]))])
+            pairs = plan.model.pairs(x)
+            states.append([dynamical_matrix(c,pairs,q) for q in (np.zeros(3),np.array([1/3,1/3,0]))])
     for i,node in enumerate([0,2]):
         for group,offset in [([2,5],0),([0,1,3,4],2)]:
             if offset and not full:

@@ -1,14 +1,17 @@
 """Prepare or analyze cubic ZrO2 measurements for Fu et al., Appendix B."""
 import argparse
+import json
 from pathlib import Path
 
 import numpy as np
 
-from irrephon.joint import design_measurements
-from irrephon.joint_io import fit_joint_manifest, read_joint_responses, write_joint_manifest
+from irrephon.interpolate import irreducible_mesh
 from irrephon.nac import prepare_tensors
-from irrephon.fitting import supercell_force_function
+from irrephon.order import OrderMesh
+from irrephon.order_design import design_order
+from irrephon.order_io import fit_order_manifest, read_order_plan, write_order_inputs
 from benchmarks.reproduce_prb import fluorite
+from dft.joint_archive import read_archive
 from irrephon.spectra import phonon_spectrum
 from irrephon.structure import Crystal
 
@@ -21,28 +24,40 @@ def zirconia():
 def prepare(directory, method="HS-BID"):
     crystal = zirconia()
     mesh = 2 * np.ones((3, 3), dtype=int) - 4 * np.eye(3, dtype=int)
-    plan = design_measurements(crystal, mesh, method)
-    write_joint_manifest(plan, directory)
+    # HS-BID-alone gives every supercell its own full set of patterns.
+    base = method.removesuffix("-alone")
+    plan = design_order(OrderMesh(crystal, mesh, 2), base, overbundle=base == method if base == "HS-BID" else None)
+    write_order_inputs(plan, directory, (0.01,), holdout_seed=None)
     crystal.write_poscar(Path(directory) / "POSCAR")
-    print(f"{method} rank {plan.rank} condition {plan.condition:.4g}, {2 * len(plan.probes)} displacements")
+    print(f"{method} rank {plan.rank} condition {plan.condition:.4g}, {2 * plan.pattern_count} displacements")
 
 
-def compare(plan, fit, tensors=None):
+def load(directory):
+    """Plan and fit of an archived or a new calculation, with the pair ratios of an archived one."""
+    data = json.loads((Path(directory) / "manifest.json").read_text())
+    if data["format"] == "joint-1":
+        archive = read_archive(directory)
+        return archive.plan, archive.fit(), archive.labels, archive.ratios
+    plan = read_order_plan(directory)
+    result = fit_order_manifest(plan, directory, data["steps"], holdout_seed=data["holdout_seed"], select=False)
+    return plan, result.fit, [f"p{i:03d}" for i in range(plan.pattern_count)], {}
+
+
+def compare(model, pairs, tensors=None):
     """Compare mass-weighted eigenvalues using the same fitted IFCs in phonopy."""
     from phonopy import Phonopy
     from phonopy.structure.atoms import PhonopyAtoms
     from phonopy.harmonic.dynamical_matrix import DynamicalMatrix, DynamicalMatrixGL
     from phonopy.physical_units import get_physical_units
 
-    crystal = plan.crystal
+    crystal = model.crystal
     atoms = PhonopyAtoms(symbols=crystal.species, cell=crystal.lattice.T,
                          scaled_positions=crystal.frac, masses=crystal.masses)
-    ph = Phonopy(atoms, supercell_matrix=plan.mesh, primitive_matrix="P")
-    pairs = plan.pairs(fit)
+    ph = Phonopy(atoms, supercell_matrix=model.mesh, primitive_matrix="P")
     # Compact FC rows are primitive atoms, columns are phonopy supercell sites.
     fc = np.zeros((crystal.n_atoms, len(ph.supercell), 3, 3))
     for pair in pairs:
-        site = np.linalg.solve(plan.mesh, crystal.frac[pair.kappa_prime] + pair.cell)
+        site = np.linalg.solve(model.mesh, crystal.frac[pair.kappa_prime] + pair.cell)
         offset = ph.supercell.scaled_positions - site
         matches = np.flatnonzero(np.max(abs(offset - np.rint(offset)), axis=1) < 1e-8)
         if len(matches) != 1:
@@ -62,9 +77,9 @@ def compare(plan, fit, tensors=None):
         params = dict(born=born, dielectric=dielectric, factor=units.Hartree * units.Bohr)
         reference = DynamicalMatrixGL(ph.supercell, ph.primitive, fc, nac_params=params, with_full_terms=False)
         direction = np.array([1., 0., 0.])
-        options = dict(born=params["born"], dielectric=params["dielectric"], supercell=plan.mesh,
+        options = dict(born=params["born"], dielectric=params["dielectric"], supercell=model.mesh,
                        q_direction=direction, nac_factor=params["factor"])
-    points = list(plan.points) + [np.array([.13, -.07, .04])]
+    points = irreducible_mesh(crystal, model.points) + [np.array([.13, -.07, .04])]
     results = phonon_spectrum(crystal, pairs, points, **options)
     errors = []
     for result in results:
@@ -81,25 +96,25 @@ def compare(plan, fit, tensors=None):
 
 def predict_holdout(plan, fit, directory):
     """Test HS-BID on independently measured SS-BID central differences without refitting."""
-    other, responses, ratios = read_joint_responses(directory)
-    a, b = plan.crystal, other.crystal
-    if (plan.method != "HS-BID" or other.method != "SS-BID" or not responses
-            or not np.array_equal(plan.mesh, other.mesh) or a.species != b.species
+    other = read_archive(directory)
+    a, b = plan.model.crystal, other.plan.model.crystal
+    if (plan.method != "HS-BID" or other.plan.method != "SS-BID"
+            or not np.array_equal(plan.model.mesh, other.plan.model.mesh) or a.species != b.species
             or not np.allclose(a.lattice, b.lattice, rtol=0, atol=1e-9)
             or not np.allclose(a.frac, b.frac, rtol=0, atol=1e-9)):
         raise ValueError("expected matching HS-BID and SS-BID measurements")
-    pairs = plan.pairs(fit)
+    if any(not np.array_equal(m.cell.cell, plan.model.mesh) for m in other.plan.measurements):
+        raise ValueError("SS-BID holdout must use the full mesh cell")
+    shape = (len(other.labels), -1)
+    responses = other.response.reshape(shape)
+    predictions = (other.plan.matrix @ fit.coefficients).reshape(shape)
     errors = []
-    for i, (probe, response) in enumerate(zip(other.probes, responses, strict=True)):
-        if not np.array_equal(probe.supercell, plan.mesh):
-            raise ValueError("SS-BID holdout must use the full mesh cell")
-        force = supercell_force_function(a, pairs, probe.supercell)
-        prediction = force(probe.pattern)
+    for label, response, prediction in zip(other.labels, responses, predictions, strict=True):
         scale = np.linalg.norm(response)
         if scale <= 1e-8:
             raise ValueError("no measurable holdout response")
         error = np.linalg.norm(prediction - response) / scale
-        print(f"SS-BID p{i:03d} relative prediction error {error:.6g}, pair ratio {ratios[i]}")
+        print(f"SS-BID {label} relative prediction error {error:.6g}, pair ratio {other.ratios[label]}")
         errors.append(error)
     return max(errors)
 
@@ -118,16 +133,17 @@ def main():
     if args.action == "prepare":
         prepare(args.folder, args.method)
     else:
-        plan, fit = fit_joint_manifest(args.folder)
+        plan, fit, labels, ratios = load(args.folder)
         print("rank", plan.rank, "condition", plan.condition, "relative residual", fit.relative_residual)
-        for i, (residual, ratio) in enumerate(zip(fit.pattern_residuals, fit.pair_ratios, strict=True)):
-            print(f"p{i:03d} relative residual {residual}, pair ratio {ratio}")
+        for label, residual in zip(labels, fit.pattern_residuals, strict=True):
+            print(f"{label} relative residual {residual}, pair ratio {ratios.get(label)}")
         if args.holdout:
             predict_holdout(plan, fit, args.holdout)
-        compare(plan, fit)
+        pairs = plan.model.pairs(fit.coefficients)
+        compare(plan.model, pairs)
         if args.tensors:
             with np.load(args.tensors) as tensors:
-                compare(plan, fit, tensors)
+                compare(plan.model, pairs, tensors)
 
 
 if __name__ == "__main__":

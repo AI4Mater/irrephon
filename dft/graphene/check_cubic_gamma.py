@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 
 import numpy as np
 
-from irrephon.realspace import outcar_header
+from irrephon.vasp import outcar_header
 from irrephon.structure import Crystal
 from .cubic_gamma import primitive_design, read_responses, fu_gamma, check_y, odd_stiffness, equilibrium_energy
 

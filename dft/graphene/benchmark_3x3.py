@@ -7,10 +7,11 @@ from dataclasses import replace
 import numpy as np
 
 from irrephon.dynamical import dynamical_matrix, eigenvalues_to_thz
-from irrephon.fitting import read_geometry, supercell_crystal, vasp_site_permutation
+from irrephon.supercell import supercell_crystal
+from irrephon.vasp import read_geometry, vasp_site_permutation
 from irrephon.gruneisen import StrainResponse
-from irrephon.joint import Probe, design_measurements
 from irrephon.order import OrderMesh
+from irrephon.order_design import OrderCell, OrderPlan
 from irrephon.order_interpolate import OrderInterpolator
 from .cubic_gamma import ROOT, STEPS, primitive_design
 from .prepare_k_cell import SHIFTS, STEP, SUPERCELL
@@ -25,7 +26,7 @@ def designs():
     """Archived patterns, the number of rows that train the fits, and the harmonic plan of these rows."""
     crystal = primitive_design().cell.model.crystal
     stencil = Stencil.open(BASE, OrderMesh(crystal, MESH, 3))
-    harmonic = design_measurements(crystal, MESH, "SS-BID", probes=[Probe(MESH, p) for p in stencil.patterns[:-1]])
+    harmonic = OrderPlan.from_patterns(OrderMesh(crystal, MESH, 2), [(MESH, p) for p in stencil.patterns[:-1]])
     if len(stencil.patterns) != 6 or stencil.cell.model.count != 121 or harmonic.matrix.shape != (270, 15):
         raise ValueError("unexpected graphene design dimensions")
     return stencil, 270, harmonic
@@ -90,11 +91,12 @@ def fit(root):
     limits = np.linalg.lstsq(basis, rows, rcond=None)[0]
     check_residual("Odd extrapolation", np.array(rows), basis @ limits, 6)
     odd = limits[0]
-    hfit = harmonic.fit(odd[:n].reshape(stencil.patterns[:-1].shape))
+    # The next lines report the residuals themselves.
+    hfit = harmonic.fit(odd[:n], residual_warn=None, residual_raise=None)
     report_fit("Harmonic training", odd[:n], harmonic.matrix @ hfit.coefficients, 5)
-    hold = design_measurements(c, MESH, "SS-BID", probes=[Probe(MESH, stencil.patterns[-1])])
-    report_fit("Harmonic holdout", odd[n:], hold.matrix @ hfit.coefficients, 1)
-    result = StrainResponse(OrderInterpolator(model, x), harmonic.pairs(hfit), dimensions=2)
+    hold = OrderCell(harmonic.model, MESH).repeated(stencil.patterns[-1:])
+    report_fit("Harmonic holdout", odd[n:], hold @ hfit.coefficients, 1)
+    result = StrainResponse(OrderInterpolator(model, x), harmonic.model.pairs(hfit.coefficients), dimensions=2)
     print("Unapplied Γ correction, eV/Å² and relative", result.acoustic_correction_norm,
           result.acoustic_correction_relative)
     return result
@@ -107,14 +109,14 @@ def direct(root, label, factor):
     for axis in ("x", "z"):
         u = np.zeros((3, 2, 3))
         u[0, 0] = SHIFTS[axis+"p"]/STEP
-        probes.append(Probe(SUPERCELL, u))
+        probes.append((SUPERCELL, u))
         plus = forces(root/label, axis+"p", host, STEP*u, seen)
         minus = forces(root/label, axis+"m", host, -STEP*u, seen)
         rows.append((plus-minus)/(2*STEP))
-    plan = design_measurements(c, SUPERCELL, "SS-BID", probes=probes)
-    hfit = plan.fit(rows)
+    plan = OrderPlan.from_patterns(OrderMesh(c, SUPERCELL, 2), probes)
+    hfit = plan.fit(np.ravel(rows), residual_warn=None, residual_raise=None)
     report_fit(label, np.ravel(rows), plan.matrix @ hfit.coefficients, 2)
-    return c, plan.pairs(hfit)
+    return c, plan.model.pairs(hfit.coefficients)
 
 
 def compare(root, predict=True):

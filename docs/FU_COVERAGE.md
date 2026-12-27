@@ -35,7 +35,7 @@ The symmetry and translation construction is implemented through [mechanical rep
 | Fig. 8 | 18 | Partial | Grüneisen parameters from several amplitudes. A controlled comparison of single-step and selected-step curves on Fu's common mesh remains. [Area study](../dft/graphene/AREA_3X3.md) |
 | Fig. 9 | 19 | Model | SS-BID and LID recover analytic forces. Full LID versus SS-BID DFT errors at orders 3–5 remain open. [Recovery](../benchmarks/reproduce_order.py) |
 | Fig. 10 | 22 | DFT | Cubic-phase zirconia dispersion compared with the printed harmonic data. Compare the branch without LO–TO splitting for this figure. [Figure](../dft/zirconia/hkp_results/figure_10.pdf) |
-| Table II | 22 | Count | Harmonic zirconia HS-BID and HS-LID require 12 and 72 signed evaluations. The fitted design has 52 coefficients. [Joint plans](../irrephon/joint.py) |
+| Table II | 22 | Count | Harmonic zirconia HS-BID and HS-LID require 12 and 72 signed evaluations. The fitted design has 52 coefficients. [Design](../irrephon/order_design.py) |
 | Table III | 23 | DFT | All 52 force-derived entries, mean absolute deviation $0.0774$ and maximum $0.2399\ \mathrm{eV}/\mathrm{Å}^2$. Partner signs and copy order used the printed table. [Rows](../dft/zirconia/hkp_results/table_iii.csv) |
 
 * Appendix A, pp. 20–21. The rocksalt symmetry example has a computational counterpart. Its individual higher-order material values need a matching basis and force dataset. [Order tests](../tests/test_order.py)
@@ -102,7 +102,7 @@ The workflow diagrams specify operations. The benchmark plots require additional
 | Fig. 6.7 | 89 | Model | LID generation and measurement. [Design](../irrephon/order_design.py) |
 | Fig. 6.8 | 91 | DFT | NaCl $4\times4\times4$ phonons with LO–TO splitting within $0.06\ \mathrm{THz}$. The DOS correlates at $0.98$ or better. [Harmonic model](HARMONIC.md) |
 | Fig. 6.9 | 92 | Model | BID rank selection, oversampling and force recovery. [Finite measurement benchmark](../benchmarks/reproduce_order.py) |
-| Fig. 6.10 | 96 | DFT | Two independent NaCl methods agree within $0.019\ \mathrm{THz}$ with each other and $0.06\ \mathrm{THz}$ with the drawn curves. [Harmonic design](../irrephon/joint.py) |
+| Fig. 6.10 | 96 | DFT | Two independent NaCl methods agree within $0.019\ \mathrm{THz}$ with each other and $0.06\ \mathrm{THz}$ with the drawn curves. [Harmonic design](../irrephon/order_design.py) |
 | Fig. 6.11 | 97 | Partial | $\mathrm{ThO_2}$ linewidths at $(1/2,0,0)$ against temperature. On the $3\times3\times3$ mesh of the example our summed widths at $300\ \mathrm{K}$ are $33\%$ smaller with SCAN forces and $14\%$ smaller with PBE forces. The thesis does not say which functional the example uses. The drawn curves split modes that symmetry makes equal. This mesh is far from converged. The converged linewidths agree in Fig. 7.14. [Bubble code](../irrephon/self_energy.py) |
 | Fig. 6.12 | 97 | Partial | $\mathrm{ThO_2}$ RTA conductivity on the same $3\times3\times3$ mesh. Ours at $300\ \mathrm{K}$ is $8.4$ with SCAN and $6.2$ with PBE forces, without averaging over symmetry-equivalent directions, against $2.3\ \mathrm{W}/(\mathrm{m\,K})$. Leaving out the dielectric term, which the listing does not set, gives $5.6$ with PBE. The remaining factor of about $2.5$ is unexplained. The converged conductivity agrees in Fig. 7.15. [Solver](../irrephon/transport.py) |
 

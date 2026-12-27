@@ -523,15 +523,22 @@ def _new_rows(span, rows):
     return axes[sv > 1e-9]
 
 
+def _full_rank(blocks, columns):
+    if sum(len(b) for b in blocks) < len(columns):
+        return False
+    sv = np.linalg.svd(np.vstack(blocks)[:, columns], compute_uv=False)
+    return sv[-1] > sv[0] * 1e-10
+
+
 def _overbundled(model, hierarchy, basis, derivative):
     """Fewest HS-BID patterns per cell that keep full joint rank.
 
     Larger cells also resolve the orbits of smaller ones, so some patterns
     are redundant. No cell gets more patterns than it needs for its own
     orbits. The rank reached by generic repeated patterns depends only on
-    how many each cell holds, so a search over the counts is exact. Among
-    them the lowest cost wins, quadratic in the number of atoms as in PRB
-    Fig. 5(b).
+    how many each cell holds. Patterns are dropped from the smallest cells
+    first. Except for harmonic forces, a search over all counts then looks for
+    a lower cost, quadratic in the number of atoms as in PRB Fig. 5(b).
     """
     legs = model.order - derivative
     runs = legs + legs % 2
@@ -548,10 +555,8 @@ def _overbundled(model, hierarchy, basis, derivative):
         draw = basis(cell.shape)
         patterns, blocks, span = [], [], np.empty((0, width))
         while len(span) < inside.sum():
-            if patterns:
-                sv = np.linalg.svd(np.vstack(blocks)[:, own], compute_uv=False)
-                if len(sv) == len(own) and sv[-1] > sv[0] * 1e-10:
-                    break
+            if patterns and _full_rank(blocks, own):
+                break
             u = draw(1)
             rows = cell.observable(_repeat(u, legs), derivative)
             rows = np.linalg.qr(rows, mode="r") / np.linalg.norm(rows)
@@ -564,7 +569,31 @@ def _overbundled(model, hierarchy, basis, derivative):
         cost = runs * prod(cell.shape[:2]) ** 2
         options.append((cell, inside, patterns, blocks, cost))
     options.sort(key=lambda item: -prod(item[0].shape))
-    best_cost, best = np.inf, None
+    # Harmonic forces do not couple different orbits, so each has its own rank.
+    separate = model.order == 2 and derivative == 1
+    orbits = [o for o in model.orbits if o.count]
+    parts = [np.arange(width)[slices[o.indices]] for o in orbits] if separate else [np.arange(width)]
+
+    def enough(counts):
+        for part in parts:
+            chosen = [b for (_, inside, _, blocks, _), n in zip(options, counts) if inside[part].any() for b in blocks[:n]]
+            if not _full_rank(chosen, part):
+                return False
+        return True
+
+    best = [len(patterns) for _, _, patterns, _, _ in options]
+    for i in reversed(range(len(options))):
+        low, high = 0, best[i]
+        while low < high:
+            middle = (low + high) // 2
+            if enough([*best[:i], middle, *best[i + 1 :]]):
+                high = middle
+            else:
+                low = middle + 1
+        best[i] = low
+    best_cost = sum(n * price for n, (*_, price) in zip(best, options))
+    if separate:
+        return [(cell, patterns[:n]) for (cell, _, patterns, _, _), n in zip(options, best) if n]
 
     def visit(i, span, cost, counts):
         nonlocal best_cost, best
@@ -647,7 +676,7 @@ def design_order(
     basis. For harmonic force constants from forces, basis="CNO" gives every
     irrep the same weight, following Bandi and Marianetti, PRB 107, 174302
     (2023). The default there compares it with random patterns. SS-BID and HS-BID at N >= 4 default to 25% extra patterns per
-    cell, and random bases to three trials. At N = 2 random bases use 50.
+    cell, and random bases to three trials. At N = 2 random bases use up to 50.
     Specify trials=1, extra_patterns=0 for the first full-rank plan.
 
     Parameters
@@ -724,8 +753,9 @@ def design_order(
     ):
         raise ValueError("expected a nonnegative number of extra patterns")
     if trials is None:
-        # Harmonic designs are small, so many seeds cost little and improve the condition number.
-        trials = 1 if lone or basis != "random" else {2: 50, 3: 1}.get(model.order, 3)
+        # Small harmonic designs cost little, and many seeds improve the condition number.
+        many = min(50, max(1, 5000 // max(model.count, 1)))
+        trials = 1 if lone or basis != "random" else {2: many, 3: 1}.get(model.order, 3)
     if not isinstance(trials, (int, np.integer)) or trials < 1:
         raise ValueError("expected a positive trial count")
     if lone and (extra_patterns or trials != 1 or basis != "random"):

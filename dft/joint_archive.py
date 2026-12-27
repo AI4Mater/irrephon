@@ -1,8 +1,10 @@
-"""Harmonic force calculations archived in the "joint-1" layout of version 0.1.0.
+"""Harmonic and strain calculations archived in the layouts of version 0.1.0.
 
-Every pattern has one folder for each sign, p000_plus, p000_minus and so on.
-manifest.json holds the crystal, the mesh, the patterns and their largest
-displacement. New calculations use `write_order_inputs`.
+In a "joint-1" folder every pattern has one folder for each sign, p000_plus,
+p000_minus and so on. manifest.json holds the crystal, the mesh, the patterns
+and their largest displacement. A "strain-1" folder has one of these per
+strained cell. New calculations use `write_order_inputs` and
+`write_strain_inputs`.
 """
 
 import json
@@ -11,10 +13,14 @@ from pathlib import Path
 
 import numpy as np
 
-from irrephon.fitting import amplitude_for_displacement, read_geometry, supercell_crystal, vasp_site_permutation
+from irrephon.gruneisen import relaxed_crystal
+from irrephon.harmonic import HarmonicModel, same_crystal
 from irrephon.order import OrderMesh
 from irrephon.order_design import OrderPlan
+from irrephon.strain_io import DirectStrain
 from irrephon.structure import Crystal
+from irrephon.supercell import supercell_crystal
+from irrephon.vasp import read_dielectric, read_geometry, vasp_site_permutation
 
 
 @dataclass
@@ -64,7 +70,7 @@ def read_archive(directory):
         order = vasp_site_permutation(host.species)
         for u in m.directions[:, 0]:
             name = next(names)
-            step = amplitude_for_displacement(u, maximum)
+            step = maximum / np.linalg.norm(u, axis=-1).max()
             plus, minus = (
                 read_geometry(root, host, order, u.shape, f"{name}_{side}", sign * step * u, seen)
                 for side, sign in (("plus", 1), ("minus", -1))
@@ -73,3 +79,31 @@ def read_archive(directory):
             ratios[name] = float(np.linalg.norm(plus + minus) / odd) if odd else None
             rows.append((plus - minus).ravel() / (2 * step))
     return JointArchive(plan, np.concatenate(rows), labels, ratios)
+
+
+def read_strain_archive(directory, *, reference=None):
+    """`DirectStrain` of an archived strain folder."""
+    root = Path(directory)
+    data = json.loads((root / "strain.json").read_text())
+    if data["format"] != "strain-1":
+        raise ValueError("expected a strain-1 manifest")
+    crystal = Crystal(np.array(data["lattice"]), data["species"], np.array(data["frac"]), np.array(data["masses"]))
+    internal = data.get("internal")
+    models = []
+    for i, h in enumerate(data["steps"]):
+        pair = []
+        for name, sign in (("minus", -1), ("plus", 1)):
+            folder = root / f"s{i:02d}_{name}"
+            target = relaxed_crystal(crystal, sign * h, data["strain"], internal)
+            archive = read_archive(folder)
+            if not same_crystal(archive.plan.model.crystal, target):
+                raise ValueError(f"{folder} does not match its strained cell")
+            pairs = archive.pairs(archive.fit())
+            if data["polar"]:
+                born, dielectric = read_dielectric(folder / "dielectric/OUTCAR", target)
+                mesh = np.array(data["mesh"])
+                pair.append(HarmonicModel.from_full(target, pairs, mesh, born, dielectric, symmetrize_tensors=True))
+            else:
+                pair.append(HarmonicModel(target, pairs))
+        models.append(tuple(pair))
+    return DirectStrain(crystal, data["strain"], np.array(data["steps"]), models, reference, internal)

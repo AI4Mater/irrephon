@@ -5,18 +5,20 @@ from tempfile import TemporaryDirectory
 
 import numpy as np
 
-from irrephon.fitting import supercell_crystal, supercell_force_function, vasp_site_permutation
-from irrephon.realspace import outcar_header
-from tests.test_joint import _reference
-from .benchmark import compare, predict_holdout, design_measurements, fit_joint_manifest, zirconia, Crystal
+from irrephon.order import OrderMesh
+from irrephon.realspace import supercell_force_function
+from irrephon.structure import Crystal
+from irrephon.supercell import supercell_crystal
+from irrephon.vasp import outcar_header, vasp_site_permutation
+from .benchmark import compare, load, predict_holdout, zirconia
 
 
 def main():
     crystal = zirconia()
     mesh = 2 * np.ones((3, 3), dtype=int) - 4 * np.eye(3, dtype=int)
-    # Use a separate SS-BID reference to generate a consistent set of real-space pairs.
-    truth = design_measurements(crystal, mesh, "SS-BID")
-    coefficients, pairs = _reference(truth)
+    model = OrderMesh(crystal, mesh, 2)
+    coefficients = np.random.default_rng(72).normal(size=model.count)
+    pairs = model.pairs(coefficients)
     with TemporaryDirectory() as tmp:
         root = Path(tmp) / "synthetic"
         source = Path(__file__).parent / "hs_bid"
@@ -45,16 +47,16 @@ def main():
                 print("POSITION TOTAL-FORCE (eV/Angst)\n -------------------", file=out)
                 fmt = ["%.5f"] * 3 + ["%.6f"] * 3 if holdout in path.parents else "%.12f"
                 np.savetxt(out, np.c_[displaced.cartesian, forces], fmt=fmt, footer="Elapsed time (sec): 1", comments="")
-        plan, fit = fit_joint_manifest(root)
+        plan, fit, *_ = load(root)
         assert plan.rank == 52
         assert predict_holdout(plan, fit, holdout) < 1e-3
-        np.testing.assert_allclose(fit.matrices, truth.reconstruct(coefficients), atol=1e-8, rtol=0)
+        np.testing.assert_allclose(fit.coefficients, coefficients, atol=1e-8, rtol=0)
         print("Synthetic HS-BID relative residual", fit.relative_residual)
         tensors = dict(born=np.array([4, -2, -2])[:, None, None] * np.eye(3), dielectric=5 * np.eye(3))
-        assert compare(plan, fit) < 1e-8
+        assert compare(model, pairs) < 1e-8
         tensors["born"][0, 0, 0] += .01
         tensors["dielectric"][0, 0] += .01
-        assert compare(plan, fit, tensors) < 1e-6
+        assert compare(model, pairs, tensors) < 1e-6
         assert tensors["born"][0, 0, 0] == 4.01
 
 

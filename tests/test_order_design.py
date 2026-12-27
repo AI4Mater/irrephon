@@ -12,6 +12,8 @@ from irrephon.order import OrderMesh
 from irrephon.order_design import OrderPlan, design_order
 from benchmarks.reproduce_order import bond_model
 from benchmarks.reproduce_prb import fluorite, mesh_q
+from irrephon.realspace import supercell_force_function
+from irrephon.structure import Crystal
 from irrephon.symmetry import space_group_operations
 from .test_order import I2, K, graphene
 from .test_polar import _wurtzite
@@ -371,6 +373,41 @@ class HarmonicTests(unittest.TestCase):
             np.testing.assert_allclose(equal.fit(equal.matrix @ target).coefficients, target, atol=1e-10)
         with self.assertRaisesRegex(ValueError, "order 2"):
             design_order(OrderMesh(graphene(), I2, 3), "HS-BID", basis="CNO")
+
+    def test_low_symmetry_and_one_atom(self):
+        """Forces from random springs, on crystals with few or no operations."""
+        oblique = np.array([[1.0, 0.0, 0.0], [0.2, 1.3, 0.0], [0.1, 0.15, 0.8]])
+        triclinic = Crystal(3 * oblique, ["A", "B"], [[0, 0, 0], [0.17, 0.31, 0.44]], [12.0, 16.0])
+        x = 0.305
+        sites = [[0, 0, 0], [0.5, 0.5, 0.5], [x, x, 0], [-x, -x, 0], [0.5 + x, 0.5 - x, 0.5], [0.5 - x, 0.5 + x, 0.5]]
+        rutile = Crystal(np.diag([4.594, 4.594, 2.959]), ["Ti"] * 2 + ["O"] * 4, sites, [47.867] * 2 + [15.999] * 4)
+        sodium = Crystal(4 * np.eye(3), ["Na"], [[0, 0, 0]], [22.99])
+        for crystal, mesh, count in [
+            (triclinic, np.eye(3, dtype=int), 3),
+            (triclinic, 2 * np.eye(3, dtype=int), None),
+            (rutile, np.diag([2, 2, 1]), 5),
+            (sodium, 2 * np.eye(3, dtype=int), 3),
+        ]:
+            model = OrderMesh(crystal, mesh, 2)
+            plan = design_order(model, "HS-BID", trials=1)
+            if count:
+                self.assertEqual(plan.pattern_count, count)
+            for m in plan.measurements:
+                np.testing.assert_allclose(np.linalg.norm(m.directions[:, 0], axis=-1).max(axis=(1, 2)), 1)
+            target = np.random.default_rng(8).normal(size=model.count)
+            pairs = model.pairs(target)
+            fit = plan.measure(
+                lambda s, u: supercell_force_function(crystal, pairs, s)(u), (0.01,), select=False
+            )
+            np.testing.assert_allclose(fit.coefficients, target, atol=1e-8)
+
+    def test_many_patterns(self):
+        # Trying every combination of pattern counts is hopeless for a crystal without symmetry.
+        frac = np.random.default_rng(2).uniform(size=(5, 3))
+        lattice = np.array([[5, 0.3, 0.2], [0, 5.4, 0.5], [0, 0, 5.9]])
+        crystal = Crystal(lattice, ["Si"] * 3 + ["O"] * 2, frac, [28.0] * 3 + [16.0] * 2)
+        plan = design_order(OrderMesh(crystal, 2 * np.eye(3, dtype=int), 2), "HS-BID", trials=1, basis="random")
+        self.assertEqual((plan.rank, plan.pattern_count), (918, 105))
 
     def test_saved_patterns(self):
         model = OrderMesh(graphene(), np.diag([2, 2, 1]), 2)

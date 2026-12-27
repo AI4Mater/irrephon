@@ -6,8 +6,8 @@ from tempfile import TemporaryDirectory
 
 import numpy as np
 
-from irrephon.fitting import supercell_crystal
-from irrephon.realspace import outcar_header
+from irrephon.supercell import supercell_crystal
+from irrephon.vasp import outcar_header
 from irrephon.structure import Crystal
 from .cubic_k import Hierarchy, analyze, archived_checks, derivatives, TABLE
 

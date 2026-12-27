@@ -6,7 +6,7 @@ from pathlib import Path
 
 import numpy as np
 
-from irrephon.fitting import _cartesian_mismatch, read_geometry
+from irrephon.vasp import _cartesian_mismatch, read_geometry
 from irrephon.order import OrderMesh
 from .compare_table_i import ROOT, STEP, _load
 from .stencil import Stencil, check_residual, solve
