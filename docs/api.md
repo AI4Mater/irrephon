@@ -64,6 +64,8 @@ Describe the crystal, then ask what symmetry allows. `symmetry_report` answers f
 
 .. autofunction:: design_order
 
+.. autofunction:: design_lone
+
 .. autofunction:: write_order_inputs
 
 .. autofunction:: read_order_plan

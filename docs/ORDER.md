@@ -96,6 +96,48 @@ An energy fixes one number per pattern, so an energy design needs at least as ma
 
 The single pattern at $2\times2\times2$ agrees with PRB Appendix A.
 
+### Measuring sensitive derivatives again
+
+A bundled fit spreads its force errors over all derivatives. A small derivative, such as that of a soft mode, can then have a large relative error. [Bandi and Marianetti (2023)](https://doi.org/10.1103/PhysRevB.107.174302) measure such derivatives again, one at a time, and put them in place of the bundled values. They call this the hybrid LID-BID approach. The second measurement uses energies, which converge faster than forces with the settings of a first-principles calculation.
+
+`design_lone` plans the second measurement for the derivatives you select. Its patterns involve no other derivative. `OrderPlan.replace` puts the results into the complete fit. The example takes the $\mathrm{AuZn}$ structure with invented force constants and adds an error of $0.02\ \mathrm{eV}/\mathrm{Å}^2$ to the bundled result.
+
+```python
+from irrephon import Crystal, SymmetryCoordinates, design_lone, little_group_partners
+from irrephon.derivatives.design import OrderCell, repeat_pattern
+
+crystal = Crystal(3.13 * np.eye(3), ["Au", "Zn"], [[0, 0, 0], [0.5, 0.5, 0.5]], [196.97, 65.38])
+model = OrderMesh(crystal, 3 * np.eye(3, dtype=int), 2)
+names = SymmetryCoordinates(model, little_group_partners(model))
+exact = np.random.default_rng(0).normal(size=model.count)
+bundled = exact + 0.02 * np.random.default_rng(1).normal(size=model.count)
+
+def energy(cell, u):
+    return OrderCell(model, cell).observable(repeat_pattern(u[None], 2), 0)[0] @ exact / 2
+
+chosen = [7, 8, 9]
+for i in chosen:
+    d = names.derivatives[i]
+    print(i, model.points[d.points[0]].round(3), d.irreps)
+again = design_lone(names, chosen)
+fit = again.measure(energy, [0.01, 0.02], select=False)
+hybrid = again.replace(bundled, fit)
+print("atoms", [int(np.prod(m.cell.shape[:2])) for m in again.measurements])
+print("largest error before", abs(names.values(bundled - exact)[chosen]).max().round(3))
+print("largest error after ", abs(names.values(hybrid - exact)[chosen]).max().round(3))
+```
+
+```text
+7 [0.    0.333 0.333] ('Λ1', 'Λ1')
+8 [0.    0.333 0.333] ('Λ1', '1Λ1')
+9 [0.    0.333 0.333] ('1Λ1', '1Λ1')
+atoms [6]
+largest error before 0.009
+largest error after  0.0
+```
+
+The other derivatives keep their bundled values. Write the calculations with `write_order_inputs(again, folder, holdout_seed=None)`. They are static runs, since only the energy is needed. Some derivatives share every energy with others of the same wavevector. `design_lone` then stops and names the ones to select as well.
+
 Separately, `central_difference(callback, directions, step)` implements PRB Eq. (40) for scalar or array observables, including energy and higher perturbative derivatives. For $r=N-\eta$ directions the offsets are $h\sum_i s_i u_i$ and weights are $\prod_i s_i/(2h)^r$, with $s_i=\pm1$. A repeated unit pattern reaches **$rh$** maximum displacement. Repeated directions give only $r+1$ offsets. The force workflow matches opposite-wavevector standing waves up to sign, combines stencil offsets that cancel to roundoff and reuses displacements across steps within each cell. The comparison uses a relative tolerance of $10^{-12}$ on the largest absolute component. This numerical tolerance does not check file precision.
 
 Following PRB Sec. III C, `quadratic_tail` fits $a+b h^2$ per real response component over every subset with at least four steps. We interpret the score as residual standard error divided by subset size, $\sqrt{\mathrm{SSE}/(n-2)}/n$. Larger subsets win numerical ties. `fit.tail` records masks, intercept weights, slopes, RMS errors and scores. With `select=False` all supplied steps are used. A single step gives a finite-step estimate. For a fixed grid use `plan.measure(forces, steps, select=False, weight_by_step=True)` to weight squared residuals by $h^{2r}$, which is $h^{2(N-1)}$ for forces. This approximates inverse variance under constant raw force noise. It does not model correlations in the regression weights.

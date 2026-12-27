@@ -43,7 +43,7 @@ Folder `irrephon/harmonic`. Phonons and everything that follows from harmonic fo
 
 ## Measuring derivatives
 
-Folder `irrephon/derivatives`. These modules work for any order. Harmonic force constants are the case `OrderMesh(crystal, mesh, 2)`, cubic ones `OrderMesh(crystal, mesh, 3)`. `order` finds the irreducible derivatives, `design` chooses the displacement patterns and fits them, and `differences` holds the finite-difference formulas. `interpolate` gives the force constants at any wavevector. `irreducible` names the symmetry coordinates. `wave_mesh`, `probes` and `irrep_patterns` hold shared parts.
+Folder `irrephon/derivatives`. These modules work for any order. Harmonic force constants are the case `OrderMesh(crystal, mesh, 2)`, cubic ones `OrderMesh(crystal, mesh, 3)`. `order` finds the irreducible derivatives, `design` chooses the displacement patterns and fits them, and `differences` holds the finite-difference formulas. `interpolate` gives the force constants at any wavevector. `irreducible` names the symmetry coordinates, and `lone` measures a few of them alone from energies. `wave_mesh`, `probes` and `irrep_patterns` hold shared parts.
 
 ```{eval-rst}
 .. autosummary::
@@ -54,6 +54,7 @@ Folder `irrephon/derivatives`. These modules work for any order. Harmonic force 
    irrephon.derivatives.interpolate
    irrephon.derivatives.irreducible
    irrephon.derivatives.irrep_patterns
+   irrephon.derivatives.lone
    irrephon.derivatives.order
    irrephon.derivatives.probes
    irrephon.derivatives.wave_mesh

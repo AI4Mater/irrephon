@@ -223,21 +223,47 @@ class OrderFit:
     step_responses: np.ndarray | None = None
 
 
-class OrderPlan:
-    """Joint real least squares across all selected cells, in model.orbits order."""
+@dataclass(frozen=True)
+class Selection:
+    """A few derivatives in named coordinates, for a plan that measures only them.
 
-    def __init__(self, model, method, measurements):
+    Attributes
+    ----------
+    indices
+        Positions of the derivatives in their `SymmetryCoordinates`.
+    functionals
+        Rows that give their values from the coefficients of the model.
+    columns
+        Coefficients of the model for a unit value of each.
+    """
+
+    indices: list
+    functionals: np.ndarray
+    columns: np.ndarray
+
+
+class OrderPlan:
+    """Joint real least squares across all selected cells, in model.orbits order.
+
+    With a `Selection` the unknowns are the selected derivatives instead of
+    all coefficients of the model.
+    """
+
+    def __init__(self, model, method, measurements, selection=None):
+        self.selection = selection
         self.model = model
         self.method = method
         self.measurements = measurements
         self.matrix = (
             np.vstack([m.matrix for m in measurements]) if measurements else np.zeros((0, model.count))
         )
+        if selection is not None:
+            self.matrix = self.matrix @ selection.columns
         self.singular_values = np.linalg.svd(self.matrix, compute_uv=False)
         sv = self.singular_values
         self.rank = int(np.count_nonzero(sv > sv[0] * 1e-10)) if len(sv) else 0
-        if self.rank != model.count:
-            raise ValueError(f"joint design rank {self.rank} of {model.count}")
+        if self.rank != self.matrix.shape[1]:
+            raise ValueError(f"joint design rank {self.rank} of {self.matrix.shape[1]}")
         self.condition = sv[0] / sv[-1] if len(sv) else 1.0
         self.pattern_count = sum(len(m.directions) for m in measurements)
         self.derivative = measurements[0].derivative if measurements else 1
@@ -272,6 +298,24 @@ class OrderPlan:
             matrix = cell.observable(directions, 1)
             measurements.append(Measurement(cell, directions, matrix, np.linalg.matrix_rank(matrix), 1))
         return cls(model, method, measurements)
+
+    def replace(self, coefficients, fit):
+        """Coefficients of the model with the selected derivatives taken from `fit`.
+
+        Parameters
+        ----------
+        coefficients
+            All coefficients of the model, from a complete fit.
+        fit
+            `OrderFit` of this plan, which must come from `design_lone`.
+        """
+        if self.selection is None:
+            raise ValueError("this plan measures all derivatives, there is nothing to replace")
+        x = finite_real(coefficients, "coefficients")
+        if x.shape != (self.model.count,):
+            raise ValueError(f"expected {self.model.count} coefficients")
+        change = fit.coefficients - self.selection.functionals @ x
+        return x + self.selection.columns @ change
 
     def cost(self, exponent=2):
         """Relative time per amplitude if one run scales as atoms**exponent."""

@@ -16,6 +16,7 @@ from .derivatives.design import design_order
 from .derivatives.differences import central_difference, quadratic_tail
 from .derivatives.interpolate import OrderInterpolator
 from .derivatives.irreducible import SymmetryCoordinates, little_group_partners
+from .derivatives.lone import design_lone
 from .derivatives.order import OrderMesh, invariant_counts
 from .harmonic.bands import band_structure
 from .harmonic.distortion import distortions, mode_patterns
@@ -50,6 +51,7 @@ __all__ = [
     "band_structure",
     "central_difference",
     "density_of_states",
+    "design_lone",
     "design_order",
     "design_strains",
     "distortions",

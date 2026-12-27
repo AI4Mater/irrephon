@@ -7,7 +7,7 @@ from pathlib import Path
 
 import numpy as np
 
-from ..derivatives.design import Measurement, OrderCell, OrderFit, OrderPlan, repeat_pattern, sample_response
+from ..derivatives.design import Measurement, OrderCell, OrderFit, OrderPlan, Selection, repeat_pattern, sample_response
 from ..derivatives.differences import GeometryRegistry, TailFit, finite_real
 from ..derivatives.order import OrderMesh
 from ..symmetry.structure import Crystal
@@ -101,6 +101,8 @@ def _layout(plan, steps, holdout_seed):
         raise ValueError("no active coefficients to measure")
     model = plan.model
     c = model.crystal
+    if plan.selection is not None and holdout_seed is not None:
+        raise ValueError("a plan of selected derivatives cannot predict a holdout, pass holdout_seed=None")
     validation = [] if holdout_seed is None else [_holdout(model, holdout_seed, plan.derivative)]
     hosts = {}
     registries = {}
@@ -155,6 +157,12 @@ def _layout(plan, steps, holdout_seed):
     }
     if plan.derivative != 1:
         data["derivative"] = plan.derivative
+    if plan.selection is not None:
+        data["selection"] = {
+            "indices": plan.selection.indices,
+            "functionals": plan.selection.functionals.tolist(),
+            "columns": plan.selection.columns.tolist(),
+        }
     return data, hosts, validation
 
 
@@ -252,7 +260,10 @@ def read_order_plan(directory):
             u = np.array(saved["directions"])
             matrix = cell.observable(u, derivative)
             measurements.append(Measurement(cell, u, matrix, np.linalg.matrix_rank(matrix), derivative))
-    return OrderPlan(model, data["method"], measurements)
+    selection = data.get("selection")
+    if selection is not None:
+        selection = Selection(selection["indices"], np.array(selection["functionals"]), np.array(selection["columns"]))
+    return OrderPlan(model, data["method"], measurements, selection)
 
 
 def _reader(code, root, records, hosts, force_atol, warn, fail, derivative=1):
