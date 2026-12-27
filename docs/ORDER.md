@@ -10,6 +10,8 @@ This guide is about steps 2 to 4 of a calculation: count the unknown derivatives
 2. `plan = design_order(model, "HS-BID")` chooses the displacements. HS-BID is the recommended design for density functional calculations.
 3. With VASP, `write_order_inputs` writes the structures and `fit_order_manifest` reads the results. See the [VASP workflow](#static-vasp-workflow). With a force function in Python, call `plan.measure`.
 
+For ordinary phonons use `OrderMesh(crystal, mesh, 2)` with `design_order(model, "MIN-BID")`. One signed pair of displacements per pattern is usually enough. Pass `holdout_seed=None` to both VASP functions to leave out the validation runs, and `select=False` to `fit_order_manifest` when there are fewer than four steps. `model.pairs(result.fit.coefficients)` gives the force constants for `HarmonicModel`.
+
 Check `plan.condition` before running the calculations. After fitting, inspect `fit.relative_residual` and the noise gain for each coefficient, `fit.noise_gain`. If you reserved a displacement pattern, compare its measured forces with the prediction from the fit. [Diagnosing a fit](#diagnosing-an-accepted-fit) explains what these checks tell you.
 
 Run the independent count and nonlinear force examples from the project root.

@@ -26,11 +26,11 @@ class OrderValidation:
     fit
         Fit to the training calculations.
     holdout
-        Step extrapolation of the validation response.
+        Step extrapolation of the validation response, None without validation.
     predicted
-        Validation response predicted by the fit.
+        Validation response predicted by the fit, or None.
     holdout_relative
-        Relative error of that prediction.
+        Relative error of that prediction, or None.
     step_residuals
         Relative residual of each step extrapolation.
     evaluations
@@ -46,9 +46,9 @@ class OrderValidation:
     """
 
     fit: OrderFit
-    holdout: TailFit
-    predicted: np.ndarray
-    holdout_relative: float
+    holdout: TailFit | None
+    predicted: np.ndarray | None
+    holdout_relative: float | None
     step_residuals: dict[str, float]
     evaluations: int
     max_displacement: float
@@ -102,15 +102,15 @@ def _layout(plan, steps, holdout_seed):
         raise ValueError("no active coefficients to measure")
     model = plan.model
     c = model.crystal
-    validation = _holdout(model, holdout_seed, plan.derivative)
+    validation = [] if holdout_seed is None else [_holdout(model, holdout_seed, plan.derivative)]
     hosts = {}
     registries = {}
     labels = {}
     records = []
     requests = []
     designs = []
-    for index, m in enumerate([*plan.measurements, validation]):
-        role = "holdout" if m is validation else "train"
+    for index, m in enumerate([*plan.measurements, *validation]):
+        role = "train" if index < len(plan.measurements) else "holdout"
         s = m.cell.cell
         key = tuple(s.ravel())
         if key not in hosts:
@@ -144,7 +144,7 @@ def _layout(plan, steps, holdout_seed):
         "symprec": float(model.symprec),
         "steps": h.tolist(),
         "rank": int(plan.rank),
-        "holdout_seed": int(holdout_seed),
+        "holdout_seed": None if holdout_seed is None else int(holdout_seed),
         "lattice": c.lattice.tolist(),
         "species": list(c.species),
         "masses": c.masses.tolist(),
@@ -162,8 +162,8 @@ def _layout(plan, steps, holdout_seed):
 def write_order_inputs(plan, directory, steps, *, holdout_seed=718, max_displacement=None):
     """Write one POSCAR folder for every displaced structure of a design.
 
-    The new directory also receives a manifest and an independent holdout
-    measurement that later tests the fit. Add INCAR, KPOINTS and POTCAR, run
+    The new directory also receives a manifest and, unless `holdout_seed` is
+    None, an independent holdout measurement that later tests the fit. Add INCAR, KPOINTS and POTCAR, run
     VASP in every folder and pass the directory to `fit_order_manifest`.
 
     Parameters
@@ -175,7 +175,7 @@ def write_order_inputs(plan, directory, steps, *, holdout_seed=718, max_displace
     steps
         Positive amplitudes that scale the patterns.
     holdout_seed
-        Seed of the validation pattern.
+        Seed of the validation pattern. None saves its calculations.
     max_displacement
         Refuse larger atomic displacements, in Å.
 
@@ -443,18 +443,19 @@ def fit_order_manifest(
     )
     if not np.linalg.norm(fit.response):
         raise ValueError("no measurable training signal")
-    tail, allowance, _, _, responses = _sample([validation], read, h, select, weight_by_step, force_atol)
-    predicted = validation.matrix @ fit.coefficients
-    relative = _check("holdout", tail.intercept, predicted, allowance, residual_warn, residual_raise)
+    groups = [("train", fit.tail, fit.step_responses, plan.measurements)]
+    tail = predicted = relative = None
+    if validation:
+        tail, allowance, _, _, responses = _sample(validation, read, h, select, weight_by_step, force_atol)
+        predicted = validation[0].matrix @ fit.coefficients
+        relative = _check("holdout", tail.intercept, predicted, allowance, residual_warn, residual_raise)
+        groups.append(("holdout", tail, responses, validation))
     diagnostics = {}
     excluded = {}
     weighted = {}
     if len(h) >= 3:
         # Fu selects a separate amplitude window for each force component.
-        for group, result, values, measurements in [
-            ("train", fit.tail, fit.step_responses, plan.measurements),
-            ("holdout", tail, responses, [validation]),
-        ]:
+        for group, result, values, measurements in groups:
             expected = result.intercept + h[:, None] ** 2 * result.slope
             start = 0
             for i, m in enumerate(measurements):

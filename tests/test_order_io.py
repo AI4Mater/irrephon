@@ -7,6 +7,8 @@ from pathlib import Path
 
 import numpy as np
 
+from irrephon.dynamical import force_constant_matrix
+from irrephon.fitting import supercell_crystal, supercell_force_function, vasp_site_permutation
 from irrephon.order import OrderMesh
 from irrephon.order_design import design_order
 from irrephon.order_io import fit_order_manifest, write_order_inputs
@@ -18,8 +20,6 @@ STEPS = (0.01, 0.015, 0.03, 0.045)
 
 
 def synthetic(root, plan, precision=13, scale_holdout=1.0, strength=1.0, curvature=0.0):
-    from irrephon.fitting import supercell_crystal, vasp_site_permutation
-
     data = json.loads((root / "manifest.json").read_text())
     m = plan.model
     bonds = np.array([[0, 0, 0], [0, -1, 0], [-1, -1, 0]])
@@ -45,6 +45,18 @@ def synthetic(root, plan, precision=13, scale_holdout=1.0, strength=1.0, curvatu
             np.savetxt(out, table, fmt=["%.5f"] * 3 + [f"%.{precision}f"] * 3)
             out.write("Elapsed time (sec): 1\n")
     return strength * m.project({o.indices: tensor(o.points) for o in m.orbits})
+
+
+def write_forces(folder, crystal, record, forces):
+    """OUTCAR with these forces for one record of a manifest."""
+    host = supercell_crystal(crystal, np.array(record["cell"]))
+    order = vasp_site_permutation(host.species)
+    shift = np.reshape(record["shift"], (-1, 3))
+    with (folder / "OUTCAR").open("w") as out:
+        out.write(outcar_header(host.lattice))
+        out.write("POSITION TOTAL-FORCE (eV/Angst)\n----\n")
+        np.savetxt(out, np.column_stack((host.cartesian + shift, forces.reshape(-1, 3)))[order], fmt="%.12f")
+        out.write("Elapsed time (sec): 1\n")
 
 
 class OrderIOTests(unittest.TestCase):
@@ -78,6 +90,25 @@ class OrderIOTests(unittest.TestCase):
             self.assertEqual(len(still), len(set(still)))
             if degree in (3, 5):
                 self.assertTrue(still)
+
+    def test_harmonic_measurement_with_one_step(self):
+        # One signed pair per pattern is enough for phonons, without validation runs.
+        crystal = graphene()
+        model = OrderMesh(crystal, np.diag([3, 3, 1]), 2)
+        plan = design_order(model, "MIN-BID")
+        data = write_order_inputs(plan, self.root, (0.01,), holdout_seed=None)
+        self.assertEqual(len(data["records"]), 2 * plan.pattern_count)
+        target = np.random.default_rng(4).normal(size=model.count)
+        pairs = model.pairs(target)
+        for record in data["records"]:
+            write_forces(self.root / record["id"], crystal, record, supercell_force_function(
+                crystal, pairs, np.array(record["cell"]))(np.array(record["shift"])))
+        result = fit_order_manifest(plan, self.root, (0.01,), holdout_seed=None, select=False)
+        np.testing.assert_allclose(result.fit.coefficients, target, atol=1e-7)
+        self.assertIsNone(result.holdout_relative)
+        # The pairs give back the fitted matrices on the mesh.
+        for (_, j), block in model.tensors(target):
+            np.testing.assert_allclose(force_constant_matrix(crystal, pairs, model.points[j]), block, atol=1e-10)
 
     def test_corruption(self):
         p = design_order(OrderMesh(graphene(), np.eye(3), 4))

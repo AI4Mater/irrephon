@@ -7,6 +7,7 @@ from math import comb, factorial, prod
 
 import numpy as np
 
+from .interpolate import pairs_from_mesh
 from .mechanical import atom_map
 from .supercell import cells_in_supercell, minimum_supercell_waves
 from .symmetry import space_group_operations
@@ -398,6 +399,14 @@ class OrderMesh(WaveMesh):
                     value = np.moveaxis(value, range(value.ndim - m, value.ndim), range(axis, axis + m))
                 for arm in _permutations(key) if requested is None else sorted(requested[key]):
                     yield arm, value.transpose(np.argsort(np.argsort(arm, kind="stable")))
+
+    def pairs(self, coefficients):
+        """Harmonic pair force constants in eV/Å² from second-order coefficients."""
+        if self.order != 2:
+            raise ValueError("pair force constants need a model of order 2")
+        blocks = {key[1]: value for key, value in self.tensors(coefficients)}
+        ordered = [blocks[i] for i in range(len(self.points))]
+        return pairs_from_mesh(self.crystal, self.mesh, ordered, self.points)
 
     def project(self, tensors, *, cache_basis=True):
         """Read coefficients from dense representative blocks of an invariant tensor."""

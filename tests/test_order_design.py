@@ -7,8 +7,9 @@ import numpy as np
 
 from irrephon.differences import central_difference, quadratic_tail
 from irrephon.order import OrderMesh
-from irrephon.order_design import design_order
+from irrephon.order_design import OrderPlan, design_order
 from benchmarks.reproduce_order import bond_model
+from benchmarks.reproduce_prb import fluorite
 from .test_order import I2, K, graphene
 
 
@@ -307,6 +308,25 @@ class ReviewTests(unittest.TestCase):
         self.assertGreater(
             best.pattern_count, design_order(model, seed=0, trials=1, extra_patterns=0).pattern_count
         )
+
+
+class HarmonicTests(unittest.TestCase):
+    def test_pattern_counts_of_table_ii(self):
+        # Fu et al., Table II, zirconia on the conventional cell: 1, 6 and 36 patterns.
+        mesh = 2 * np.ones((3, 3), dtype=int) - 4 * np.eye(3, dtype=int)
+        model = OrderMesh(fluorite(), mesh, 2)
+        plans = [design_order(model, method) for method in ("SS-BID", "MIN-BID", "HS-LID")]
+        self.assertEqual([p.pattern_count for p in plans], [1, 6, 36])
+        self.assertLess(plans[1].condition, 12)
+
+    def test_saved_patterns(self):
+        model = OrderMesh(graphene(), np.diag([2, 2, 1]), 2)
+        plan = design_order(model, "MIN-BID")
+        saved = [(m.cell.cell, u[0]) for m in plan.measurements for u in m.directions]
+        again = OrderPlan.from_patterns(model, saved)
+        np.testing.assert_allclose(again.matrix, plan.matrix, atol=1e-12)
+        with self.assertRaisesRegex(ValueError, "shape"):
+            OrderPlan.from_patterns(model, [(np.eye(3, dtype=int), saved[-1][1][:, :1])])
 
 
 if __name__ == "__main__":

@@ -241,6 +241,37 @@ class OrderPlan:
         self.pattern_count = sum(len(m.directions) for m in measurements)
         self.derivative = measurements[0].derivative if measurements else 1
 
+    @classmethod
+    def from_patterns(cls, model, patterns, method="saved"):
+        """Plan for given displacement patterns instead of designed ones.
+
+        Parameters
+        ----------
+        model
+            `OrderMesh` with the derivatives to determine.
+        patterns
+            Pairs of an integer supercell and a real pattern of shape
+            (cells, atoms, 3). Patterns in the same supercell are grouped, in
+            the order in which the supercells first appear.
+        method
+            Name stored with the plan.
+        """
+        grouped = {}
+        for supercell, pattern in patterns:
+            s = np.asarray(supercell)
+            if s.shape != (3, 3) or not np.array_equal(s, np.rint(s)):
+                raise ValueError("a pattern needs an integer supercell")
+            grouped.setdefault(tuple(int(x) for x in s.ravel()), []).append(_real(pattern, "pattern"))
+        measurements = []
+        for key, group in grouped.items():
+            cell = OrderCell(model, np.reshape(key, (3, 3)))
+            if any(u.shape != cell.shape for u in group):
+                raise ValueError(f"expected patterns of shape {cell.shape}")
+            directions = _repeat(group, model.order - 1)
+            matrix = cell.observable(directions, 1)
+            measurements.append(Measurement(cell, directions, matrix, np.linalg.matrix_rank(matrix), 1))
+        return cls(model, method, measurements)
+
     def cost(self, exponent=2):
         """Relative time per amplitude if one run scales as atoms**exponent."""
         return sum(m.geometries() * prod(m.cell.shape[:2]) ** exponent for m in self.measurements)
@@ -604,8 +635,8 @@ def design_order(
     MIN-BID chooses pattern counts that minimize the cost when one run
     scales as atoms**cost_exponent. basis="SBB" selects Fu's simple bundled
     basis. SS-BID and HS-BID at N >= 4 default to 25% extra patterns per
-    cell, and random bases to three trials. Specify trials=1,
-    extra_patterns=0 for the first full-rank plan.
+    cell, and random bases to three trials. At N = 2 random bases use 50.
+    Specify trials=1, extra_patterns=0 for the first full-rank plan.
 
     Parameters
     ----------
@@ -671,7 +702,8 @@ def design_order(
     ):
         raise ValueError("expected a nonnegative number of extra patterns")
     if trials is None:
-        trials = 3 if model.order >= 4 and not lone and basis == "random" else 1
+        # Harmonic designs are small, so many seeds cost little and improve the condition number.
+        trials = 1 if lone or basis != "random" else {2: 50, 3: 1}.get(model.order, 3)
     if not isinstance(trials, (int, np.integer)) or trials < 1:
         raise ValueError("expected a positive trial count")
     if lone and (extra_patterns or trials != 1 or basis != "random"):
