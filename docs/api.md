@@ -146,6 +146,8 @@ Two routes lead to strain derivatives. `StrainResponse` and `HigherStrainRespons
 
 .. autoclass:: StrainedPhonons
 
+.. autoclass:: StrainExpansion
+
 .. autofunction:: write_elastic_inputs
 
 .. autofunction:: read_elastic

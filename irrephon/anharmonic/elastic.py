@@ -115,11 +115,12 @@ class StrainInvariants:
         # Matrices on the six components of R ε Rᵀ.
         actions = np.array([components(np.einsum("ab,ibc,dc->iad", r, STRAINS, r)).T for r in rotations.values()])
         self.crystal, self.order, self.symmetric = crystal, int(order), bool(symmetric)
+        self.actions = actions
         self.directions = np.eye(6)
         if symmetric:
             values, vectors = np.linalg.eigh(actions.mean(axis=0))
             self.directions = vectors[:, values > 0.5]
-            actions = np.eye(self.directions.shape[1])[None]
+            actions = self.actions = np.eye(self.directions.shape[1])[None]
         dimension = self.directions.shape[1]
         rng = np.random.default_rng(0)
         self.powers, self.vectors, self.counts = [], [], []
@@ -155,7 +156,8 @@ def design_strains(crystal, order=4, amplitudes=(0.02, 0.04), *, source="stress"
 
     Each direction is used at every amplitude with both signs. A stress gives
     six numbers and an energy one, so stresses need fewer cells. High-symmetry
-    directions are preferred.
+    directions are preferred. With source="phonons" the strains determine all
+    strain derivatives of the harmonic force constants, for `StrainExpansion`.
 
     Parameters
     ----------
@@ -166,7 +168,7 @@ def design_strains(crystal, order=4, amplitudes=(0.02, 0.04), *, source="stress"
     amplitudes
         Positive norms of the strain tensors.
     source
-        "stress" or "energy".
+        "stress", "energy" or "phonons".
     symmetric
         Only strains that preserve all symmetry.
 
@@ -178,8 +180,8 @@ def design_strains(crystal, order=4, amplitudes=(0.02, 0.04), *, source="stress"
     h = np.unique(np.asarray(amplitudes, float))
     if not len(h) or not np.isfinite(h).all() or h[0] <= 0:
         raise ValueError("expected positive strain amplitudes")
-    if source not in ("stress", "energy"):
-        raise ValueError("source must be 'stress' or 'energy'")
+    if source not in ("stress", "energy", "phonons"):
+        raise ValueError("source must be 'stress', 'energy' or 'phonons'")
     # Odd and even orders separate by sign, and each needs as many amplitudes as terms.
     needed = (order + 1) // 2
     if len(h) < needed:
@@ -194,12 +196,19 @@ def design_strains(crystal, order=4, amplitudes=(0.02, 0.04), *, source="stress"
     candidates += [axes[i] + s * axes[j] for i, j in combinations(range(dimension), 2) for s in (1, -1)]
     candidates += list(np.random.default_rng(0).normal(size=(8 * max(space.counts), dimension)))
     candidates = np.array([c / np.linalg.norm(c) for c in candidates])
-    derivative = int(source == "stress")
-    tables = [space.rows(candidates, derivative, [n]) for n in range(1, order + 1)]
-    tables = [np.moveaxis(t.reshape(len(t), t.shape[1], -1), 1, 2) for t in tables]
+    if source == "phonons":
+        # A matrix can change under a rotation, so the rotated strains count as
+        # new samples and must determine every polynomial.
+        images = np.einsum("gij,cj->cgi", space.actions, candidates)
+        tables = [np.array([_monomials(y, space.powers[n]) for y in images]) for n in range(1, order + 1)]
+        targets = [len(p) for p in space.powers[1:]]
+    else:
+        tables = [space.rows(candidates, int(source == "stress"), [n]) for n in range(1, order + 1)]
+        tables = [np.moveaxis(t.reshape(len(t), t.shape[1], -1), 1, 2) for t in tables]
+        targets = space.counts[1:]
     sizes = [len(space_group_operations(deformed_crystal(crystal, tensor(space.directions @ c * h[-1])))) for c in candidates]
     chosen, ranks = [], [0] * order
-    while ranks != space.counts[1:]:
+    while ranks != targets:
         best = None
         for i in range(len(candidates)):
             if i in chosen:

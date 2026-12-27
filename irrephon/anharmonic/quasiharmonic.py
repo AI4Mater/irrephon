@@ -17,6 +17,7 @@ from .elastic import (
     cauchy_stress,
     components,
     deformed_crystal,
+    design_strains,
     elastic_tensor,
     fit_invariants,
     lagrangian_maps,
@@ -25,6 +26,7 @@ from .elastic import (
     tensor,
 )
 from .gruneisen import strained_crystal, taylor
+from .strain_expansion import StrainExpansion
 
 _VOIGT = np.array([1, 1, 1, np.sqrt(0.5), np.sqrt(0.5), np.sqrt(0.5)])
 
@@ -152,11 +154,13 @@ class Quasiharmonic:
         `StrainEnergy` from `fit_strain_energy`.
     phonons
         `HarmonicModel` of several strained primitive cells, or `StrainedPhonons`.
-        The strain is read from the lattice of each.
+        The strain is read from the lattice of each. Or one `StrainExpansion`,
+        which is evaluated at as many strains as `order` needs.
     mesh
         Three divisions of the wavevector mesh.
     order
-        Order in the strain of the vibrational free energy.
+        Order in the strain of the vibrational free energy. The default is 2
+        for a list of models and 4 for a `StrainExpansion`.
     symmetric
         Use only strains that preserve all symmetry. Fewer cells are needed,
         and the elastic constants are not available.
@@ -178,7 +182,7 @@ class Quasiharmonic:
     polynomials of the point group, the same ones that describe V.
     """
 
-    def __init__(self, crystal, energy, phonons, mesh, *, order=2, symmetric=False, cutoff=1e-2):
+    def __init__(self, crystal, energy, phonons, mesh, *, order=None, symmetric=False, cutoff=1e-2):
         if not np.allclose(energy.invariants.crystal.lattice, crystal.lattice, atol=1e-8, rtol=0):
             raise ValueError("the elastic energy belongs to another reference cell")
         if energy.invariants.symmetric and not symmetric:
@@ -187,6 +191,17 @@ class Quasiharmonic:
         if mesh.shape != (3,) or not np.issubdtype(mesh.dtype, np.integer) or np.any(mesh <= 0):
             raise ValueError("expected three positive integer mesh divisions")
         self.crystal, self.energy, self.mesh = crystal, energy, mesh
+        if isinstance(phonons, StrainExpansion):
+            order = 4 if order is None else order
+            if phonons.symmetric and not symmetric:
+                raise ValueError("the expansion covers only symmetric strains, set symmetric=True")
+            if not np.allclose(phonons.crystal.lattice, crystal.lattice, atol=1e-8, rtol=0):
+                raise ValueError("the expansion belongs to another reference cell")
+            count = (order + 1) // 2
+            sizes = phonons.extent * np.arange(1, count + 1) / count
+            samples = design_strains(crystal, order, sizes, source="energy", symmetric=symmetric)
+            phonons = [phonons.at(e) for e in samples]
+        order = 2 if order is None else order
         self.invariants = StrainInvariants(crystal, order, symmetric)
         self.strains = np.array([biot_strain(crystal, m.crystal) for m in phonons])
         # Fails early if the cells do not determine the polynomial.

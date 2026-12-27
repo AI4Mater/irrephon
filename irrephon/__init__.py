@@ -11,6 +11,7 @@ from .anharmonic.gruneisen import StrainResponse, internal_response, relaxed_cry
 from .anharmonic.higher_strain import HigherStrainResponse, mode_strain
 from .anharmonic.quasiharmonic import Quasiharmonic, StrainedPhonons
 from .anharmonic.self_energy import SelfEnergy
+from .anharmonic.strain_expansion import StrainExpansion
 from .anharmonic.transport import Transport
 from .derivatives.design import design_order
 from .derivatives.differences import central_difference, quadratic_tail
@@ -44,6 +45,7 @@ __all__ = [
     "OrderMesh",
     "Quasiharmonic",
     "SelfEnergy",
+    "StrainExpansion",
     "StrainResponse",
     "StrainedPhonons",
     "SymmetryCoordinates",

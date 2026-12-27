@@ -119,6 +119,48 @@ sound along c in m/s [ 9710.  9710. 20860.]
 
 Sound is too fast for heat to flow between the crests and troughs of the wave, so its speed follows from the adiabatic constants. They are the default of `sound_velocities`.
 
+## Expansion of the force constants in the strain
+
+The list of phonons above gives the free energy at any strain, but the phonons only in the $13$ calculated cells. `StrainExpansion` expands the force constants themselves in the strain,
+
+$$
+\Phi_q(\varepsilon)=\Phi_q+\sum_i\frac{\partial\Phi_q}{\partial\varepsilon_i}\varepsilon_i+\frac12\sum_{ij}\frac{\partial^2\Phi_q}{\partial\varepsilon_i\,\partial\varepsilon_j}\varepsilon_i\varepsilon_j+\dots
+$$
+
+Between symmetry-adapted displacements and strains, these coefficients are the irreducible derivatives of the paper. A rotated strain gives rotated force constants, so each calculated cell also supplies all its symmetry copies. The design for this fit is `source="phonons"`. It needs as many cells as the free energy does, $7$ for a cubic crystal at second order and $13$ for this tetragonal one.
+
+```python
+from irrephon import StrainExpansion
+
+few = design_strains(crystal, order=2, amplitudes=(0.01,), source="phonons")
+expansion = StrainExpansion(crystal, [bonds(e)[1] for e in few], mesh=4 * np.eye(3, dtype=int))
+print(len(few), "cells with phonons")
+
+strain = np.array([[0.004, 0.001, 0.0], [0.001, -0.002, 0.003], [0.0, 0.003, 0.005]])
+q = [0.5, 0.25, 0.0]
+print("expansion ", expansion.at(strain).frequencies(q).round(3), "THz")
+print("calculated", bonds(strain)[1].frequencies(q).round(3), "THz")
+```
+
+```text
+13 cells with phonons
+expansion  [11.993 14.131 17.767] THz
+calculated [11.993 14.132 17.768] THz
+```
+
+This strain leaves no rotation or mirror of the crystal, and it was not among the calculated cells. The method `derivative` returns the strain derivatives of $\Phi_q$. `Quasiharmonic` accepts the expansion in place of the list of models.
+
+```python
+s = Quasiharmonic(crystal, energy, expansion, mesh=(6, 6, 6)).state(300)
+print(f"300 K  a {s.lattice[0, 0]:.4f} Å  c {s.lattice[2, 2]:.4f} Å")
+```
+
+```text
+300 K  a 3.0074 Å  c 3.6091 Å
+```
+
+Here `mesh` is the supercell of the harmonic calculations. Both routes give the same lattice, and their elastic constants differ by less than half a percent at $600\ \mathrm{K}$. If you only need thermal expansion and elastic constants, the list of models is enough. `at` does not check whether a strain lies inside the sampled range, whose size is `expansion.extent`. `expansion.residual` is the misfit relative to the change of the force constants with strain.
+
 ## Which cells to calculate
 
 * **Only thermal expansion.** Pass `symmetric=True` to `design_strains`, `fit_strain_energy` and `Quasiharmonic`. The strains then keep the full symmetry of the crystal, and a cubic crystal needs just a few volumes. Elastic constants need the lower symmetry.
@@ -150,4 +192,4 @@ For the phonons, build each strained cell, plan its harmonic calculation with `d
 
 The phonons are harmonic at each strain. The method leaves out the shift and the broadening of phonons by collisions, which grow with temperature. It needs real frequencies in every strained cell and stops at an unstable mode.
 
-`python -m benchmarks.reproduce_quasiharmonic` compares the elastic constants and the zero-point expansion of $\mathrm{ThO_2}$ with the paper, starting from its printed derivatives.
+`python -m benchmarks.reproduce_quasiharmonic` starts from the derivatives of $\mathrm{ThO_2}$ printed in the paper and calculates the lattice parameter and the adiabatic elastic constants at $0$ and $300\ \mathrm{K}$. For three density functionals the lattice parameters agree with the printed ones within $0.001\ \mathrm{Å}$ and the elastic constants within $1\ \mathrm{GPa}$.
