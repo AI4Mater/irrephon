@@ -119,7 +119,7 @@ $$
 
 This is the central equation of the chapter. The force constants on the left are the average curvature of the potential, and the average runs over the vibrations that they produce. Each phonon moves in the average field of all others, the **mean field**. The calculation repeats four steps:
 
-1. Start from trial force constants.
+1. Start from trial force constants whose frequencies are all real.
 2. Calculate the frequencies and eigenvectors at all wavevectors of a mesh.
 3. Add up the correlations $\langle uu\rangle$ of the displacements over all modes. Quantum statistics enters here, since each mode contributes in proportion to $(2n+1)/\omega$.
 4. Average the curvature with these correlations. The result, mixed with the old values, gives the next trial force constants.
@@ -199,10 +199,21 @@ Many programs calculate phonons at a temperature. Their names differ more than t
 
 ### Where does the potential come from?
 
-The average curvature can be obtained in two ways.
+The average curvature can be obtained in three ways.
 
-* **From force constants.** The potential is written as a Taylor series, usually up to fourth order. Its force constants are calculated once. The average is then a sum over the modes. It needs no random numbers, and other temperatures need no new force calculations. Contributions of higher order are missing.
-* **From forces.** The atoms of a supercell are displaced as in a thermal vibration, and the forces are calculated. A fit of force constants to these forces gives the average curvature. All orders of the potential contribute. The displacements depend on the phonons, so forces are needed for several rounds and for each temperature.
+* **From a Taylor series.** The force constants, usually up to fourth order, are calculated once. The average is then a sum over the modes. It needs no random numbers, and other temperatures need no new force calculations. Contributions of higher order are missing.
+* **From the forces in displaced supercells.** The atoms are displaced as in a thermal vibration, and the forces are calculated. A fit of force constants to these forces gives the average curvature.
+* **From the curvature of a displaced supercell.** The atoms are displaced in the same way. A complete phonon calculation for the displaced supercell then gives the second derivatives themselves.
+
+In the last two ways all orders of the potential contribute. The displacements depend on the phonons, so the calculations are repeated for several rounds and for each temperature.
+
+**Why forces are enough.** For a Gaussian distribution of one displacement $x$, integration by parts gives
+
+$$
+\langle V''\rangle=\frac{\langle x\,V'\rangle}{\langle x^2\rangle} .
+$$
+
+The force is $-V'$. The right side is, up to this sign, the slope of the straight line that fits the forces best in the sense of least squares. The slope of the forces at thermal displacements is thus the average curvature.
 
 ### How are the atoms distributed?
 
@@ -213,7 +224,7 @@ The choice changes the result even for the same potential. In molecular dynamics
 
 ### Programs
 
-| Method | Potential | Distribution | Calculation of the average |
+| Method | Calculated quantity | Distribution | Calculation of the average |
 |---|---|---|---|
 | [ALAMODE](https://doi.org/10.1103/PhysRevB.92.054301), SCPH mode | force constants | effective phonons | sum over modes |
 | [Xiao and Marianetti](https://doi.org/10.1103/PhysRevB.107.094303) | irreducible derivatives | effective phonons | sum over modes |
@@ -222,15 +233,19 @@ The choice changes the result even for the same potential. In molecular dynamics
 | [QSCAILD](https://doi.org/10.1016/j.cpc.2021.107945) | forces | effective phonons | random displacements, least squares |
 | [Stochastic TDEP](https://arxiv.org/abs/2412.17711) | forces | effective phonons | random displacements, least squares |
 | [hiPhive](https://hiphive.materialsmodeling.org/advanced_topics/self_consistent_phonons.html), self-consistent module | forces | effective phonons | random displacements, repeated fit |
-| [Special displacements](https://arxiv.org/abs/2212.10633) | force constants of a displaced supercell | effective phonons | one designed displacement |
+| [Special displacements](https://doi.org/10.1103/PhysRevB.108.035155) (A-SDM) | curvature of a displaced supercell | effective phonons | one designed displacement per round, no fit |
 | **irrephon**, `scph_from_forces` | forces | effective phonons | random displacements, least squares for irreducible derivatives of second to fourth order |
 | [TDEP](https://doi.org/10.1103/PhysRevB.87.104111) | forces | molecular dynamics | least squares |
 
-**One theory, two languages.** ALAMODE derives its equation from the loop diagram, SSCHA from the minimum of the free energy. The equation is the same. For a potential that ends at fourth order, all methods with the distribution of the effective phonons have the same solution, if they use the same average positions, supercell and statistics. In a real crystal they differ by the terms above fourth order, which only the methods based on forces contain.
+**One theory, two languages.** ALAMODE derives its equation from the loop diagram, SSCHA from the minimum of the free energy. The equation is the same. For a potential that ends at fourth order, all methods with the distribution of the effective phonons have the same solution, if they use the same average positions, supercell and statistics. In a real crystal they differ by the terms above fourth order, which only the methods with displaced supercells contain.
+
+**One displacement in place of many.** A random sample needs many supercells to represent the thermal average. The special displacement method uses a single one. Each mode is displaced by its root-mean-square amplitude, and the signs are chosen such that the errors of the modes cancel each other. The approximation improves with the size of the supercell. [Zacharias and co-workers](https://doi.org/10.1103/PhysRevB.108.035155) calculate the second derivatives at this displacement by finite differences and then restore the symmetry of the crystal. They also give a formula that uses only the forces of the displaced supercell. It follows from the same integration by parts as above.
+
+**The first guess.** A mode with an imaginary frequency has no thermal amplitude, so the first round needs a rule for it. The same authors relax a supercell into its distorted ground state, whose phonons are real, and average them over the symmetry of the undistorted crystal. With mixing, three to four rounds are then enough in their examples. irrephon needs no relaxation. `scph_from_force_constants` makes the trial force constants stiffer until all frequencies are real. In its first round `scph_from_forces` gives an unstable mode the amplitude of a stable mode with the same absolute frequency.
 
 **Average positions and cell.** They change with temperature as well. SSCHA relaxes both, and ALAMODE does so [from the Taylor series](https://doi.org/10.1103/PhysRevB.106.224104). QSCAILD adjusts the cell to a pressure. irrephon keeps the positions fixed, which is exact where symmetry fixes them. [Chapter 5](5-strain.md#thermal-expansion) explains how the cell follows from the free energy.
 
-**Which way to choose.** Force constants are the better choice if fourth order is enough and you need many temperatures. Forces are the better choice for strong anharmonicity, or if the quartic force constants are too expensive. The [guide](../THERMAL_PHONONS.md#self-consistent-phonons) shows both.
+**Which way to choose.** A Taylor series is the better choice if fourth order is enough and you need many temperatures. Displaced supercells are the better choice for strong anharmonicity, or if the quartic force constants are too expensive. The [guide](../THERMAL_PHONONS.md#self-consistent-phonons) shows both.
 
 ## Range of validity
 
