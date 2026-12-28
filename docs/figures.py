@@ -7,7 +7,16 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.patches import Circle, FancyArrowPatch, Polygon, Rectangle
 
-from irrephon import Crystal, HarmonicModel, band_structure, density_of_states, phonon_scattering, thermal_properties
+from irrephon import (
+    Crystal,
+    HarmonicModel,
+    band_structure,
+    density_of_states,
+    free_energy_curvature,
+    phonon_scattering,
+    self_consistent_phonons,
+    thermal_properties,
+)
 from irrephon.harmonic.dynamical import central_force_model, little_group_matrices
 from irrephon.symmetry.reduce import reduce_representation
 from irrephon.symmetry.structure import diamond
@@ -1426,6 +1435,37 @@ def recipe_figure():
         exec(code[0] + draw.replace('"bands.svg"', "target"), {"target": OUT / "recipe_bands.svg"})  # noqa: S102
 
 
+
+def stability_figure():
+    """Self-consistent frequency and curvature of the free energy, for the crystal of the guide on high temperature."""
+    text = (OUT.parent / "THERMAL_PHONONS.md").read_text().split("```python\n")[1]
+    guide = {}
+    exec(text.split("```")[0], guide)  # noqa: S102
+    crystal, harmonic, cubic, quartic = (guide[k] for k in ("crystal", "harmonic", "cubic", "quartic"))
+    mesh, temperatures = [4, 4, 4], np.arange(600, 90, -10)
+    move = np.sqrt(np.array([1 / 60, 1 / 30]) / (1 / 60 + 1 / 30)) * [1, -1]
+    lines = []
+    for s in self_consistent_phonons(crystal, harmonic, quartic, mesh, temperatures):
+        curvature = free_energy_curvature(s.harmonic, cubic, mesh, s.temperature, quartic=quartic)
+        # Modes at the zone centre: A against B, along one axis.
+        values = [(move @ m.dynamical([0, 0, 0])[::3, ::3].real @ move) for m in (s.harmonic, curvature)]
+        lines.append(np.sign(values) * 15.633302 * np.sqrt(np.abs(values)))
+    lines = np.array(lines)
+    figure, axis = plt.subplots(figsize=(6.4, 3.8))
+    k = np.flatnonzero(np.diff(np.sign(lines[:, 1])))[0]
+    zero = temperatures[k : k + 2].mean()
+    axis.axvspan(100, zero, color="#f3f3f3", lw=0)
+    axis.axhline(0, color=GREY, lw=1)
+    for column, color in ((0, BLUE), (1, ORANGE)):
+        axis.plot(temperatures, lines[:, column], color=color)
+    axis.text(590, 2.62, "self-consistent", color=BLUE, ha="right")
+    axis.text(590, 0.62, "curvature of the\nfree energy", color=ORANGE, ha="right", va="center")
+    axis.text((100 + zero) / 2, 2.4, "undistorted structure\nunstable", color=GREY, ha="center", va="center")
+    axis.set(xlabel="temperature (K)", ylabel="frequency (THz)", xlim=(100, 600), ylim=(-1.3, 2.9))
+    figure.tight_layout()
+    save(figure, "stability")
+
+
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
     for draw in (blocks_figure, two_steps_figure, ellipse_figure, tilt_figure, rutile_orders_figure, position_vectors_figure, bond_symmetry_figure, projection_figure, compatibility_figure,
@@ -1433,5 +1473,5 @@ if __name__ == "__main__":
                  screw_figure, light_figure, neutron_figure, crossing_figure, thermal_figure, chain_figure, waves_figure, triangle_figure, star_figure, error_figure, tail_figure,
                  folding_figure, loto_figure, expansion_figure, scattering_figure, workflow_figure,
                  schur_figure, nonsymmorphic_figure, hierarchy_figure, wignerseitz_figure,
-                 relaxation_figure, selfenergy_figure, lbte_figure, recipe_figure):
+                 relaxation_figure, selfenergy_figure, lbte_figure, recipe_figure, stability_figure):
         draw()

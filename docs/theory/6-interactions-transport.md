@@ -233,13 +233,27 @@ The effective spring is positive at every temperature and becomes stiffer when i
 
 Self-consistent frequencies are parameters of the best harmonic potential. The following two questions need one more step.
 
-**Is the structure stable?** The self-consistent frequencies cannot tell. They are positive for every structure, because a mode with a small frequency has large vibrations, and these cost quartic energy. The structure is stable if the *free energy* rises when the average positions $\mathcal R$ of the atoms are displaced. Its second derivative is
+**Is the structure stable?** The self-consistent frequencies cannot tell. They are positive for every structure, because a mode with a small frequency has large vibrations, and these cost quartic energy. The structure is stable if the *free energy* rises when the average positions $\mathcal R$ of the atoms are displaced.
+
+Displace the average positions by a small $\delta\mathcal R$. Three things happen.
+
+1. The cubic forces change the effective force constants by $\Phi_3\,\delta\mathcal R$.
+2. The phonons change with them, and so do the correlations $\langle uu\rangle$. Let $\mathcal L$ denote the change of the correlations per change of the force constants. Stiffer springs reduce the vibrations, so $\mathcal L$ is negative.
+3. The quartic forces turn the change of $\langle uu\rangle$ into another change of the force constants, $\frac12\Phi_4\,\delta\langle uu\rangle$.
+
+Together,
 
 $$
-\frac{\partial^2F}{\partial\mathcal R\,\partial\mathcal R}=\Phi^{\rm eff}+\Pi(0).
+\delta\langle uu\rangle=\mathcal L\left(\Phi_3\,\delta\mathcal R+\tfrac12\,\Phi_4\,\delta\langle uu\rangle\right).
 $$
 
-The second term arises because $\Phi^{\rm eff}$ changes with the positions. To lowest order $\Pi(0)$ is the bubble at zero frequency. It is negative, so a structure can be unstable although all self-consistent frequencies are positive. In strongly anharmonic crystals the bubble alone can overestimate this effect, as [Monacelli](https://doi.org/10.1103/8611-5k5v) shows for $\mathrm{CsSnI_3}$.
+The restoring force has the harmonic form with $\Phi^{\rm eff}$, and the cubic term adds $\frac12\Phi_3\,\delta\langle uu\rangle$. Solving for $\delta\langle uu\rangle$ gives the second derivative of the free energy, first derived by [Bianco and co-workers](https://doi.org/10.1103/PhysRevB.96.014111):
+
+$$
+\frac{\partial^2F}{\partial\mathcal R\,\partial\mathcal R}=\Phi^{\rm eff}+\tfrac12\,\Phi_3\left[1-\tfrac12\,\mathcal L\,\Phi_4\right]^{-1}\mathcal L\,\Phi_3 .
+$$
+
+Without $\Phi_4$ the second term is the bubble at zero frequency. It is negative, so a structure can be unstable although all self-consistent frequencies are positive. A positive $\Phi_4$ makes the bracket larger than one and weakens the effect. In strongly anharmonic crystals the bubble alone can therefore predict an instability that does not exist, as [Monacelli](https://doi.org/10.1103/8611-5k5v) shows for $\mathrm{CsSnI_3}$. The [guide](../THERMAL_PHONONS.md#stability-of-the-structure) has an example with `free_energy_curvature`.
 
 **Where are the peaks in a measured spectrum?** Cubic forces shift them. The shift is the real part of the bubble at the frequency of the phonon, calculated with self-consistent phonons. `shifted_phonons` adds it, see the [guide](../THERMAL_PHONONS.md#shifted-frequencies-in-linewidths-and-conductivity).
 

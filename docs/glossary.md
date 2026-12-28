@@ -18,6 +18,8 @@
 | $N$ | Order of the derivative | `model.order` |
 | $\Phi(q)$ | Harmonic force constants, $\mathrm{eV}/\mathrm{Å}^2$ | `model.force_constants(q)` |
 | $\Phi^{\rm eff}$ | Self-consistent force constants at a temperature, $\mathrm{eV}/\mathrm{Å}^2$ | `self_consistent_phonons`, `thermal_phonons` |
+| $\mathcal R$ | Average positions of the atoms at a temperature, $\mathrm{Å}$ | |
+| $\mathcal L$ | Change of the displacement correlations $\langle uu\rangle$ per change of the force constants, $\mathrm{Å}^4/\mathrm{eV}$ | |
 | $m_\kappa$ | Mass of atom $\kappa$, $\mathrm{amu}$ | `crystal.masses` |
 | $\omega$, $f$ | Angular and cyclic frequency, $\omega=2\pi f$ | frequencies are $f$ in $\mathrm{THz}$ |
 | $e_j$ | Eigenvector of $\mathcal D(q)$ for branch $j$ | |

@@ -4,17 +4,18 @@ This guide explains how to calculate phonons whose frequencies depend on tempera
 
 **Before you start.** You need harmonic force constants, and cubic or quartic ones depending on the method. [Chapter 6](theory/6-interactions-transport.md#self-consistent-phonons) explains the theory.
 
-**In short.** Three functions return the phonons at a temperature as a `HarmonicModel`. You can use it for everything that a harmonic model can do: bands, irreps, linewidths and thermal conductivity.
+**In short.** Four functions return the phonons at a temperature as a `HarmonicModel`. You can use it for everything that a harmonic model can do: bands, irreps, linewidths and thermal conductivity.
 
 | Function | Use it if | Needs |
 |---|---|---|
 | `shifted_phonons` | the interactions are weak | cubic and quartic force constants |
 | `self_consistent_phonons` | harmonic modes are soft or unstable | quartic force constants |
 | `thermal_phonons` | the vibrations are so large that fourth order is not enough | forces in a few displaced supercells, in addition |
+| `free_energy_curvature` | you want to know whether the structure is stable | cubic and quartic force constants |
 
 ## Example
 
-The crystal has the structure of caesium chloride. Springs connect equal atoms. The bonds between A and B push the atoms away from the ideal positions, but terms of fourth and sixth order limit the displacement. In a real calculation `forces` is your force calculator.
+The crystal has the structure of caesium chloride. Springs connect equal atoms. The bonds between A and B push the atoms away from the ideal positions, but terms of fourth and sixth order limit the displacement. The bonds also have a term of third order. In a real calculation `forces` is your force calculator.
 
 ```python
 import numpy as np
@@ -34,7 +35,7 @@ def forces(S, u):
         axis = (2 * np.array(shift) - 1) / np.sqrt(3)
         far = [index[tuple(fold @ (c + shift) % n)] for c in cells]
         s = (u[far, 0] - u[:, 1]) @ axis
-        pull = (-0.35 * s + 60 * s**3 / 6 + 800 * s**5 / 120)[:, None] * axis
+        pull = (-0.35 * s - 8 * s**2 / 2 + 60 * s**3 / 6 + 800 * s**5 / 120)[:, None] * axis
         result[:, 1] += pull
         result[far, 0] -= pull
     for shift in np.eye(3, dtype=int):  # springs between equal atoms
@@ -55,6 +56,7 @@ def fit(order, steps):
 
 mesh2, x2 = fit(2, [0.005, 0.01])
 harmonic = HarmonicModel(crystal, mesh2.pairs(x2))
+cubic = OrderInterpolator(*fit(3, [0.01, 0.02]))
 quartic = OrderInterpolator(*fit(4, [0.02, 0.04]))
 print("optical modes at Γ", harmonic.frequencies([0, 0, 0])[:3].round(2), "THz")
 ```
@@ -85,11 +87,47 @@ for s in self_consistent_phonons(crystal, harmonic, quartic, [6, 6, 6], [600, 30
 
 The optical mode is real at every temperature and becomes softer on cooling. `s.harmonic` is the model at that temperature and `s.entropy` its entropy.
 
-* **Stability.** Self-consistent frequencies are always positive, also where the crystal prefers a distorted structure. They do not locate a phase transition. See [chapter 6](theory/6-interactions-transport.md#stability-and-the-measured-spectrum).
+* **Stability.** Self-consistent frequencies are always positive, also where the crystal prefers a distorted structure. Use the [curvature of the free energy](#stability-of-the-structure) to test that.
 * **Mesh.** The third argument is the mesh for the mean-square displacements. Increase it until the frequencies converge.
 * **Several temperatures** are solved from the highest to the lowest, each starting from the previous solution.
 * **Cubic forces** do not enter. Add their effect with `shifted_phonons`.
 * **Atomic positions** stay fixed. The method therefore suits crystals in which symmetry fixes the positions.
+
+## Stability of the structure
+
+A structure is stable if its free energy rises whenever the average positions of the atoms are displaced. `free_energy_curvature` calculates the second derivative of the free energy for all such displacements. It returns a `HarmonicModel`, in which a negative frequency marks an instability.
+
+```python
+from irrephon import free_energy_curvature
+
+mesh = [4, 4, 4]
+temperatures = [600, 500, 400, 300]
+for s in self_consistent_phonons(crystal, harmonic, quartic, mesh, temperatures):
+    curvature = free_energy_curvature(s.harmonic, cubic, mesh, s.temperature, quartic=quartic)
+    f = s.harmonic.frequencies([0, 0, 0])
+    c = curvature.frequencies([0, 0, 0])
+    optical = c[0] if c[0] < -0.02 else c[3]  # an unstable mode comes before the acoustic modes
+    print(f"{s.temperature:.0f} K  self-consistent {f[3]:.2f} THz  curvature {optical:.2f} THz")
+```
+
+```text
+600 K  self-consistent 2.46 THz  curvature 1.69 THz
+500 K  self-consistent 2.08 THz  curvature 1.19 THz
+400 K  self-consistent 1.64 THz  curvature 0.39 THz
+300 K  self-consistent 1.18 THz  curvature -0.81 THz
+```
+
+The self-consistent frequency is positive at all four temperatures. The curvature changes sign between $400$ and $300\ \mathrm{K}$. Below this temperature the free energy falls when A and B move against each other, and the crystal distorts. The irrep of the unstable mode gives the [possible distorted structures](recipes.md).
+
+![Self-consistent frequency and curvature of the free energy against temperature](_static/stability.svg)
+
+*Optical mode at $\Gamma$ in the example. Values below zero are frequencies of unstable modes, which are imaginary.*
+
+* **Use the same** mesh, temperature and quartic force constants as for the self-consistent phonons.
+* **Other wavevectors.** Check all wavevectors of the mesh. An instability away from $\Gamma$ leads to a larger unit cell.
+* **First-order transitions.** The curvature shows where the undistorted structure stops being a minimum of the free energy. A distorted structure can have the lower free energy already at a higher temperature. Compare the free energies of both structures to find out.
+* **Without `quartic`** only the bubble is added, which can overestimate the instability.
+* **Spectra.** The curvature describes slow displacements. For the frequencies in a spectrum use `shifted_phonons`.
 
 ## Shifted frequencies in linewidths and conductivity
 

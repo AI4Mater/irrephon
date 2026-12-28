@@ -42,9 +42,9 @@ class SelfConsistentPhonons:
 class _MeanField:
     """Force constants ½ Φ₄⟨uu⟩ from the displacement correlations of a harmonic model."""
 
-    def __init__(self, crystal, quartic, mesh):
-        if quartic.order != 4 or not same_crystal(crystal, quartic.crystal):
-            raise ValueError("expected fourth-order force constants of the same crystal and masses")
+    def __init__(self, crystal, quartic, mesh, order=4):
+        if quartic.order != order or not same_crystal(crystal, quartic.crystal):
+            raise ValueError(f"expected {'third' if order == 3 else 'fourth'}-order force constants of the same crystal and masses")
         mesh = np.asarray(mesh)
         if mesh.shape != (3,) or not np.issubdtype(mesh.dtype, np.integer) or np.any(mesh <= 0):
             raise ValueError("expected three positive integer mesh divisions")

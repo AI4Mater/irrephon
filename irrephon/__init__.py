@@ -5,6 +5,7 @@ general order. Little-group representations carry the phases of nonsymmorphic
 translations, so every space group is supported.
 """
 
+from .anharmonic.curvature import free_energy_curvature
 from .anharmonic.elastic import design_strains, fit_strain_energy
 from .anharmonic.four_phonon import FourPhonon
 from .anharmonic.free_energy import anharmonic_properties
@@ -68,6 +69,7 @@ __all__ = [
     "enforce_invariance",
     "fit_order_manifest",
     "fit_strain_energy",
+    "free_energy_curvature",
     "internal_response",
     "invariance_residual",
     "invariant_counts",
