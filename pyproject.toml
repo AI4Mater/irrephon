@@ -19,7 +19,7 @@ license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"
 dynamic = ["version"]
-dependencies = ["numpy>=2.4", "spglib>=2.7"]
+dependencies = ["numpy>=2.4", "seekpath>=2.2", "spglib>=2.7"]
 
 [project.urls]
 Documentation = "https://irrephon.readthedocs.io"
@@ -37,6 +37,9 @@ compare = ["ase", "matplotlib", "phonopy>=4.16", "phono3py", "spgrep"]
 
 [tool.setuptools]
 packages = ["irrephon", "irrephon.anharmonic", "irrephon.derivatives", "irrephon.harmonic", "irrephon.io", "irrephon.symmetry"]
+
+[tool.setuptools.package-data]
+"irrephon.symmetry" = ["cdml.txt"]
 
 [tool.setuptools.dynamic]
 version = {attr = "irrephon.__version__"}

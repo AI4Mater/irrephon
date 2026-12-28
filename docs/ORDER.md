@@ -145,9 +145,9 @@ print("largest error after ", abs(names.values(hybrid - exact)[chosen]).max().ro
 ```
 
 ```text
-7 [0.    0.333 0.333] ('Λ1', 'Λ1')
-8 [0.    0.333 0.333] ('Λ1', '1Λ1')
-9 [0.    0.333 0.333] ('1Λ1', '1Λ1')
+7 [0.    0.333 0.333] ('SM3', 'SM3')
+8 [0.    0.333 0.333] ('SM3', '1SM3')
+9 [0.    0.333 0.333] ('1SM3', '1SM3')
 atoms [6]
 largest error before 0.009
 largest error after  0.0

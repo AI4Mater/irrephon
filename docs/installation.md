@@ -1,6 +1,6 @@
 # Installation
 
-irrephon needs Python 3.11 or newer. pip installs its two dependencies, [NumPy](https://numpy.org) 2.4 or newer and [spglib](https://spglib.readthedocs.io) 2.7 or newer. irrephon itself is written in Python, so you need no compiler.
+irrephon needs Python 3.11 or newer. pip installs its three dependencies: [NumPy](https://numpy.org) 2.4 or newer, [spglib](https://spglib.readthedocs.io) 2.7 or newer and [seekpath](https://seekpath.readthedocs.io) 2.2 or newer. irrephon itself is written in Python, so you need no compiler.
 
 ## Install with pip
 

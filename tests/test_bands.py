@@ -57,8 +57,8 @@ class BandTests(unittest.TestCase):
         gap = s.frequencies[:, 1] - s.frequencies[:, 4]  # longitudinal minus transverse optical
         self.assertLess(gap[40], -0.05)
         self.assertGreater(gap[-1], 1)
-        self.assertEqual(s.irreps, ["Δ1"] * 2 + ["Δ2"] * 4)
-        self.assertEqual(s.start, {"Λ1": {"Δ1": 1, "Δ2": 1}})
+        self.assertEqual(s.irreps, ["DT1"] * 2 + ["DT5"] * 4)
+        self.assertEqual(s.start, {"GM4-": {"DT1": 1, "DT5": 1}})
         np.testing.assert_allclose(s.frequencies[:, 2], s.frequencies[:, 3], atol=1e-6)
 
     def test_compatibility_counts_every_mode(self):
@@ -82,7 +82,7 @@ class BandTests(unittest.TestCase):
                     [[0, 0, 0], [.5, .5, .6], *([x, y, 0] for x, y in plane)], [23.0, 35.0] + [16.0] * 8)
         s, = band_structure(c, central_force_model(c, 3.0, 2.0), [[0, 0, 0], [0.5, 0, 0]], points=3)
         rows = sorted(tuple(sorted(row.items())) for row in s.start.values())
-        self.assertEqual(rows, [(("Δ1", 1),), (("Δ1", 1),), (("Δ1", 1), ("Δ2", 1)), (("Δ2", 1),), (("Δ2", 1),)])
+        self.assertEqual(rows, [(("DT1", 1),), (("DT1", 1),), (("DT1", 1), ("DT2", 1)), (("DT2", 1),), (("DT2", 1),)])
 
     def test_polar_limit(self):
         model = engine(np.array([2, 2, 2])).harmonic

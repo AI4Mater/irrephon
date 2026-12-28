@@ -10,7 +10,9 @@ Import the public classes and functions listed here from `irrephon`. Call method
 |---|---|---|
 | Load a crystal | {py:meth}`Crystal.from_poscar <irrephon.Crystal.from_poscar>` | [Lattice dynamics](theory/1-lattice-dynamics.md) |
 | See the irreps at a wavevector | {py:func}`~irrephon.symmetry_report` | [Symmetry](theory/2-symmetry.md) |
-| Distinguish irreps of equal dimension | {py:func}`~irrephon.symmetry_report`, entries `operations` and `characters` | [Rutile](theory/nonsymmorphic.md#example-rutile) |
+| Compare irreps with another program | {py:func}`~irrephon.symmetry_report`, entries `operations` and `characters` | [Rutile](theory/nonsymmorphic.md#example-rutile) |
+| Write the name of an irrep or wavevector as a formula | {py:func}`~irrephon.latex_symbol` | [Names of irreps](conventions.md#names-of-irreps) |
+| Get the standard conventional and primitive cells | {py:func}`~irrephon.standard_cells` | [Names of irreps](conventions.md#names-of-irreps) |
 | Find infrared and Raman active modes | {py:func}`~irrephon.symmetry_report` at $\Gamma$, entry `optical_modes` | [Optical modes](theory/2-symmetry.md#infrared-and-raman-activity) |
 | Count irreducible derivatives | {py:class}`~irrephon.OrderMesh`, {py:func}`~irrephon.invariant_counts` | [Any order](theory/2-symmetry.md#any-order) |
 | Compare derivatives with a published table | {py:class}`~irrephon.SymmetryCoordinates` | [Coordinates](theory/2-symmetry.md#choice-of-coordinates) |
@@ -29,6 +31,7 @@ Import the public classes and functions listed here from `irrephon`. Call method
 | I want to | Use | Explanation |
 |---|---|---|
 | Compute phonon frequencies | {py:class}`~irrephon.HarmonicModel` | [Phonons](theory/1-lattice-dynamics.md#harmonic-phonons) |
+| Get the standard path through the Brillouin zone | {py:func}`~irrephon.band_path` | [Standard path](conventions.md#standard-path) |
 | Follow branches along a path | {py:func}`~irrephon.band_structure` | [Branches](theory/2-symmetry.md#following-a-branch) |
 | Include LO–TO splitting | {py:meth}`HarmonicModel.from_full <irrephon.HarmonicModel.from_full>` | [Polar crystals](theory/4-interpolation.md#polar-crystals) |
 | Compute a density of states | {py:func}`~irrephon.density_of_states` | [Phonons](theory/1-lattice-dynamics.md#harmonic-phonons) |
@@ -62,6 +65,12 @@ The [tutorial](tutorial.md) builds two models from the same force calculator.
    :exclude-members: lattice, species, frac, masses
 
 .. autofunction:: symmetry_report
+
+.. autofunction:: latex_symbol
+
+.. autofunction:: standard_cells
+
+.. autofunction:: standard_setting
 
 .. autoclass:: OrderMesh
 
@@ -104,6 +113,8 @@ These functions calculate phonons and their properties from fitted force constan
 .. autoclass:: HarmonicModel
 
 .. autofunction:: phonon_spectrum
+
+.. autofunction:: band_path
 
 .. autofunction:: band_structure
 

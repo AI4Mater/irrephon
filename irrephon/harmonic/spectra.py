@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import numpy as np
 
+from ..symmetry.labels import name_blocks
 from ..symmetry.mechanical import cartesian_rotation, mechanical_matrix
 from ..symmetry.operations import (
     clean_wavevector,
@@ -52,6 +53,7 @@ def phonon_spectrum(
     short_range: bool = False,
     symmetrize_tensors: bool = False,
     n_g: int = 300,
+    gamma_labels: str = "CDML",
 ) -> list[QPointResult]:
     """Phonons and their irreps at a list of wavevectors, with input checks.
 
@@ -70,8 +72,8 @@ def phonon_spectrum(
     Pass `supercell` when `pairs` are the full force constants of that cell.
     Pass `short_range=True` when the dipole was already removed. `q_direction`
     is the reduced-coordinate approach to Γ and is used only there. A nonzero
-    q keeps its own direction. Labels at Γ use the operations that preserve
-    that axis, with mechanical matrices evaluated at Γ, and the acoustic
+    q keeps its own direction. Labels at Γ then use the operations that preserve
+    that axis and are serial numbers, with mechanical matrices evaluated at Γ, and the acoustic
     translations stay out of the derivative blocks. `symmetrize_tensors`
     projects the Born charges and the dielectric tensor onto the space group
     and removes the net charge. A Born component that moves by more than
@@ -112,6 +114,8 @@ def phonon_spectrum(
     n_g
         Approximate number of reciprocal vectors in the dipole sum. Raise it for
         small supercells, as explained in `NonanalyticCorrection`.
+    gamma_labels
+        Names at Γ: 'CDML' as at every other wavevector, or 'Mulliken' as in 'T1u'.
 
     Returns
     -------
@@ -169,11 +173,14 @@ def phonon_spectrum(
         if direction is not None:
             herring_group, matrices = _axis_representation(crystal, direction, symprec)
         else:
-            _, matrices = little_group_matrices(crystal, q_label, symprec=symprec)
+            operations, matrices = little_group_matrices(crystal, q_label, symprec=symprec)
         dynamical = _mass_weight(crystal, phi)
         assert_dynamical_symmetry(dynamical, matrices)
+        blocks = reduce_representation(matrices)
+        if direction is None:
+            name_blocks(blocks, crystal, q_label, operations, gamma=gamma_labels, symprec=symprec)
         blocks = assign_time_reversal(
-            reduce_representation(matrices),
+            blocks,
             matrices,
             q_label,
             crystal=crystal,
@@ -199,7 +206,7 @@ def phonon_spectrum(
     return results
 
 
-def symmetry_report(crystal: Crystal, q: np.ndarray, symprec: float = 1e-5) -> dict:
+def symmetry_report(crystal: Crystal, q: np.ndarray, symprec: float = 1e-5, gamma_labels: str = "CDML") -> dict:
     """Irreps and number of irreducible derivatives at one wavevector.
 
     `irreps` lists (label, dimension, multiplicity) for the displacements at q.
@@ -225,6 +232,8 @@ def symmetry_report(crystal: Crystal, q: np.ndarray, symprec: float = 1e-5) -> d
         Reduced wavevector, three numbers in units of the reciprocal primitive vectors.
     symprec
         Symmetry tolerance in Å.
+    gamma_labels
+        Names at Γ: 'CDML' as at every other wavevector, or 'Mulliken' as in 'T1u'.
 
     Returns
     -------
@@ -249,18 +258,19 @@ def symmetry_report(crystal: Crystal, q: np.ndarray, symprec: float = 1e-5) -> d
     >>> nacl = Crystal(2.83 * np.array([[0, 1, 1], [1, 0, 1], [1, 1, 0]]),
     ...                ["Na", "Cl"], [[0, 0, 0], [0.5, 0.5, 0.5]], [22.99, 35.45])
     >>> report = symmetry_report(nacl, [0.5, 0.5, 0])  # the X point
-    >>> [(dimension, multiplicity) for _, dimension, multiplicity in report["irreps"]]
-    [(1, 2), (2, 2)]
+    >>> report["irreps"]  # name, dimension, multiplicity
+    [('X3-', 1, 2), ('X5-', 2, 2)]
     >>> report["n_irreducible_derivatives"]
     6
-    >>> len(report["operations"]), report["characters"]["Λ1"].shape
+    >>> len(report["operations"]), report["characters"]["X3-"].shape
     (16, (16,))
     """
     q = clean_wavevector(q)
     operations, matrices = little_group_matrices(crystal, q, symprec=symprec)
-    blocks = assign_time_reversal(
-        reduce_representation(matrices), matrices, q, crystal=crystal, symprec=symprec
+    blocks = name_blocks(
+        reduce_representation(matrices), crystal, q, operations, gamma=gamma_labels, symprec=symprec
     )
+    blocks = assign_time_reversal(blocks, matrices, q, crystal=crystal, symprec=symprec)
     kernel = _acoustic_vectors(crystal) if is_gamma(q) else None
     hermitian_basis = independent_quadratic_basis(
         matrices,

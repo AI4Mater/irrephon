@@ -364,7 +364,7 @@ The phase $\varphi(g)$ is one for symmorphic groups. In the last two cases two s
 
 ### Example: rocksalt
 
-`symmetry_report` lists each irrep as (label, dimension, multiplicity). The labels are serial numbers and not the standard symbols such as $T_{1u}$.
+`symmetry_report` lists each irrep as (name, dimension, multiplicity). The names are those of the tables by Cracknell, Davies, Miller and Love (CDML). A letter stands for the wavevector, with `GM` for $\Gamma$. A number counts its irreps, and a sign gives the parity under inversion, if there is one.
 
 ```python
 from irrephon import Crystal
@@ -379,19 +379,18 @@ nacl = Crystal(
 )
 for name, point in {"Γ": [0, 0, 0], "L": [0.5, 0, 0], "X": [0.5, 0.5, 0]}.items():
     report = symmetry_report(nacl, point)
-    irreps = [(d, m) for _, d, m in report["irreps"]]
-    print(name, irreps, report["n_irreducible_derivatives"])
+    print(name, sorted(report["irreps"]), report["n_irreducible_derivatives"])
 ```
 
 ```text
-Γ [(3, 2)] 1
-L [(1, 1), (1, 1), (2, 1), (2, 1)] 4
-X [(1, 2), (2, 2)] 6
+Γ [('GM4-', 3, 2)] 1
+L [('L1+', 1, 1), ('L2-', 1, 1), ('L3+', 2, 1), ('L3-', 2, 1)] 4
+X [('X3-', 1, 2), ('X5-', 2, 2)] 6
 ```
 
-Each pair is (dimension, multiplicity). The products add up to $3n_a=6$. The last number counts the irreducible derivatives.
+The products of dimension and multiplicity add up to $3n_a=6$. The last number counts the irreducible derivatives.
 
-* **$\Gamma$.** The displacements of Na and of Cl each transform like a vector. In a cubic crystal $x$, $y$ and $z$ are partners of a three-dimensional irrep, $T_{1u}$. It occurs twice, once per atom. One combination is the uniform translation, which costs no energy. *One* derivative remains, the optical force constant.
+* **$\Gamma$.** The displacements of Na and of Cl each transform like a vector. In a cubic crystal $x$, $y$ and $z$ are partners of a three-dimensional irrep. Its CDML name is $\Gamma_4^-$. Spectroscopists write $T_{1u}$, the Mulliken name of the same irrep. It occurs twice, once per atom. One combination is the uniform translation, which costs no energy. *One* derivative remains, the optical force constant.
 * **$L$.** Four different irreps occur once each. Inversion through a Na atom reverses the Na pattern and keeps the Cl pattern, so the two sublattices are not coupled, as in the chain at $q=\frac12$. There are *four* derivatives, for motion along and perpendicular to the wavevector and for each atom.
 * **$X$.** Longitudinal motion belongs to a one-dimensional irrep and transverse motion to a two-dimensional one. Each occurs twice, once per atom, and the two sublattices are coupled. A real symmetric $2\times2$ block has three parameters, so there are *six* derivatives.
 
@@ -606,19 +605,19 @@ print("at Γ:", line.start)
 ```
 
 ```text
-['Δ1', 'Δ1', 'Δ2', 'Δ2', 'Δ2', 'Δ2']
+['DT1', 'DT1', 'DT5', 'DT5', 'DT5', 'DT5']
 [[ 0.    7.49  0.    0.    7.49  7.49]
  [ 3.28  7.58  1.69  1.69  7.7   7.7 ]
  [ 6.02  7.96  3.21  3.21  8.22  8.22]
  [ 7.23  9.29  4.4   4.4   8.83  8.83]
  [ 7.51 10.67  5.16  5.16  9.3   9.3 ]
  [ 7.59 11.17  5.42  5.42  9.48  9.48]]
-at Γ: {'Λ1': {'Δ1': 1, 'Δ2': 1}}
+at Γ: {'GM4-': {'DT1': 1, 'DT5': 1}}
 ```
 
-The second column is the longitudinal optical branch. It starts below the transverse pair in the last two columns and ends above it, without changing its column. `start` and `end` hold the compatibility relations at the two ends. Here the triplet of $\Gamma$ contains `Δ1` and `Δ2` once each. The names are serial numbers, valid for one segment. To compare with published tables, use `characters`.
+The second column is the longitudinal optical branch. It starts below the transverse pair in the last two columns and ends above it, without changing its column. `start` and `end` hold the compatibility relations at the two ends. The points between $\Gamma$ and $X$ form the line $\Delta$, written `DT`. The triplet $\Gamma_4^-$ contains the longitudinal irrep $\Delta_1$ and the transverse pair $\Delta_5$ once each.
 
-`phonon_spectrum` also returns the irrep of each mode, but it numbers them separately at each $q$, so its labels cannot be used to connect points.
+`phonon_spectrum` also returns the irrep of each mode at single wavevectors.
 
 ### Infrared and Raman activity
 
@@ -639,7 +638,7 @@ The counting formula with these characters gives the active irreps. For the $P4m
 | $\chi_v$ (IR) | $3$ | $1$ | $-1$ | $1$ | $1$ | $A_1\oplus E$ |
 | $\chi_T$ (Raman) | $6$ | $0$ | $2$ | $2$ | $2$ | $2A_1\oplus B_1\oplus B_2\oplus E$ |
 
-Modes with the irreps $A_1$ and $E$ appear in both kinds of spectra, $B_1$ and $B_2$ only in Raman scattering, and $A_2$ in neither. At $\Gamma$, `symmetry_report` performs the test and lists (label, number of optical modes, infrared, Raman). A degenerate set counts as one mode:
+Modes with the irreps $A_1$ and $E$ appear in both kinds of spectra, $B_1$ and $B_2$ only in Raman scattering, and $A_2$ in neither. At $\Gamma$, `symmetry_report` performs the test and lists (name, number of optical modes, infrared, Raman). A degenerate set counts as one mode:
 
 ```python
 from irrephon.symmetry.structure import diamond, perovskite

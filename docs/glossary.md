@@ -116,6 +116,8 @@ A supercell displacement array has shape `(cells, atoms, 3)`. Cells follow `cell
 
 **Bundled measurement (BID).** A displacement that probes many irreducible derivatives together. A linear system separates them.
 
+**CDML.** Names of space-group irreps by Cracknell, Davies, Miller and Love, such as $\Gamma_4^-$ or $\Delta_5$. See [names of irreps](conventions.md#names-of-irreps).
+
 **Character.** Trace of a representation matrix. Characters count irreps without a choice of basis.
 
 **Christoffel tensor.** Matrix that gives the speeds and directions of motion of the three sound waves along a given direction. See [chapter 1](theory/1-lattice-dynamics.md#the-slope-is-the-speed-of-sound).

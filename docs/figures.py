@@ -1077,18 +1077,19 @@ def screw_figure():
     crystal = Crystal(lattice, 3 * ["Te"], [[x, y, 0], [-y, x - y, 1 / 3], [y - x, -x, 2 / 3]], 3 * [127.6])
     springs = [p for reach, k in ((2.75, 6.0), (3.6, 1.2), (4.45, 0.5)) for p in central_force_model(crystal, reach, k)]
     line, = band_structure(crystal, springs, [[0, 0, 0], [0, 0, 0.5]], points=61)
-    assert len(line.characters) == 3 and set(line.irreps) == {"Δ1", "Δ2", "Δ3"}
+    first, *others = line.characters
+    assert len(others) == 2
     f = {name: line.frequencies[:, [i == name for i in line.irreps]] for name in line.characters}
-    # The partner that meets Δ1 at the zone boundary continues it in the extended zone.
-    second, third = sorted(("Δ2", "Δ3"), key=lambda n: abs(f[n][-1] - f["Δ1"][-1]).max())
-    assert abs(f[second][-1] - f["Δ1"][-1]).max() < 1e-6 and abs(f[second][0] - f[third][0]).max() < 1e-6
+    # The partner that meets the first irrep at the zone boundary continues it in the extended zone.
+    second, third = sorted(others, key=lambda n: abs(f[n][-1] - f[first][-1]).max())
+    assert abs(f[second][-1] - f[first][-1]).max() < 1e-6 and abs(f[second][0] - f[third][0]).max() < 1e-6
     q = np.linspace(0, 0.5, 61)
     figure, (left, right) = plt.subplots(1, 2, figsize=(9.4, 3.8), sharey=True, width_ratios=[1, 2.1],
                                          constrained_layout=True)
-    colors = {"Δ1": BLUE, second: ORANGE, third: AQUA}
-    for name, style, width in (("Δ1", "-", 2), (second, "-", 2), (third, "--", 2)):
+    colors = {first: BLUE, second: ORANGE, third: AQUA}
+    for name, style, width in ((first, "-", 2), (second, "-", 2), (third, "--", 2)):
         left.plot(q, f[name], color=colors[name], ls=style, lw=width)
-    right.plot(q, f["Δ1"], color=BLUE)
+    right.plot(q, f[first], color=BLUE)
     right.plot(1 - q, f[second], color=ORANGE)
     right.plot(1 + q, f[third], color=AQUA, ls="--")
     for edge in (0.5, 1.0):

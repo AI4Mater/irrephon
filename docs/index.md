@@ -18,7 +18,7 @@ Forces can come from VASP, LAMMPS, Quantum ESPRESSO or [any Python function](rec
 
 ![Phonon bands coloured by irrep, and the density of states](_static/recipe_bands.svg)
 
-*Phonon bands of a model crystal, coloured by irrep, and its density of states. The key above each segment names its irreps, which are numbered separately on every segment. A [recipe](recipes.md#plot-bands-and-density-of-states) contains the code.*
+*Phonon bands of a model crystal, coloured by irrep, and its density of states. The key above each segment names its irreps. A [recipe](recipes.md#plot-bands-and-density-of-states) contains the code.*
 
 ## Why use it?
 

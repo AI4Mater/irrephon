@@ -13,6 +13,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from ..symmetry.labels import name_blocks
 from ..symmetry.mechanical import mechanical_matrix
 from ..symmetry.operations import (
     Operation,
@@ -144,8 +145,9 @@ def assert_dynamical_symmetry(dynamical: np.ndarray, matrices: list[np.ndarray],
 
 def symmetry_adapted_basis(crystal: Crystal, q: np.ndarray, symprec: float = 1e-5) -> list[IrrepBlock]:
     """Irreps of the mechanical representation at q, with partner bases and time-reversal degeneracy."""
-    _ops, matrices = little_group_matrices(crystal, q, symprec)
-    return assign_time_reversal(reduce_representation(matrices), matrices, q, crystal=crystal, symprec=symprec)
+    operations, matrices = little_group_matrices(crystal, q, symprec)
+    blocks = name_blocks(reduce_representation(matrices), crystal, clean_wavevector(q), operations, symprec=symprec)
+    return assign_time_reversal(blocks, matrices, q, crystal=crystal, symprec=symprec)
 
 
 def block_diagonalize(dynamical: np.ndarray, blocks: list[IrrepBlock]) -> list[tuple[str, np.ndarray, np.ndarray]]:

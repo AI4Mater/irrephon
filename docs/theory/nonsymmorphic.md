@@ -111,7 +111,7 @@ for op in report["operations"]:
     print(np.diag(op.rotation), op.translation.round(2))
 for label, dimension, copies in report["irreps"]:
     characters = report["characters"][label].real.round().astype(int)
-    print("dimension", dimension, "copies", copies, "characters", characters)
+    print(label, "dimension", dimension, "copies", copies, "characters", characters)
 ```
 
 ```text
@@ -123,8 +123,8 @@ for label, dimension, copies in report["irreps"]:
 [-1  1  1] [0.5 0.5 0.5]
 [-1  1 -1] [0.5 0.5 0.5]
 [ 1 -1  1] [0.5 0.5 0.5]
-dimension 2 copies 6 characters [2 0 0 2 0 0 0 0]
-dimension 2 copies 3 characters [ 2  0  0 -2  0  0  0  0]
+X2 dimension 2 copies 6 characters [2 0 0 2 0 0 0 0]
+X1 dimension 2 copies 3 characters [ 2  0  0 -2  0  0  0  0]
 ```
 
 Each line of the first part shows the signs of $x$, $y$ and $z$ and the translation. The fourth operation is $m_z$. Its character is $+2$ for in-plane motion and $-2$ for motion along $z$. All operations that anticommute with another one have the character $0$.

@@ -6,12 +6,15 @@ except by coincidence. Sorting the frequencies inside each irrep therefore
 connects the points without comparing eigenvectors.
 """
 
+import warnings
 from dataclasses import dataclass
 
 import numpy as np
 
+from ..symmetry.labels import irrep_names, name_blocks
 from ..symmetry.mechanical import mechanical_matrix
 from ..symmetry.operations import little_group, space_group_operations
+from ..symmetry.path import BandPath, band_path
 from ..symmetry.reduce import reduce_representation
 from .dynamical import assert_dynamical_symmetry, eigenvalues_to_thz
 from .model import as_harmonic
@@ -33,14 +36,15 @@ class BandSegment:
         Signed frequencies in THz with shape (points, branches). A column is one
         branch. Partners of an irrep occupy neighbouring columns.
     irreps
-        Label of each branch. Equal labels on one segment mean equal irreps.
-        Labels of different segments are unrelated.
+        CDML name of each branch, such as 'DT5' on the line Δ.
     characters
         For each label, the characters of the little group of the segment.
     start, end
-        Compatibility relations at the two ends. `start["Λ1"]["Δ2"]` counts how
-        often irrep Δ2 of the segment occurs in irrep Λ1 of the end point. The
+        Compatibility relations at the two ends. `start["GM4-"]["DT5"]` counts how
+        often irrep DT5 of the segment occurs in irrep GM4- of the end point. The
         labels of the point are those of `symmetry_report`.
+    names
+        Names of the two ends, such as ('GM', 'X'), if the path has them.
     """
 
     q: np.ndarray
@@ -50,9 +54,10 @@ class BandSegment:
     characters: dict
     start: dict
     end: dict
+    names: tuple = ("", "")
 
 
-def band_structure(crystal, pairs, path, *, points=51, symprec=1e-5):
+def band_structure(crystal, pairs, path=None, *, points=51, symprec=1e-5, gamma_labels="CDML"):
     r"""Phonon branches along a path, connected by their irreps.
 
     Branches of different irreps may cross, and each column of the result
@@ -66,12 +71,15 @@ def band_structure(crystal, pairs, path, *, points=51, symprec=1e-5):
     pairs
         Harmonic force constants, a list of `Pair` in eV/Å² or a `HarmonicModel`.
     path
-        Reduced wavevectors of the corners, at least two. Each pair of
+        `BandPath`, by default the standard path of seekpath from `band_path`.
+        Or the reduced wavevectors of at least two corners, where each pair of
         neighbours defines one straight segment.
     points
         Number of points on each segment, including the ends.
     symprec
         Symmetry tolerance in Å.
+    gamma_labels
+        Names at Γ in `start` and `end`: 'CDML' or 'Mulliken'.
 
     Returns
     -------
@@ -88,6 +96,10 @@ def band_structure(crystal, pairs, path, *, points=51, symprec=1e-5):
     where G holds the operations that keep every point of the segment in place.
     Their characters do not depend on q in the phase convention used here.
 
+    An irrep keeps its name between two points of high symmetry. If a segment
+    runs through such a point and the names change there, the function warns
+    and numbers the irreps '#1', '#2', … Split the segment at that point.
+
     Examples
     --------
     The longitudinal and transverse branches of rocksalt from Γ to X:
@@ -100,21 +112,36 @@ def band_structure(crystal, pairs, path, *, points=51, symprec=1e-5):
     >>> springs = central_force_model(nacl, 2.83, 0.7) + central_force_model(nacl, 4.01, 0.9)
     >>> segment, = band_structure(nacl, springs, [[0, 0, 0], [0.5, 0.5, 0]])
     >>> segment.irreps
-    ['Δ1', 'Δ1', 'Δ2', 'Δ2', 'Δ2', 'Δ2']
+    ['DT1', 'DT1', 'DT5', 'DT5', 'DT5', 'DT5']
     >>> segment.start
-    {'Λ1': {'Δ1': 1, 'Δ2': 1}}
+    {'GM4-': {'DT1': 1, 'DT5': 1}}
     """
-    path = np.asarray(path, float)
-    if path.ndim != 2 or path.shape[1] != 3 or len(path) < 2 or not np.isfinite(path).all():
-        raise ValueError("expected at least two finite reduced wavevectors")
+    if path is None:
+        path = band_path(crystal, symprec)
+    if isinstance(path, BandPath):
+        names = list(path.segments)
+        ends = [(np.asarray(path.points[a], float), np.asarray(path.points[b], float)) for a, b in names]
+    else:
+        ends = _corners(path)
+        names = [("", "")] * len(ends)
     if not isinstance(points, (int, np.integer)) or points < 2:
         raise ValueError("expected at least two points per segment")
     model = as_harmonic(crystal, pairs)
     parent = space_group_operations(crystal, symprec)
-    return [_segment(model, parent, a, b, points, symprec) for a, b in zip(path[:-1], path[1:], strict=True)]
+    return [
+        _segment(model, parent, a, b, points, symprec, gamma_labels, pair)
+        for (a, b), pair in zip(ends, names, strict=True)
+    ]
 
 
-def _segment(model, parent, a, b, points, symprec):
+def _corners(path):
+    path = np.asarray(path, float)
+    if path.ndim != 2 or path.shape[1] != 3 or len(path) < 2 or not np.isfinite(path).all():
+        raise ValueError("expected at least two finite reduced wavevectors")
+    return list(zip(path[:-1], path[1:], strict=True))
+
+
+def _segment(model, parent, a, b, points, symprec, gamma_labels, ends):
     crystal = model.crystal
     if np.linalg.norm(b - a) < 1e-8:
         raise ValueError("two neighbouring corners of the path coincide")
@@ -127,7 +154,7 @@ def _segment(model, parent, a, b, points, symprec):
     # The totally symmetric irrep, which holds the longitudinal motion, comes first.
     irreps = sorted(reduce_representation(matrices(group, generic)),
                     key=lambda i: (i.dimension, -round(float(np.sum(i.character).real), 6)))
-    names = [f"Δ{n + 1}" for n in range(len(irreps))]
+    names = _segment_names(crystal, irreps, group, a, b, symprec)
     waves = a + np.linspace(0, 1, points)[:, None] * (b - a)
     frequencies = np.empty((points, 3 * crystal.n_atoms))
     direction = b - a if model.nac is not None else None
@@ -146,7 +173,7 @@ def _segment(model, parent, a, b, points, symprec):
             values = np.linalg.eigvalsh(basis.conj().T @ dynamical @ basis)
             row[column : column + size] = eigenvalues_to_thz(values)
             column += size
-    ends = [_compatibility(parent, group, irreps, names, matrices, q) for q in (a, b)]
+    relations = [_compatibility(crystal, parent, group, irreps, names, matrices, q, gamma_labels, symprec) for q in (a, b)]
     length = np.linalg.norm(np.linalg.inv(crystal.lattice).T @ (b - a))
     return BandSegment(
         waves,
@@ -154,17 +181,38 @@ def _segment(model, parent, a, b, points, symprec):
         frequencies,
         [name for name, i in zip(names, irreps, strict=True) for _ in range(i.dimension * i.multiplicity)],
         {name: i.character for name, i in zip(names, irreps, strict=True)},
-        *ends,
+        *relations,
+        ends,
     )
 
 
-def _compatibility(parent, group, irreps, names, matrices, q):
+def _segment_names(crystal, irreps, group, a, b, symprec):
+    """Names that hold along the whole segment, or serial numbers."""
+    shifts = np.array([op.translation for op in group])
+    found = []
+    for fraction in (_GENERIC, 0.0131, 0.2717, 0.8713, 0.9871):
+        q = a + fraction * (b - a)
+        characters = np.array([i.character for i in irreps]) * np.exp(-2j * np.pi * shifts @ q)
+        found.append(irrep_names(crystal, q, group, characters, symprec=symprec))
+    if found[0] is not None and all(names == found[0] for names in found):
+        return found[0]
+    if None not in found:
+        warnings.warn(
+            f"The irreps between {a} and {b} change their names on the way and are numbered instead. "
+            "Split the segment at the point of high symmetry.",
+            stacklevel=4,
+        )
+    return [f"#{n + 1}" for n in range(len(irreps))]
+
+
+def _compatibility(crystal, parent, group, irreps, names, matrices, q, gamma_labels, symprec):
     """Count the irreps of the segment inside each irrep of an end point."""
     operations = little_group(parent, q)
     position = {id(op): i for i, op in enumerate(operations)}
     kept = [position[id(op)] for op in group]
     table = {}
-    for block in reduce_representation(matrices(operations, q)):
+    blocks = reduce_representation(matrices(operations, q))
+    for block in name_blocks(blocks, crystal, q, operations, gamma=gamma_labels, symprec=symprec):
         counts = {}
         for name, irrep in zip(names, irreps, strict=True):
             count = int(round(np.mean(irrep.character.conj() * block.character[kept]).real))

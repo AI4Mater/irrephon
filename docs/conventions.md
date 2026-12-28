@@ -71,13 +71,44 @@ Units are listed in the [glossary](glossary.md#units). Four points deserve atten
 * $\Phi$ contains no masses. In the dynamical matrix $\mathcal D$ each entry is divided by $\sqrt{m_\kappa m_{\kappa'}}$.
 * Force constants are derivatives of the energy. The force has the opposite sign, $F=-\Phi u$.
 
+## Names of irreps
+
+Irreps have the names of Cracknell, Davies, Miller and Love (CDML), at $\Gamma$ as at every other wavevector. The Bilbao Crystallographic Server and the ISOTROPY programs use the same system.
+
+| Text in irrephon | Symbol | Meaning |
+|---|---|---|
+| `GM4-` | $\Gamma_4^-$ | Fourth odd irrep at $\Gamma$ |
+| `X3` | $X_3$ | Third irrep at $X$, in a group where inversion does not divide the irreps |
+| `DT5`, `LD3`, `SM1` | $\Delta_5$, $\Lambda_3$, $\Sigma_1$ | Irreps on the lines $\Delta$, $\Lambda$ and $\Sigma$ |
+| `1X3` | | Second copy of `X3`, in [named derivatives](IRREDUCIBLE.md) only |
+
+`latex_symbol` turns the text into the symbol. With `gamma_labels="Mulliken"`, the functions `symmetry_report`, `phonon_spectrum` and `band_structure` write `T1u` for `GM4-` in a cubic crystal, and other wavevectors keep their CDML names.
+
+**Setting.** The letters and numbers refer to the standard conventional cell of the space group. irrephon takes this cell from spglib and transforms your crystal itself, so you can use any primitive cell. `standard_setting(crystal)` shows the transformation. `standard_cells(crystal)` returns the conventional cell of spglib and the primitive cell of seekpath. In triclinic crystals it returns the reduced cell of spglib twice, and seekpath may choose another one. Some space groups have two origins in the International Tables. The names then refer to the second one, which lies on an inversion centre.
+
+**Choice of the origin.** The standard cell can fit a crystal in more than one way, and the names can depend on the choice. In $\mathrm{NaCl}$ either ion may sit at the origin. At $L$ the acoustic and optical modes exchange their parity between the two choices: the longitudinal motion of $\mathrm{Cl}$ is $L_1^+$ with $\mathrm{Na}$ at the origin and $L_2^-$ with $\mathrm{Cl}$ at the origin. State the origin when you publish such names. The entry `origin` of `standard_setting` contains it.
+
+**Signs of the phase.** In the tables a lattice translation $t$ has the character $e^{2\pi i\,k\cdot t}$, and in irrephon a wave $e^{2\pi i\,q\cdot r}$ has $e^{-2\pi i\,q\cdot t}$. irrephon therefore compares the complex conjugate of its characters with the table at $k=q$. The choice matters only for complex irreps, for example along a screw axis.
+
+**Serial numbers.** Irreps are numbered `#1`, `#2`, … where no name applies. This happens if the cell is not primitive, and at $\Gamma$ with a `q_direction` in a polar crystal, where the electric field lowers the symmetry.
+
+The characters come from the ISO-IR tables of H. T. Stokes and B. J. Campbell, [iso.byu.edu](https://iso.byu.edu/irtables.php). Please cite H. T. Stokes, B. J. Campbell and R. Cordes, [Acta Cryst. A **69**, 388 (2013)](https://doi.org/10.1107/S0108767313007538) if you publish the names.
+
+## Standard path
+
+`band_path(crystal)` returns the path of [seekpath](https://seekpath.readthedocs.io) through the Brillouin zone, and `band_structure` follows it by default. The wavevectors refer to the reciprocal basis of your own primitive cell, so you need not change the cell first.
+
+The points have the text form of the irreps: `GM` for $\Gamma$ and `SM_0` for $\Sigma_0$. At every point of high symmetry the letter agrees with the CDML names of its irreps. A subscript, as in `V_2`, marks another point equivalent to $V$. In triclinic crystals seekpath orders the axes differently, and irrephon uses the CDML letters. Points such as $K$ and $U$ of a face-centred cubic crystal are different: they are only the places where a line meets the zone boundary. Their irreps carry the name of the line, for example `SM1` at $K$.
+
+Please cite Y. Hinuma, G. Pizzi, Y. Kumagai, F. Oba and I. Tanaka, [Comput. Mater. Sci. **128**, 140 (2017)](https://doi.org/10.1016/j.commatsci.2016.10.015) if you publish bands along this path.
+
 ## Arbitrary choices
 
 Some results can differ between two correct programs, or between two versions of the same one. Compare the quantities in the right column instead.
 
 | Arbitrary | Independent of the choice |
 |---|---|
-| Names and order of irreps (`Λ1`, `Λ2`, …) | Dimension, number of copies and [characters](theory/nonsymmorphic.md#example-rutile) |
+| Names of irreps that depend on the [origin](#names-of-irreps) | Dimension, number of copies and [characters](theory/nonsymmorphic.md#example-rutile) |
 | Phase or sign of an eigenvector | The projector $e\,e^\dagger$ |
 | Eigenvectors inside a degenerate set | The projector on the whole set, $\sum_j e_j e_j^\dagger$ |
 | Partners of a degenerate irrep, and with them the signs of some cubic derivatives | [Named coordinates](IRREDUCIBLE.md) |

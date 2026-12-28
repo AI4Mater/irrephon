@@ -15,11 +15,23 @@ from itertools import product
 
 import numpy as np
 
+from ..symmetry.labels import irrep_names
+from ..symmetry.operations import clean_wavevector, little_group, space_group_operations
 from .order import groups, occupations
 
 
 def _copy_label(label, copy):
     return label if copy == 0 else f"{copy}{label}"
+
+
+def _opposite_names(model, q, blocks):
+    """Name at -q of the complex conjugate of every irrep at q."""
+    operations = little_group(space_group_operations(model.crystal, model.symprec), q)
+    phases = np.exp(-2j * np.pi * np.array([op.translation for op in operations]) @ q)
+    characters = np.array([block.character for block in blocks]) * phases
+    names = irrep_names(model.crystal, -q, operations, characters.conj(), symprec=model.symprec)
+    labels = [block.label for block in blocks]
+    return dict(zip(labels, labels if names is None else names, strict=True))
 
 
 def little_group_partners(model):
@@ -30,6 +42,9 @@ def little_group_partners(model):
     One point of each star is decomposed under its little group. Space-group
     operations carry the rows to the other points, and rows at -q are the
     complex conjugates of those at q.
+
+    The labels are CDML names. A digit in front counts further copies of the
+    same irrep, so '1X5-' is the second copy of 'X5-'.
 
     Parameters
     ----------
@@ -43,12 +58,14 @@ def little_group_partners(model):
         if start in result:
             continue
         blocks = phonon_spectrum(model.crystal, [], [point], symprec=model.symprec)[0].derivatives
-        rows = {}
+        opposite_names = _opposite_names(model, clean_wavevector(point), blocks) if blocks else {}
+        rows, reverse = {}, {}
         for block in blocks:
             size = block.basis.shape[1] // block.multiplicity
             for copy in range(block.multiplicity):
                 columns = block.basis[:, copy * size : (copy + 1) * size]
                 rows[_copy_label(block.label, copy)] = columns.conj().T
+                reverse[_copy_label(block.label, copy)] = _copy_label(opposite_names[block.label], copy)
         result[start] = rows
         for image, matrices in model.transforms:
             target = image[start]
@@ -58,10 +75,10 @@ def little_group_partners(model):
             result[target] = {k: v @ matrices[start].T for k, v in rows.items()}
             opposite = model.negative[target]
             if opposite not in result:
-                result[opposite] = {k: v.conj() for k, v in result[target].items()}
+                result[opposite] = {reverse[k]: v.conj() for k, v in result[target].items()}
         opposite = model.negative[start]
         if opposite not in result:
-            result[opposite] = {k: v.conj() for k, v in rows.items()}
+            result[opposite] = {reverse[k]: v.conj() for k, v in rows.items()}
     return result
 
 

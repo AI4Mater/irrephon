@@ -28,7 +28,8 @@ class IrrepBlock:
     Attributes
     ----------
     label
-        Serial label within this decomposition.
+        Serial label '#1', '#2', … within this decomposition, or the standard
+        name that `irrephon.symmetry.labels.name_blocks` finds.
     dimension
         Dimension of the irrep.
     multiplicity
@@ -77,7 +78,7 @@ def reduce_representation(matrices: list[np.ndarray], tol: float = 1e-6) -> list
         group = _orient(matrices, _realify_copies(matrices, group))
         blocks.append(
             IrrepBlock(
-                label=f"Λ{serial}",
+                label=f"#{serial}",
                 dimension=group[0].shape[1],
                 multiplicity=len(group),
                 character=chi,

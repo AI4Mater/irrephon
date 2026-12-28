@@ -31,6 +31,8 @@ from .harmonic.thermal import thermal_properties
 from .io.elastic import read_elastic, write_elastic_inputs
 from .io.order import fit_order_manifest, read_order_plan, write_order_inputs
 from .io.strain import read_strain, write_strain_inputs
+from .symmetry.labels import latex_symbol, standard_cells, standard_setting
+from .symmetry.path import BandPath, band_path
 from .symmetry.structure import Crystal
 
 __version__ = "0.2.0"
@@ -50,6 +52,8 @@ __all__ = [
     "StrainedPhonons",
     "SymmetryCoordinates",
     "Transport",
+    "BandPath",
+    "band_path",
     "band_structure",
     "central_difference",
     "density_of_states",
@@ -63,6 +67,7 @@ __all__ = [
     "internal_response",
     "invariance_residual",
     "invariant_counts",
+    "latex_symbol",
     "little_group_partners",
     "mode_patterns",
     "mode_strain",
@@ -73,6 +78,8 @@ __all__ = [
     "read_order_plan",
     "read_strain",
     "relaxed_crystal",
+    "standard_cells",
+    "standard_setting",
     "symmetry_report",
     "thermal_properties",
     "write_elastic_inputs",

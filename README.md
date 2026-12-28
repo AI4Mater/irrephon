@@ -74,7 +74,7 @@ print(2 * plan.pattern_count, "displaced structures for", model.count, "derivati
 
 Next, [`write_order_inputs`](https://irrephon.readthedocs.io/en/latest/ORDER.html#calculations-with-vasp-lammps-or-quantum-espresso) writes these structures for VASP, LAMMPS or Quantum ESPRESSO, and `fit_order_manifest` reads the forces. With a Python force function, `plan.measure` does both steps. The [tutorial](https://irrephon.readthedocs.io/en/latest/tutorial.html) continues to the thermal conductivity and runs on a laptop in seconds.
 
-Python 3.11 or newer is required. The only dependencies are NumPy and spglib.
+Python 3.11 or newer is required. The only dependencies are NumPy, spglib and seekpath.
 
 ## Learn
 

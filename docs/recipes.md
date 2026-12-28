@@ -186,27 +186,31 @@ matrices agree: True
 
 ### Plot bands and density of states
 
-Give the corners of the path in reduced coordinates of the primitive cell. The colours distinguish the irreps, and a key above each segment names them.
+`band_structure` follows the standard path of [seekpath](https://seekpath.readthedocs.io) through the Brillouin zone. The colours distinguish the irreps, and a key above each segment names them.
 
 ```python
 import matplotlib.pyplot as plt
-from irrephon import band_structure, density_of_states
+from irrephon import band_structure, density_of_states, latex_symbol
 
-names = ["Γ", "X", "W", "L", "Γ"]
-corners = [[0, 0, 0], [0.5, 0.5, 0], [0.5, 0.75, 0.25], [0.5, 0.5, 0.5], [0, 0, 0]]
-figure, (left, right) = plt.subplots(1, 2, sharey=True, width_ratios=[3, 1], figsize=(7, 4))
+figure, (left, right) = plt.subplots(1, 2, sharey=True, width_ratios=[4, 1], figsize=(9, 4))
 colors = ["#257de0", "#f47230", "#00b894", "black"]
-start, ticks = 0, [0]
-for segment in band_structure(crystal, model, corners):
-    labels = sorted(set(segment.irreps))
+start, ticks, names = 0, [0], []
+for segment in band_structure(crystal, model):
+    irreps = sorted(set(segment.irreps))
     lines = {}
     for irrep, branch in zip(segment.irreps, segment.frequencies.T):
-        color = colors[labels.index(irrep)]
-        lines[irrep], = left.plot(start + segment.distances, branch, color=color)
+        lines[irrep], = left.plot(start + segment.distances, branch, color=colors[irreps.index(irrep)])
     # The key of this segment, centred above it.
-    place = (start + segment.distances[-1] / 2, 1)
-    figure.legend([lines[name] for name in labels], labels, loc="lower center", frameon=False,
-                  bbox_to_anchor=place, bbox_transform=left.get_xaxis_transform(), handlelength=1)
+    figure.legend([lines[irrep] for irrep in irreps], [latex_symbol(irrep) for irrep in irreps],
+                  loc="lower center", bbox_to_anchor=(start + segment.distances[-1] / 2, 1),
+                  bbox_transform=left.get_xaxis_transform(), frameon=False, handlelength=0.8)
+    # Two names share a tick where the path jumps, for example U and K.
+    first, last = map(latex_symbol, segment.names)
+    if not names:
+        names = [first]
+    elif names[-1] != first:
+        names[-1] += "|" + first
+    names.append(last)
     start += segment.distances[-1]
     ticks.append(start)
     left.axvline(start, color="0.8", lw=0.8)
@@ -224,9 +228,11 @@ figure.savefig("bands.svg", bbox_inches="tight")
 
 ![Bands coloured by irrep, and the density of states](_static/recipe_bands.svg)
 
-*The result for the spring model. The irreps are numbered separately on every segment, so `Δ1` and its colour have a new meaning after each vertical line. Between $\Gamma$ and $X$, `Δ1` and `Δ2` are longitudinal, and `Δ3` is transverse and twofold degenerate.*
+*The result for the spring model. Every line of the Brillouin zone has its own irreps, so the colours start again after a vertical line. The pieces $XU$ and $K\Gamma$ both belong to the line $\Sigma$, and their names continue through $U|K$. Between $\Gamma$ and $X$, $\Delta_1$ and $\Delta_3$ are longitudinal, and $\Delta_5$ is transverse and twofold degenerate.*
 
-The coordinates of the corners depend on the primitive vectors. If yours differ from those used here, choose $q$ so that the Cartesian wavevector $2\pi A^{-\mathsf T}q$ stays the same. $A$ holds the primitive vectors in its columns.
+The names follow Cracknell, Davies, Miller and Love (CDML), like those of the Bilbao Crystallographic Server. In the code they are plain text, for example `DT5` for $\Delta_5$ and `GM4-` for $\Gamma_4^-$. `latex_symbol` turns them into formulas. [Names of irreps](conventions.md#names-of-irreps) explains the details.
+
+For another path, pass the reduced wavevectors of its corners, for example `band_structure(crystal, model, [[0, 0, 0], [0.5, 0.5, 0]])`. `band_path(crystal)` returns the names and coordinates of the standard points for your primitive cell.
 
 ### LO–TO splitting
 
@@ -277,11 +283,11 @@ for label, count, infrared, raman in symmetry_report(crystal, [0, 0, 0])["optica
 ```
 
 ```text
-Λ1 [12.8] THz, infrared: True Raman: False
-Λ2 [11.4] THz, infrared: False Raman: True
+GM4- [12.8] THz, infrared: True Raman: False
+GM5+ [11.4] THz, infrared: False Raman: True
 ```
 
-These are the transverse frequencies, without the macroscopic field. The names `Λ1` and `Λ2` are serial numbers. The [characters](theory/2-symmetry.md#infrared-and-raman-activity) identify them with the irreps of a published table, here $T_{1u}$ and $T_{2g}$.
+These are the transverse frequencies, without the macroscopic field. For Mulliken names, here $T_{1u}$ and $T_{2g}$, pass `gamma_labels="Mulliken"` to both functions.
 
 ### Find the structure behind an unstable mode
 
