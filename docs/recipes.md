@@ -1,6 +1,6 @@
 # Recipes
 
-Each recipe solves one common task with code that you can copy and adapt. The [tutorial](tutorial.md) explains the steps in order, and the [guides](api.md#which-function-do-i-need) describe all options.
+Each recipe solves one common task with code that you can copy and adapt. If you are new to irrephon, start with the [tutorial](tutorial.md), which explains every step.
 
 The first group of recipes produces two objects, `crystal` and `model`, the harmonic phonons. The later recipes start from them. To try a later recipe without data of your own, run this spring model first. It has the structure of $\mathrm{CaF_2}$:
 
@@ -475,13 +475,6 @@ Small imaginary frequencies close to $\Gamma$ often have a numerical origin, whi
 
 If the frequency stays imaginary, [find the structure behind the mode](#find-the-structure-behind-an-unstable-mode).
 
-## More tasks
+## Other tasks
 
-| Task | Where |
-|---|---|
-| Thermal expansion and elastic constants | [Guide with a complete example](QUASIHARMONIC.md) |
-| Fourth and higher orders | [Force constants of any order](ORDER.md) |
-| Four-phonon scattering | [Lattice thermal conductivity](TRANSPORT.md#four-phonon-scattering) |
-| Temperature-dependent frequency shifts | [Linewidths and frequency shifts](SELF_ENERGY.md#frequency-shifts) |
-| Neutron intensities | [Harmonic properties](HARMONIC.md#neutron-intensities) |
-| Grüneisen parameters from strained cells | [Grüneisen parameters](GRUNEISEN.md#direct-strain-calculations) |
+The [guides](guides.md) cover what is missing here, among them [thermal expansion](QUASIHARMONIC.md), [frequency shifts](SELF_ENERGY.md#frequency-shifts), [neutron intensities](HARMONIC.md#neutron-intensities) and [four-phonon scattering](TRANSPORT.md#four-phonon-scattering).

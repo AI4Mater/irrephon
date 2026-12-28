@@ -10,6 +10,12 @@ This guide explains how to calculate the change of phonon frequencies with volum
 * **Do the atoms relax?** If the strain allows internal shifts of the atoms, choose between fixed fractional coordinates and `relax=True`.
 * **Is the crystal polar?** Then the strain derivative of the dipole term is needed as well, see [polar crystals](#polar-crystals).
 
+```{toctree}
+:hidden:
+
+HIGHER_STRAIN
+```
+
 ## Usage
 
 `model` is `OrderMesh(crystal, mesh, 3)`, `x` the coefficients of its fit, and `pairs` the harmonic force constants of the same primitive cell.

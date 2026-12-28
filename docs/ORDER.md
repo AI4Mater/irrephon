@@ -14,6 +14,13 @@ This guide explains how to obtain irreducible derivatives of any order $N$ from 
 
 **What to check.** Look at `plan.condition` before the calculations. After the fit look at `fit.relative_residual`, at the noise gain `fit.noise_gain` of each coefficient, and at the prediction of the holdout. [Diagnosing an accepted fit](#diagnosing-an-accepted-fit) explains these numbers.
 
+```{toctree}
+:hidden:
+
+IRREDUCIBLE
+ORDER_INTERPOLATION
+```
+
 ## Symmetry and coordinates
 
 `OrderMesh(crystal, S, N)` accepts any order $N\ge2$ and any supercell matrix $S$ whose mesh is mapped onto itself by the space group. The mesh consists of the wavevectors with $S^Tq\in\mathbb Z^3$. The $N$ wavevectors of a tuple add up to a vector of integers.

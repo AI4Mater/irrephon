@@ -296,3 +296,5 @@ Before trusting a result, check these points:
 - The force noise is small enough for your displacement step $h$. An order-$N$ energy derivative estimated from forces amplifies the noise by a factor proportional to $1/h^{N-1}$.
 - The prediction for a displacement left out of the fit agrees with the measured forces to the accuracy you need.
 - The frequencies, widths and conductivity are stable when the force-constant mesh and the integration mesh grow.
+
+**Next.** The recipe [Phonons with VASP](recipes.md#phonons-with-vasp) applies these steps to your own crystal. The [theory](theory/index.md) explains why they work.

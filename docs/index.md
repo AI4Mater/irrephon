@@ -66,53 +66,27 @@ print(plan.pattern_count, "displacement patterns, each with both signs")
 
 Then write the structures for VASP, LAMMPS or Quantum ESPRESSO with [`write_order_inputs`](ORDER.md#calculations-with-vasp-lammps-or-quantum-espresso), or pass your own force function to `plan.measure`. The [tutorial](tutorial.md) goes all the way to thermal conductivity and runs on a laptop in seconds.
 
-## Where to go next
+## How this manual is organized
 
-| You want to | Go to |
-|---|---|
-| see a complete calculation | [Tutorial](tutorial.md) |
-| learn how phonons and symmetry work | [The method on a chain](theory/0-chain.md), then the [theory chapters](theory/index.md) |
-| copy code for a common task | [Recipes](recipes.md) |
-| find the right function | [Task table](api.md#which-function-do-i-need) |
-| compare numbers with another program | [Conventions](conventions.md) |
-| read Fu's paper or thesis | [Reading companion](reading-fu.md) |
+[Installation](installation.md) and the [tutorial](tutorial.md) are all you need to begin. Open the other parts when you need them.
+
+| Part | Open it when | What it contains |
+|---|---|---|
+| 1. [Tutorial](tutorial.md) | you are new to irrephon | One complete calculation, from forces to thermal conductivity |
+| 2. [Recipes](recipes.md) | you want to calculate your own crystal | Short code for the most common tasks |
+| 3. [Guides](guides.md) | a recipe does not cover your case | All options, formulas and limits of one kind of calculation |
+| 4. [Theory](theory/index.md) | you want to know why it works | A course that starts from a chain of atoms |
+| 5. [Reference](reference.md) | you look up a function, a symbol or a convention | Lists and tables |
 
 irrephon implements the method of L. Fu, M. Kornbluth, Z. Cheng and C. A. Marianetti, [Phys. Rev. B **100**, 014303 (2019)](https://doi.org/10.1103/PhysRevB.100.014303). Please cite this paper if you use irrephon.
 
 ```{toctree}
-:caption: Learn
-:maxdepth: 2
+:hidden:
 
 installation
 tutorial
-theory/index
 recipes
-conventions
-glossary
-reading-fu
-```
-
-```{toctree}
-:caption: Guides
-:maxdepth: 1
-
-ORDER
-IRREDUCIBLE
-HARMONIC
-ORDER_INTERPOLATION
-GRUNEISEN
-HIGHER_STRAIN
-QUASIHARMONIC
-SELF_ENERGY
-TRANSPORT
-```
-
-```{toctree}
-:caption: Reference
-:maxdepth: 2
-
-api
-modules
-FU_COVERAGE
-release-notes
+guides
+theory/index
+reference
 ```
