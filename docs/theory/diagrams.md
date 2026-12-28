@@ -2,7 +2,7 @@
 
 **What do propagator, self-energy, loop, bubble and tadpole mean?**
 
-*This appendix supplements [chapter 6](6-interactions-transport.md). You need it to read papers and manuals that use the language of many-body theory.*
+*This appendix supplements chapters [6](6-interactions-transport.md) and [7](7-self-consistent-phonons.md). You need it to read papers and manuals that use the language of many-body theory.*
 
 Perturbation theory of anharmonic crystals produces many terms. A **Feynman diagram** is a drawing that stands for one of them. This appendix explains the drawings with a driven oscillator and a few springs.
 
@@ -131,7 +131,7 @@ In a crystal the diagrams have the same meaning.
 
 ## Self-consistent phonons in diagrams
 
-In first-order perturbation theory the closed line of the loop is a harmonic phonon. In [self-consistent phonons](6-interactions-transport.md#self-consistent-phonons) it is the dressed phonon itself:
+In first-order perturbation theory the closed line of the loop is a harmonic phonon. In [self-consistent phonons](7-self-consistent-phonons.md) it is the dressed phonon itself:
 
 $$
 \Phi^{\rm eff}=\Phi+\tfrac12\,\Phi_4\langle uu\rangle_{\rm eff}.
@@ -145,7 +145,7 @@ Inserting the equation into itself gives loops on loops, to all orders.
 
 The same idea for electrons is the Hartree–Fock method: each particle moves in the average field of all others.
 
-Self-consistent phonons contain neither the bubble nor the sunset. They have no linewidth. Both are added afterwards, with dressed lines. For the [stability of a structure](6-interactions-transport.md#stability-and-the-measured-spectrum), the bubbles also form a chain with quartic vertices between them. This is again a geometric series, and its sum is the factor $[1-\frac12\mathcal L\Phi_4]^{-1}$ in chapter 6.
+Self-consistent phonons contain neither the bubble nor the sunset. They have no linewidth. Both are added afterwards, with dressed lines. For the [stability of a structure](7-self-consistent-phonons.md#stability), the bubbles also form a chain with quartic vertices between them. This is again a geometric series, and its sum is the factor $[1-\frac12\mathcal L\Phi_4]^{-1}$ in chapter 7.
 
 ## Avoiding double counting
 
@@ -159,7 +159,7 @@ Each diagram may be included once. Before you add a correction, ask what the pho
 | self-consistent phonons at relaxed average positions | loop, tadpole | bubble |
 | a fit to molecular dynamics at its average positions | loop, tadpole, static bubble | bubble minus its value at $\omega=0$ |
 
-The last row follows from the distribution of the atoms. In molecular dynamics the atoms feel the cubic forces, so their displacements already contain the static effect of the bubble, as [Monacelli](https://doi.org/10.1103/8611-5k5v) shows. The [guide](../THERMAL_PHONONS.md#methods-for-self-consistent-phonons) compares the methods and programs.
+The last row follows from the distribution of the atoms. In molecular dynamics the atoms feel the cubic forces, so their displacements already contain the static effect of the bubble, as [Monacelli](https://doi.org/10.1103/8611-5k5v) shows. [Chapter 7](7-self-consistent-phonons.md#comparison-of-methods) compares the methods and programs.
 
 ## Summary
 

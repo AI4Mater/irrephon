@@ -1576,6 +1576,35 @@ def dressed_figure():
     save(figure, "dressed")
 
 
+def double_well_figure():
+    """A double well, its harmonic and effective parabolas, and the effective spring constant."""
+    k, quartic, boltzmann = -1.0, 100.0, 8.617333e-5
+
+    def spring(temperature):
+        return k / 2 + np.sqrt(k**2 / 4 + quartic * boltzmann * temperature / 2)
+
+    figure, (left, right) = plt.subplots(1, 2, figsize=(9.2, 3.5), width_ratios=[1.25, 1])
+    x = np.linspace(-0.6, 0.6, 601)
+    effective = spring(600)
+    left.fill_between(x, -0.05, -0.05 + 0.07 * np.exp(-effective * x**2 / (2 * boltzmann * 600)), color="#e3f0fd", lw=0)
+    left.plot(x, k * x**2 / 2 + quartic * x**4 / 24, color=INK)
+    left.plot(x, k * x**2 / 2, color=ORANGE, ls="--")
+    left.plot(x, effective * x**2 / 2, color=BLUE)
+    left.text(0.73, 0.05, "potential", ha="right")
+    left.text(0, 0.085, "effective\n(600 K)", ha="center", va="center")
+    left.text(0.36, -0.035, "harmonic", ha="left", va="center")
+    left.set(xlabel=r"displacement $x$ (Å)", ylabel="energy (eV)", xlim=(-0.6, 0.75), ylim=(-0.05, 0.12))
+    t = np.linspace(0, 800, 401)
+    right.axhline(0, color=GREY, lw=1)
+    right.axhline(k, color=ORANGE, ls="--")
+    right.plot(t, spring(t), color=BLUE)
+    right.text(790, k + 0.08, "harmonic $k$", ha="right")
+    right.text(790, 0.95, r"effective $k^{\rm eff}$", ha="right")
+    right.set(xlabel="temperature (K)", ylabel=r"spring constant (eV/Å$^2$)", xlim=(0, 800), ylim=(-1.2, 1.6))
+    figure.tight_layout()
+    save(figure, "double_well")
+
+
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
     for draw in (blocks_figure, two_steps_figure, ellipse_figure, tilt_figure, rutile_orders_figure, position_vectors_figure, bond_symmetry_figure, projection_figure, compatibility_figure,
@@ -1584,5 +1613,5 @@ if __name__ == "__main__":
                  folding_figure, loto_figure, expansion_figure, scattering_figure, workflow_figure,
                  schur_figure, nonsymmorphic_figure, hierarchy_figure, wignerseitz_figure,
                  relaxation_figure, selfenergy_figure, lbte_figure, recipe_figure, stability_figure,
-                 diagram_parts_figure, dyson_figure, diagrams_figure, dressed_figure):
+                 diagram_parts_figure, dyson_figure, diagrams_figure, dressed_figure, double_well_figure):
         draw()

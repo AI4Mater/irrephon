@@ -10,6 +10,7 @@
 4-interpolation
 5-strain
 6-interactions-transport
+7-self-consistent-phonons
 linear-algebra
 nonsymmorphic
 diagrams
@@ -52,6 +53,7 @@ A crystal has a vast number of force constants. Three facts make it possible to 
 | [4. Interpolation](4-interpolation.md) | How do we obtain phonons at wavevectors between the mesh points? |
 | [5. Strain and thermal expansion](5-strain.md) | Why does a crystal expand and become softer when it is heated? |
 | [6. Interactions and transport](6-interactions-transport.md) | How long do phonons live, and how well does the crystal conduct heat? |
+| [7. Self-consistent phonons](7-self-consistent-phonons.md) | How can a crystal be stable when its harmonic phonons are not? |
 
 | Appendix | Question it answers |
 |---|---|
@@ -63,7 +65,7 @@ A crystal has a vast number of force constants. Three facts make it possible to 
 :heading-level: 2
 ```
 
-You need partial derivatives, matrix products, eigenvectors and complex exponentials. Chapters 1, 5 and 6 also use the energy levels of the quantum harmonic oscillator and their thermal occupation. Group theory is not assumed. Chapter 2 introduces what is needed.
+You need partial derivatives, matrix products, eigenvectors and complex exponentials. Chapters 1, 5, 6 and 7 also use the energy levels of the quantum harmonic oscillator and their thermal occupation. Group theory is not assumed. Chapter 2 introduces what is needed.
 
 You probably know part of the subject from another course:
 
@@ -85,9 +87,10 @@ Start with chapter 0, which goes through the whole method on a problem you can s
 | Harmonic phonons | Chapters 1–4. Part III of chapter 2 can wait. |
 | Thermal expansion and elastic constants | Chapters 1–5 |
 | Linewidths and thermal conductivity | Chapters 1–4 and 6 |
+| Phonons at high temperature | Chapters 1–4 and 7 |
 | Fu's paper and thesis | Chapters 1–3, then the [reading companion](../reading-fu.md) |
 
-Read [appendix A1](linear-algebra.md) before chapter 2 if a change of basis or least squares is unfamiliar. Read [appendix A2](nonsymmorphic.md) after chapter 2 if your crystal has screw axes or glide planes. Read [appendix A3](diagrams.md) with chapter 6 if you want to follow papers that use Feynman diagrams.
+Read [appendix A1](linear-algebra.md) before chapter 2 if a change of basis or least squares is unfamiliar. Read [appendix A2](nonsymmorphic.md) after chapter 2 if your crystal has screw axes or glide planes. Read [appendix A3](diagrams.md) with chapter 6 or 7 if you want to follow papers that use Feynman diagrams.
 
 The Python examples of a chapter build on one another, so run them in order. Paragraphs marked **Try it** belong to interactive figures. The [glossary](../glossary.md) lists all symbols, terms and units.
 

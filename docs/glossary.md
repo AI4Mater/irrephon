@@ -224,7 +224,7 @@ A supercell displacement array has shape `(cells, atoms, 3)`. Cells follow `cell
 
 **Scattering length.** Strength with which a nucleus scatters neutrons, in $\mathrm{fm}$. It can be negative.
 
-**Self-consistent phonons.** Harmonic phonons whose force constants are the second derivatives of the potential, averaged over the vibrations of the same phonons. See [chapter 6](theory/6-interactions-transport.md#self-consistent-phonons).
+**Self-consistent phonons.** Harmonic phonons whose force constants are the second derivatives of the potential, averaged over the vibrations of the same phonons. See [chapter 7](theory/7-self-consistent-phonons.md).
 
 **Self-energy.** Everything that the interactions add to the squared frequency of a phonon. The real part shifts the frequency and the imaginary part gives the linewidth. See [appendix A3](theory/diagrams.md).
 
