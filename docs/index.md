@@ -72,7 +72,7 @@ Then write the structures for VASP, LAMMPS or Quantum ESPRESSO with [`write_orde
 |---|---|
 | see a complete calculation | [Tutorial](tutorial.md) |
 | learn how phonons and symmetry work | [The method on a chain](theory/0-chain.md), then the [theory chapters](theory/index.md) |
-| continue from phonopy, or follow an unstable mode | [Recipes](recipes.md) |
+| copy code for a common task | [Recipes](recipes.md) |
 | find the right function | [Task table](api.md#which-function-do-i-need) |
 | compare numbers with another program | [Conventions](conventions.md) |
 | read Fu's paper or thesis | [Reading companion](reading-fu.md) |

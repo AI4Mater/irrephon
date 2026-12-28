@@ -33,7 +33,7 @@ docs = ["sphinx>=8", "myst-parser>=4", "sphinx-rtd-theme>=3"]
 # Other codes that the tests and benchmarks compare with. The package never
 # imports them, and groups are not part of its published metadata.
 [dependency-groups]
-compare = ["matplotlib", "phonopy>=4.16", "phono3py", "spgrep"]
+compare = ["ase", "matplotlib", "phonopy>=4.16", "phono3py", "spgrep"]
 
 [tool.setuptools]
 packages = ["irrephon", "irrephon.anharmonic", "irrephon.derivatives", "irrephon.harmonic", "irrephon.io", "irrephon.symmetry"]

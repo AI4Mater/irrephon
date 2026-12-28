@@ -262,6 +262,20 @@ python -m benchmarks.reproduce_order
 
 **Cost of the fit.** All matrices are dense, so memory limits the size of the mesh at high order, even where the counting is fast. The number of subsets in the selection of steps grows exponentially with the number of steps. The [coverage table](FU_COVERAGE.md) lists the comparisons with published results.
 
+### Checks of the symmetry analysis
+
+Two benchmarks check the symmetry analysis for all kinds of space groups. Run them in a copy of the repository:
+
+```sh
+python -m pip install spgrep
+python -m benchmarks.check_spgrep
+python -m benchmarks.check_nonsymmorphic
+```
+
+* **Irreps.** [spgrep](https://spglib.github.io/spgrep/) constructs the irreps of a little group from its operations alone. `check_spgrep` compares the projectors of both programs in all 230 space groups. For your own crystal call `compare(crystal, q)` from `benchmarks.check_spgrep`.
+* **Counts.** `check_nonsymmorphic` counts the irreducible derivatives a second time from the permutations of the atoms in a $2\times2\times2$ supercell. It does this for all 157 nonsymmorphic space groups and for orders two to four.
+* **Forces.** The same program obtains the derivatives of eleven crystals from the forces of springs, among them tellurium, rutile and pyrite. The frequencies must agree with those of the full supercell matrix. For nine crystals the cubic derivatives must also predict the forces of other displacements.
+
 ### Diagnosing an accepted fit
 
 Multiply `fit.noise_gain` by the standard deviation of the force error to estimate the standard deviation of each coefficient. The estimate assumes independent errors and the chosen steps. It does not contain the truncation error of the finite differences or systematic errors of the electronic calculation.

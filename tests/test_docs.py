@@ -2,6 +2,7 @@
 
 import contextlib
 import doctest
+import functools
 import importlib.util
 import io
 import json
@@ -9,6 +10,7 @@ import pkgutil
 import re
 import shutil
 import subprocess
+import tempfile
 import unittest
 import warnings
 from pathlib import Path
@@ -17,6 +19,10 @@ import numpy as np
 
 import irrephon
 from irrephon import Crystal, OrderMesh, design_order
+from irrephon.symmetry.supercell import supercell_crystal
+
+from .test_order_io import write_forces
+from .test_polar import fake_dielectric
 
 DOCS = Path(__file__).resolve().parents[1] / "docs"
 NUMBER = re.compile(r"[-+]?\d+\.?\d*(?:[eE][-+]?\d+)?")
@@ -42,24 +48,103 @@ def same(printed, expected):
     return True
 
 
-def run(text, name="manual"):
+def run(text, name="manual", space=None, before=lambda code: None):
     """Yield the output and expected text of every example in one namespace."""
-    space = {"__name__": "manual"}
+    space = {"__name__": "manual"} if space is None else space
     for code, expected in blocks(text):
         out = io.StringIO()
+        before(code)
         with contextlib.redirect_stdout(out), np.printoptions(linewidth=100):
             exec(compile(code, name, "exec"), space)  # noqa: S102 - run repository examples as tests
         yield code, out.getvalue(), expected
 
 
+def spring_forces(crystal, record):
+    """Anharmonic springs with the harmonic part of the CaF2 model in the recipes, in place of VASP."""
+    host = supercell_crystal(crystal, np.array(record["cell"]))
+    positions = host.cartesian + np.reshape(record["shift"], (-1, 3))
+    images = np.array(list(np.ndindex(5, 5, 5))) - 2
+    shifts = images @ host.lattice.T
+    result = np.zeros_like(positions)
+    for i, here in enumerate(host.cartesian):
+        rest = host.cartesian[:, None] + shifts - here
+        now = positions[:, None] + shifts - positions[i]
+        length, stretched = np.linalg.norm(rest, axis=2), np.linalg.norm(now, axis=2)
+        for bond, stiffness in ((2.364, 4.9), (2.73, 0.9), (3.861, 0.1)):
+            j = np.abs(length - bond) < 0.01
+            decay = np.exp(-1.5 * (stretched[j] - length[j]))
+            pull = stiffness / 1.5 * (1 - decay) * decay
+            result[i] += (pull / stretched[j]) @ now[j]
+    return result
+
+
+def imitate_programs(code, crystal, born, dielectric):
+    """Write the files that a recipe reads after a run of VASP or phonopy."""
+    if "from_poscar" in code:
+        crystal.write_poscar("POSCAR")
+    if "read_dielectric(" in code:
+        Path("dielectric").mkdir()
+        fake_dielectric(Path("dielectric"), crystal, born, dielectric)
+    if "fit_order_manifest(" in code:
+        noise = np.random.default_rng(0)
+        for manifest in Path().glob("*/manifest.json"):
+            for record in json.loads(manifest.read_text())["records"]:
+                forces = spring_forces(crystal, record)
+                if manifest.parent.name == "steps":
+                    forces += noise.normal(scale=1e-4, size=forces.shape)
+                write_forces(manifest.parent / record["id"], crystal, record, forces)
+    if "phonopy.load(" in code:
+        from phonopy import Phonopy
+        from phonopy.structure.atoms import PhonopyAtoms
+
+        cell = PhonopyAtoms(symbols=crystal.species, cell=crystal.lattice.T, scaled_positions=crystal.frac)
+        phonon = Phonopy(cell, supercell_matrix=np.diag([3, 3, 3]), primitive_matrix=np.eye(3))
+        phonon.generate_displacements(distance=0.01)
+        forces = []
+        for moved in phonon.supercells_with_displacements:
+            # Harmonic springs between all atoms closer than 0.6 a, with minimum images of the large cell.
+            rest, cell = phonon.supercell.positions, phonon.supercell.cell
+            bonds = rest[None] - rest[:, None]
+            bonds -= np.rint(bonds @ np.linalg.inv(cell)) @ cell
+            length = np.linalg.norm(bonds, axis=2)
+            i, j = np.nonzero((length > 0.1) & (length < 3))
+            n, u = bonds[i, j] / length[i, j][:, None], moved.positions - rest
+            force = np.zeros_like(rest)
+            np.add.at(force, i, 4 * np.sum((u[j] - u[i]) * n, axis=1)[:, None] * n)
+            forces.append(force)
+        phonon.forces = forces
+        phonon.save("phonopy_params.yaml")
+
+
 class ManualTests(unittest.TestCase):
+    def test_recipes(self):
+        """Every recipe runs on its own after the example data at the top of the page."""
+        text = (DOCS / "recipes.md").read_text()
+        fences = re.findall(r"^```(.*)$", text, re.MULTILINE)
+        self.assertEqual(set(fences[1::2]), {""})
+        found = blocks(text)
+        self.assertEqual(len(found), fences.count("python"))
+        self.assertEqual(sum(expected is not None for _, expected in found), fences.count("text"))
+        first, *recipes = re.split(r"^(?=###? )", text, flags=re.MULTILINE)
+        data = {"__name__": "manual"}
+        self.assertEqual([printed for _, printed, _ in run(first, space=data)], [""])
+        for recipe in recipes:
+            title = recipe.partition("\n")[0]
+            needed = set(re.findall(r"^(?:import|from) (ase|matplotlib|phonopy)\b", recipe, re.MULTILINE))
+            if not all(importlib.util.find_spec(module) for module in needed):
+                continue
+            with (self.subTest(title), tempfile.TemporaryDirectory() as folder, contextlib.chdir(folder),
+                  warnings.catch_warnings()):
+                warnings.simplefilter("ignore")
+                files = functools.partial(imitate_programs, crystal=data["crystal"], born=data["born"],
+                                          dielectric=data["dielectric"])
+                for code, printed, expected in run(recipe, title, dict(data), files):
+                    self.assertEqual(expected is None, not printed, code)
+                    if expected is not None:
+                        self.assertTrue(same(printed, expected), f"{code}\nprinted:\n{printed}\nexpected:\n{expected}")
+
     def check(self, name):
         text = (DOCS / name).read_text()
-        if not importlib.util.find_spec("phonopy"):
-            # Leave out the recipes that need phonopy and run the others.
-            text = "".join(s for s in re.split(r"^(?=## )", text, flags=re.MULTILINE)
-                           if "phonopy" not in s.partition("\n")[0])
-            self.assertNotIn("from phonopy", text)
         fences = re.findall(r"^```(.*)$", text, re.MULTILINE)
         self.assertEqual(set(fences[1::2]), {""})
         self.assertLessEqual(set(fences[::2]), {"python", "text", "bash"})
@@ -401,7 +486,7 @@ class ManualTests(unittest.TestCase):
         self.assertEqual(count(design_order(cubic, "LID")), data["lone"])
 
 
-for page in ["../README.md", "installation.md", "tutorial.md", "recipes.md", "conventions.md", "QUASIHARMONIC.md", "reading-fu.md", "theory/linear-algebra.md", "theory/nonsymmorphic.md", *sorted(f"theory/{p.name}" for p in (DOCS / "theory").glob("[0-9]*.md"))]:
+for page in ["../README.md", "installation.md", "tutorial.md", "conventions.md", "QUASIHARMONIC.md", "reading-fu.md", "theory/linear-algebra.md", "theory/nonsymmorphic.md", *sorted(f"theory/{p.name}" for p in (DOCS / "theory").glob("[0-9]*.md"))]:
     name = re.sub(r"\W+", "_", page.removesuffix(".md")).strip("_")
     setattr(ManualTests, f"test_{name}", lambda self, page=page: self.check(page))
 

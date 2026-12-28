@@ -196,7 +196,7 @@ at X: (16, [-1, 1])
 | Second | $-1$ | The irrep is paired with a copy of itself. The degeneracy doubles. |
 | Third | $0$ | Two different irreps share one frequency. |
 
-**What differs in practice.** The classical programs first determine the irreducible multiplier representations of the group and then project displacements onto them. irrephon starts from the matrices that act on the displacements and block diagonalizes them numerically. It therefore finds only irreps that occur in the crystal, and it gives them serial numbers instead of the names in published tables. The resulting subspaces are the same. A [comparison with spgrep](../recipes.md#compare-irreps-with-spgrep), which also determines the irreps first, agrees for all 230 space groups.
+**What differs in practice.** The classical programs first determine the irreducible multiplier representations of the group and then project displacements onto them. irrephon starts from the matrices that act on the displacements and block diagonalizes them numerically. It therefore finds only irreps that occur in the crystal, and it gives them serial numbers instead of the names in published tables. The resulting subspaces are the same. A [comparison with spgrep](../ORDER.md#checks-of-the-symmetry-analysis), which also determines the irreps first, agrees for all 230 space groups.
 
 ## Summary
 

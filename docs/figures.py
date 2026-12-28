@@ -1415,6 +1415,16 @@ def compatibility_figure():
     save(figure, "compatibility")
 
 
+def recipe_figure():
+    """Bands and DOS of the recipes page, drawn by the code printed there."""
+    text = (OUT.parent / "recipes.md").read_text().split("```python\n")[1:]
+    code = [part.split("```")[0] for part in text]
+    with plt.rc_context():
+        plt.rcdefaults()
+        draw = next(part for part in code if "bands.svg" in part)
+        exec(code[0] + draw.replace('"bands.svg"', "target"), {"target": OUT / "recipe_bands.svg"})  # noqa: S102
+
+
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
     for draw in (blocks_figure, two_steps_figure, ellipse_figure, tilt_figure, rutile_orders_figure, position_vectors_figure, bond_symmetry_figure, projection_figure, compatibility_figure,
@@ -1422,5 +1432,5 @@ if __name__ == "__main__":
                  screw_figure, light_figure, neutron_figure, crossing_figure, thermal_figure, chain_figure, waves_figure, triangle_figure, star_figure, error_figure, tail_figure,
                  folding_figure, loto_figure, expansion_figure, scattering_figure, workflow_figure,
                  schur_figure, nonsymmorphic_figure, hierarchy_figure, wignerseitz_figure,
-                 relaxation_figure, selfenergy_figure, lbte_figure):
+                 relaxation_figure, selfenergy_figure, lbte_figure, recipe_figure):
         draw()

@@ -83,7 +83,7 @@ Some results can differ between two correct programs, or between two versions of
 | Partners of a degenerate irrep, and with them the signs of some cubic derivatives | [Named coordinates](IRREDUCIBLE.md) |
 | Global phase of the matrix $\Gamma_q(g)$ | $\Gamma_q(g)\,\Phi(q)\,\Gamma_q(g)^\dagger$ |
 
-The [recipes](recipes.md#compare-with-phonopy) show such a comparison.
+The [phonopy recipe](recipes.md#start-from-a-phonopy-calculation) shows how to compare matrices with another program.
 
 **Two kinds of characters.** An operation $\{W|w\}$ can contain a fraction $w$ of a lattice vector, and the package offers its character with and without the phase of this fraction:
 
