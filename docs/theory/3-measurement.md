@@ -201,7 +201,7 @@ print(tail.intercept.round(3))
 [-1.]
 ```
 
-If the values of a real calculation follow a straight line against $h^2$, the amplitudes are in the right range. Scatter at small $h$ usually comes from noise, which the division by $h^r$ amplifies. A smooth curvature at large $h$ indicates terms of order $h^4$ and higher. A single point far from the line can also be a failed calculation. `quadratic_tail` can also select a subset of the steps by the criterion of Fu's paper, which discards amplitudes that are too small or too large.
+If the values of a real calculation follow a straight line against $h^2$, the amplitudes are in the right range. Scatter at small $h$ usually comes from noise, which the division by $h^r$ amplifies. A smooth curvature at large $h$ indicates terms of order $h^4$ and higher. A single point far from the line can also be a failed calculation. `quadratic_tail` can also select a subset of the steps by the criterion of Fu's paper. It keeps the subset of at least four steps that fits a line best, but does not know why a point deviates. Look at the discarded steps yourself.
 
 ## Fitting and its quality
 

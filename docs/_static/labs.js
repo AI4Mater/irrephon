@@ -1186,7 +1186,7 @@ if (typeof document !== "undefined") (() => {
     const lab = new Lab(root, "Where does the charge go?", [720, 330]);
     lab.choice("kind", "wave", ["transverse", "longitudinal"], "longitudinal");
     lab.slider("charge", "Born charge \\(Z\\)", [0, 2, 0.05], 1.1);
-    lab.slider("epsilon", "Electronic \\(\\varepsilon\\)", [1, 10, 0.1], 2.5, (v) => fixed(v, 1));
+    lab.slider("epsilon", "Electronic \\(\\varepsilon_\\infty\\)", [1, 10, 0.1], 2.5, (v) => fixed(v, 1));
     const g = lab.layer(), side = lab.layer();
     const columns = 18, step = 28, q = 1 / 18;
     lab.animate((time) => {
@@ -1216,7 +1216,7 @@ if (typeof document !== "undefined") (() => {
         line(side, 570, y(f), 620, y(f), chosen ? AQUA : GREY, { "stroke-width": chosen ? 5 : 2 });
         label(side, 628, y(f) + 5 + nudge, `${name} ${fixed(f, 2)}`, { "font-weight": chosen ? 700 : 400 });
       });
-      lab.say(kind === "transverse" ? "The ions move across the wave. No charge builds up, and the frequency does not depend on \\(Z\\) or \\(\\varepsilon\\)."
+      lab.say(kind === "transverse" ? "The ions move across the wave. No charge builds up, and the frequency does not depend on \\(Z\\) or \\(\\varepsilon_\\infty\\)."
         : charge ? "The ions move along the wave. Blue layers are positive and orange layers negative. Their field pulls the ions back and raises the frequency."
           : "Without a Born charge there is no field and no splitting.");
       lab.redraw();

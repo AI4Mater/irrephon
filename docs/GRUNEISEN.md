@@ -31,9 +31,9 @@ The lattice changes from $A$ to $(1+sE)A$, or $e^{sE}A$, which is the same to fi
 
 | Argument | $E$ | $s$ | $\gamma$ |
 |---|---|---|---|
-| `dimensions=3` (default) | $\mathbf 1/3$ | logarithm of the volume | $-\partial\ln\omega/\partial\ln\Omega$ |
-| `dimensions=2` | $P/2$, where $P$ projects onto the plane of the first two lattice vectors | logarithm of the area | $-\partial\ln\omega/\partial\ln(\text{area})$ |
-| `dimensions=1` | $P$ onto the first lattice vector | logarithm of the length | $-\partial\ln\omega/\partial\ln(\text{length})$ |
+| `dimensions=3` (default) | $\mathbf 1/3$ | $\ln(\Omega/\Omega_0)$, volume relative to the unstrained cell | $-\partial\ln\omega/\partial\ln\Omega$ |
+| `dimensions=2` | $P/2$, where $P$ projects onto the plane of the first two lattice vectors | logarithm of the area ratio | $-\partial\ln\omega/\partial\ln(\text{area})$ |
+| `dimensions=1` | $P$ onto the first lattice vector | logarithm of the length ratio | $-\partial\ln\omega/\partial\ln(\text{length})$ |
 | `strain=E` | any symmetric Cartesian matrix, such as `np.diag([0, 0, 1])` | amplitude | $-\partial\ln\omega/\partial s$ |
 
 For a sheet, put the vacuum direction last and perpendicular to the plane, so that the strain does not change it. If you define $s$ as the linear strain along both axes of a sheet, $\gamma$ is twice as large.

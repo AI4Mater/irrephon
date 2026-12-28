@@ -272,6 +272,6 @@ $$
 \text{ratio}=\frac{\|\mathtt{noise\_gain}\|_2\;\mathtt{force\_atol}}{\|\mathtt{coefficients}\|_2}.
 $$
 
-If `force_atol` is the standard deviation of independent errors, this is the expected relative error due to noise. The error of a particular fit can differ from it. A value above $0.1$ gives a warning, even if the residual is small. Without `force_atol` it is `None`.
+If `force_atol` is the standard deviation of independent errors, this estimates the root mean square error of the coefficients due to noise, relative to their size. The error of a particular fit can be larger or smaller. A value above $0.1$ gives a warning, even if the residual is small. Without `force_atol` it is `None`.
 
 A small residual, a small noise ratio and a good prediction of the holdout together show that the fit describes the forces in this supercell. They do not test the [range of the interactions](theory/3-measurement.md#truncation-of-the-mesh), which needs a second mesh.

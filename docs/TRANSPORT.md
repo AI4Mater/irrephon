@@ -27,7 +27,7 @@ For your own force constants use `Transport(SelfEnergy(cubic, pairs, mesh))`. Th
 | `lbte=True` | Also solves the LBTE. The default is the RTA only |
 | `sigma` | Width of Gaussians in $\mathrm{THz}$. The default is linear tetrahedra, see [linewidths](SELF_ENERGY.md#linewidths) |
 | `boundary_mfp_um` | Mean free path in $\mathrm{\mu m}$ for scattering at boundaries. The default is no boundary scattering |
-| `rtol` | Relative limit below which rates and eigenvalues count as zero, by default $10^{-10}$ |
+| `rtol` | Relative limit up to which rates and eigenvalues of the collision matrix count as zero, by default $10^{-10}$ |
 
 `calc.sweep(temperatures, ...)` takes the same options and returns one result per temperature. It calculates the interactions only once, so additional temperatures cost little in the RTA. The LBTE needs one collision matrix per temperature.
 
@@ -123,7 +123,7 @@ per set. The sum does not depend on the eigenvectors. At a crossing of two branc
 
 ### Warnings and errors
 
-Modes with a vanishing relaxation rate would give an infinite conductivity. The RTA and the LBTE therefore raise an error if a mode that carries heat has a rate below `rtol` times the largest rate. The LBTE also discards eigenvalues of $M$ below `rtol` times the largest, and raises an error if the discarded part contains more than $10^{-7}$ of the heat current $B$. A negative eigenvalue that carries less gives a warning. In this case check the force constants, the mesh and `sigma`.
+Modes with a vanishing relaxation rate would give an infinite conductivity. The RTA and the LBTE therefore raise an error if a mode with nonzero heat capacity and velocity has a rate of at most `rtol` times the largest rate. The LBTE also discards the eigenvectors of $M$ whose eigenvalues are at most $\delta$, which is `rtol` times the largest absolute eigenvalue. It raises an error if the norm of the discarded part of $B$ exceeds $10^{-7}$ of the norm of $B$. Otherwise an eigenvalue below $-\delta$ only gives a warning. In all these cases check the force constants, the mesh and `sigma`.
 
 `result.collision_asymmetry` is the relative asymmetry of $A$ before the code symmetrizes it. With Gaussians a value above $0.1\%$ gives a warning. It indicates that the supercell of the cubic force constants is too small, or that `average=False` was used. With tetrahedra some asymmetry is normal.
 

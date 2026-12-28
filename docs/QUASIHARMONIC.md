@@ -190,6 +190,6 @@ For the phonons, build each strained cell, plan its harmonic calculation with `d
 
 ## Limits
 
-The phonons are harmonic at each strain. The method does not include the shifts and widths of the phonons due to their interactions, which grow with temperature. It needs real frequencies in every strained cell. It stops if any mode other than the three acoustic ones at $\Gamma$ is unstable or below `cutoff`.
+The phonons are harmonic at each strain. The method does not include the shifts and widths of the phonons due to their interactions, which grow with temperature. It needs real frequencies in every strained cell. It stops if any frequency, with imaginary ones counted as negative, is below $-$`cutoff`. Exactly three modes at $\Gamma$, the translations, and none elsewhere may lie at or below `cutoff`.
 
 `python -m benchmarks.reproduce_quasiharmonic` starts from the derivatives of $\mathrm{ThO_2}$ printed in the paper and calculates the lattice parameter and the adiabatic elastic constants at $0$ and $300\ \mathrm{K}$. For three density functionals the lattice parameters agree with the printed ones within $0.001\ \mathrm{Å}$ and the elastic constants within $1\ \mathrm{GPa}$.

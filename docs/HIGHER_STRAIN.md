@@ -1,6 +1,6 @@
 # Higher strain derivatives
 
-A [Grüneisen parameter](GRUNEISEN.md), $\gamma=-\partial\ln\omega/\partial s$, contains the first derivative of a frequency with respect to strain. This guide explains how to calculate the second and third derivatives of $\omega$ and $\omega^2$ from quartic and quintic force constants.
+A [Grüneisen parameter](GRUNEISEN.md), $\gamma=-\partial\ln\omega/\partial s$, contains the first derivative of a frequency with respect to a strain $s$, for example $s=\ln(\Omega/\Omega_0)$ for a change of the volume from $\Omega_0$ to $\Omega$. This guide explains how to calculate the second and third derivatives of $\omega$ and $\omega^2$ from quartic and quintic force constants.
 
 **Before you start.** Read [Strain](theory/5-strain.md#strain) and the guide on [Grüneisen parameters](GRUNEISEN.md). The $r$-th strain derivative needs energy derivatives up to the order $r+2$: cubic terms for the first, quartic for the second, quintic for the third.
 
@@ -43,7 +43,7 @@ The argument `variable` selects how the lattice depends on the strain.
 | `variable` | Lattice | Meaning for `dimensions=d` |
 |---|---|---|
 | `"trace"` (default) | $(1+tE)A$ with $E=P/d$ | $t$ is the sum of the strains along $d$ axes, Fu's $\epsilon_A$ |
-| `"log"` | $e^{sE}A$ with $E=P/d$ | $s$ is the logarithm of the length, area or volume |
+| `"log"` | $e^{sE}A$ with $E=P/d$ | $s$ is the logarithm of the length, area or volume, divided by its value without strain |
 
 $P$ projects onto the space of the first $d$ lattice vectors. For a sheet use `dimensions=2` and put the vacuum direction last. An expansion of $0.5\%$ along both axes is then $t=0.01$. This is the variable of PRB Eq. (50).
 

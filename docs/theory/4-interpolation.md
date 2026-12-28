@@ -102,7 +102,7 @@ Interactive figure. Build the manual and open this page in a browser to use it.
 
 *Small blue ions are positive and large orange ions negative. The shading shows the sign of the charge density. The frequencies are those of the model crystal in exercise 2.*
 
-**Try it.** Compare the shading of the two waves. Then change the Born charge and the electronic dielectric constant. Only the LO frequency changes. A large $\varepsilon$ means strong screening, which weakens the field and reduces the splitting.
+**Try it.** Compare the shading of the two waves. Then change the Born charge and the electronic dielectric constant. Only the LO frequency changes. A large $\varepsilon_\infty$ means strong screening, which weakens the field and reduces the splitting.
 
 The effect remains for arbitrarily long waves. The limit of $\Phi(q)$ for $q\to0$ therefore depends on the *direction* in which $\Gamma$ is approached. Such a function is called **nonanalytic**. A finite supercell with periodic boundaries has no macroscopic field, and misses it.
 
