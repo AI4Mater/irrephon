@@ -69,6 +69,9 @@ Some letters have a second meaning in one part of the manual. The text says so w
 | $W_\kappa$ | Exponent of the Debye–Waller factor | Chapter 1 |
 | $\rho$ | Mass density | Chapter 1 |
 | $L$ | Zero-point displacement of a mode | Chapter 6 |
+| $\Lambda$ | Mean free path | Chapter 6, transport guide |
+| $\ell$ | Number of modes in a degenerate set | Transport guide |
+| $\lambda$ | Phonon mode $(q,j)$ | Chapter 6, transport guide |
 | $C$ | Elastic constants, heat capacity | Chapters 1, 5 and 6 |
 | $\varepsilon$ | Strain tensor | Chapter 5 |
 | $\kappa$ | Thermal conductivity | Chapter 6 |

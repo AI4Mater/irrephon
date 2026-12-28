@@ -19,7 +19,7 @@ Folder `irrephon/symmetry`. Crystals, space groups and supercells. `operations` 
 
 ## Harmonic phonons
 
-Folder `irrephon/harmonic`. Phonons and everything that follows from harmonic force constants. `model` holds `HarmonicModel`. `modes` holds the physical constants and Bose factors that other modules use.
+Folder `irrephon/harmonic`. Phonons and other harmonic properties. `model` holds `HarmonicModel`. `modes` holds the physical constants and Bose factors that other modules use.
 
 ```{eval-rst}
 .. autosummary::
@@ -43,7 +43,7 @@ Folder `irrephon/harmonic`. Phonons and everything that follows from harmonic fo
 
 ## Measuring derivatives
 
-Folder `irrephon/derivatives`. These modules work for any order. Harmonic force constants are the case `OrderMesh(crystal, mesh, 2)`, cubic ones `OrderMesh(crystal, mesh, 3)`. `order` finds the irreducible derivatives, `design` chooses the displacement patterns and fits them, and `differences` holds the finite-difference formulas. `interpolate` gives the force constants at any wavevector. `irreducible` names the symmetry coordinates, and `lone` measures a few of them alone from energies. `wave_mesh`, `probes` and `irrep_patterns` hold shared parts.
+Folder `irrephon/derivatives`. These modules work for any order. Harmonic force constants correspond to `OrderMesh(crystal, mesh, 2)`, cubic ones to `OrderMesh(crystal, mesh, 3)`. `order` finds the irreducible derivatives, `design` chooses the displacement patterns and fits them, and `differences` holds the finite-difference formulas. `interpolate` gives the force constants at any wavevector. `irreducible` names the symmetry coordinates, and `lone` measures a few of them alone from energies. `wave_mesh`, `probes` and `irrep_patterns` hold shared parts.
 
 ```{eval-rst}
 .. autosummary::

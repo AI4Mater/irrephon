@@ -1,36 +1,62 @@
-# Strain derivatives through third order
+# Higher strain derivatives
 
-The volume Grüneisen parameter $\gamma=-\partial\ln\omega/\partial\ln V$ measures the fractional change in a mode frequency $\omega$ as the volume $V$ changes. How quickly does that slope change? This guide computes derivatives of $\omega$ and $\omega^2$ through third order and shows how to specify the strain path.
+A [Grüneisen parameter](GRUNEISEN.md) is a first derivative of a frequency with respect to strain. This guide explains how to calculate the second and third derivatives of $\omega$ and $\omega^2$ from quartic and quintic force constants.
 
-**Before you start.** Read [Strain](theory/5-strain.md#strain) and the guide on [Grüneisen parameters](GRUNEISEN.md). The $r$-th strain derivative needs the energy derivatives up to order $r+2$: cubic terms for the first, quartic for the second, quintic for the third.
+**Before you start.** Read [Strain](theory/5-strain.md#strain) and the guide on [Grüneisen parameters](GRUNEISEN.md). The $r$-th strain derivative needs energy derivatives up to the order $r+2$: cubic terms for the first, quartic for the second, quintic for the third.
 
-**In short.** An *identity strain* stretches the crystal equally in all directions. Two questions have to be settled before numbers can be compared: which strain variable is used (`"trace"` or `"log"`), and whether the atoms relax inside the strained cell. The first section answers the first question, and [contraction and relaxation](#contraction-and-relaxation) the second.
+**In short.** `HigherStrainResponse` takes the force constants of all orders, and `response.modes(q)` returns the derivatives of every mode. Second and third derivatives depend on details that do not matter for the first. State which strain variable you use, and whether the atoms relax.
 
-Fu et al., Phys. Rev. B **100**, 014303 (2019), Eq. (50) gives the identity-strain derivative of an unweighted force matrix. The [thesis](https://doi.org/10.7916/d8-wkbr-m336), §5.1, gives the first-order connection to the Grüneisen parameter. The code uses the paper's affine contraction and extends it to static internal relaxation and perturbative mode derivatives.
+## Usage
 
-## Convention and output
+`cubic` is a third-order `OrderInterpolator` and `pairs` the harmonic force constants. The higher orders are pairs of an `OrderMesh` and its fitted coefficients, from the [general workflow](ORDER.md). All orders need the same primitive cell, and the cubic and higher orders the same supercell matrix. Without the quintic argument the calculation stops at the second derivative.
 
-At fixed reduced wavevector, let $P$ project onto the space of the first $d$ lattice columns. For graphene, choose $d=2$ and put the vacuum axis last. The default `variable="trace"` uses
+```python
+from irrephon import HigherStrainResponse
+
+response = HigherStrainResponse(
+    cubic, pairs, (model4, x4), (model5, x5), dimensions=2, relax=False
+)
+q = [1/3, 1/3, 0]
+phi2 = response.force_derivative(q, 2)
+D2 = response.derivative(q, 2)
+modes = response.modes(q, variable="trace")
+print(modes.variable, modes.stiffness_derivatives[1])  # PRB Fig. 6(b)
+print(modes.stiffness_derivatives[2])                  # PRB Fig. 6(c)
+```
+
+| Result | Content | Unit |
+|---|---|---|
+| `force_derivative(q, r)` | $r$-th derivative of $\Phi(q)$ | $\mathrm{eV}/\mathrm{Å}^2$ |
+| `derivative(q, r)` | $r$-th derivative of $\mathcal D(q)$ | $\mathrm{eV}/(\mathrm{Å}^2\,\mathrm{amu})$ |
+| `modes.eigenvalue_derivatives` | Derivatives of $\omega^2$ | $\mathrm{eV}/(\mathrm{Å}^2\,\mathrm{amu})$ |
+| `modes.stiffness_derivatives` | Derivatives of $m\omega^2$, if all atoms have the same mass $m$, otherwise `None` | $\mathrm{eV}/\mathrm{Å}^2$ |
+| `modes.frequency_derivatives` | Derivatives of the frequency. NaN for unstable and unresolved modes | $\mathrm{THz}$ |
+
+Rows 0, 1 and 2 of the mode arrays are the first, second and third derivatives, without factorials. The columns are the modes. The derivatives of the modes include the coupling between different modes that the strain causes. In a degenerate set the code first diagonalizes the first derivative. If modes remain degenerate, it continues with the second and then the third.
+
+`force_derivative` returns the Hermitian part. `raw=True` returns the sum with the first atom as the anchor. The difference is a measure of the error of a small mesh.
+
+## Strain variables
+
+The argument `variable` selects how the lattice depends on the strain.
+
+| `variable` | Lattice | Meaning for `dimensions=d` |
+|---|---|---|
+| `"trace"` (default) | $(1+tE)A$ with $E=P/d$ | $t$ is the sum of the strains along $d$ axes, Fu's $\epsilon_A$ |
+| `"log"` | $e^{sE}A$ with $E=P/d$ | $s$ is the logarithm of the length, area or volume |
+
+$P$ projects onto the space of the first $d$ lattice vectors. For a sheet use `dimensions=2` and put the vacuum direction last. An expansion of $0.5\%$ along both axes is then $t=0.01$. This is the variable of PRB Eq. (50).
+
+The two variables are related by $t=d\,(e^{s/d}-1)$. Their first derivatives at zero strain are equal, the higher ones are not:
 
 $$
-F(t)=I+tP/d,\qquad t=\epsilon_A .
+\frac{\partial^2\Phi}{\partial s^2}=\frac{\partial^2\Phi}{\partial t^2}+\frac1d\,\frac{\partial\Phi}{\partial t},\qquad
+\frac{\partial^3\Phi}{\partial s^3}=\frac{\partial^3\Phi}{\partial t^3}+\frac3d\,\frac{\partial^2\Phi}{\partial t^2}+\frac1{d^2}\,\frac{\partial\Phi}{\partial t}.
 $$
-
-For a biaxial linear expansion of $0.5\%$, $t=0.01$. The factors $d^{-r}$ in the order-$r$ contraction follow Eq. (50). The alternate `variable="log"` uses $s=\ln(A/A_0)$ in two dimensions and the corresponding log length or volume in one or three dimensions. At the origin, $t=d(\exp(s/d)-1)$, hence
-
-$$
-H_s'=H_t',\quad H_s''=H_t''+H_t'/d,\quad
- H_s'''=H_t'''+3H_t''/d+H_t'/d^2 .
-$$
-
-The first-order convention alone cannot distinguish these paths.
 
 ### General strain tensor
 
-Pass a symmetric Cartesian tensor $E$ as `strain=E` instead of `dimensions`. The two variables then mean
-
-* `variable="trace"`: $F(t)=I+tE$. The name is kept from the isotropic case, and $t$ is just the path parameter.
-* `variable="log"`: $F(s)=\exp(sE)$, the path of `strained_crystal(crystal, s, E)`.
+Pass a symmetric Cartesian matrix as `strain=E` instead of `dimensions`:
 
 ```python
 import numpy as np
@@ -41,79 +67,78 @@ response = HigherStrainResponse(cubic, pairs, (model4, x4), (model5, x5), strain
 response.derivative(q, 2, variable="log")
 ```
 
-First derivatives agree. When $E^2=kE$, as for a length, area or volume ($k=1/d$) and an axial strain $nn^T$ ($k=1$), both variables describe one path and the formulas above apply with $1/d$ replaced by $k$. Otherwise $\exp(sE)$ contains the additional strain $s^2E^2/2$, so the paths pass through different cells and their second derivatives describe different deformations. The code contracts each path separately.
+The lattices are $(1+tE)A$ and $e^{sE}A$ as before. If $E^2=bE$ with a number $b$, both variables describe the same series of cells, and the relations above hold with $1/d$ replaced by $b$. This is true for a length, an area, a volume and an axial strain. Otherwise $e^{sE}$ contains the additional strain $s^2E^2/2$. The two variables then describe different cells, and the code calculates each separately.
 
-Each call gives derivatives along one direction. The mixed derivative for two strains follows from three directions on the linear path,
+Each object gives derivatives along one strain $E$. The mixed derivative for two strains $E_1$ and $E_2$ follows from three calculations with `variable="trace"`:
 
 $$
-\partial_a\partial_b H=\tfrac12\left(H''_{E_a+E_b}-H''_{E_a}-H''_{E_b}\right).
+\frac{\partial^2\Phi}{\partial t_1\,\partial t_2}=\frac12\left(\Phi''_{E_1+E_2}-\Phi''_{E_1}-\Phi''_{E_2}\right).
 $$
 
-Pass the existing harmonic pairs, a third-order `OrderInterpolator` and pairs of `(OrderMesh, coefficients)` from the [order workflow](ORDER.md). The cubic and higher orders must share the same primitive structure, site ordering, origins and supercell matrix. Omit the quintic argument to stop at the second derivative.
-
-```python
-from irrephon import HigherStrainResponse
-
-response = HigherStrainResponse(
-    cubic, pairs, (model4, x4), (model5, x5), dimensions=2, relax=False
-)
-q = [1/3, 1/3, 0]
-phi2 = response.force_derivative(q, 2, raw=True)
-D2 = response.derivative(q, 2)
-modes = response.modes(q, variable="trace")
-print(modes.variable, modes.stiffness_derivatives[1])  # Fig. 6(b) quantity
-print(modes.stiffness_derivatives[2])                 # Fig. 6(c) quantity
-```
-
-Rows 0, 1 and 2 are actual first, second and third derivatives. Columns are modes.
-
-* `force_derivative` returns Cartesian derivatives in $\mathrm{eV}/\mathrm{Å}^2$. The default takes the Hermitian part. `raw=True` exposes the first-anchor result for checking aliasing.
-* `derivative` returns mass-weighted derivatives in $\mathrm{eV}/(\mathrm{Å}^2\,\mathrm{amu})$. `modes.eigenvalue_derivatives` includes intermode coupling. For a common atomic mass, `stiffness_derivatives` multiplies those rows by that mass to obtain derivatives of $m\omega^2$ in $\mathrm{eV}/\mathrm{Å}^2$ as labelled in Fig. 6(b–c). Unequal masses give `None` for this field.
-* `frequency_derivatives` gives $\mathrm{THz}$ per strain power. Nonpositive and unresolved modes give NaN. At a degeneracy, the solver diagonalizes the first-order perturbation within the eigenspace, then the effective second-order operator within each remaining tie, then the third-order operator within any further ties. It includes coupling through other eigenvalues and through branches split at first order. Branches are ordered by their successive derivatives. Sorting the negative-strain frequencies independently can interchange branches.
+Here $\Phi''_E$ is the second derivative along the strain $E$.
 
 ## Contraction and relaxation
 
-The inverse transform contracts each strain leg against the mean shortest-image motion relative to the first site. Contributions from tied images are shared equally. Only the surviving two-leg blocks are stored after contraction. The unweighted matrix derivatives along the trace path are
+A strain moves each atom, relative to the first atom of the cluster, by
 
 $$
-H'=\Phi_3[v],\quad
- H''=\Phi_4[v,v]+\Phi_3[w],\quad
- H'''=\Phi_5[v,v,v]+3\Phi_4[v,w]+\Phi_3[z].
+t\,v^{(1)}+\frac{t^2}2\,v^{(2)}+\frac{t^3}6\,v^{(3)}+\cdots
 $$
 
-Here $v$ is the affine displacement plus the first internal shift. On the path $\exp(sE)$ the motions $w$ and $z$ also contain the affine terms $E^2r$ and $E^3r$, and the force balance below gains the matching drives. With clamped ions on the linear path $w=z=0$. For `relax=True`, the static force balance on the optical subspace at $\Gamma$ gives the second and third internal shifts
+The chain rule gives the derivatives of the harmonic force constants,
 
 $$
-\Phi_2 w=-\Phi_3[v,v],\qquad
- \Phi_2 z=-\Phi_4[v,v,v]-3\Phi_3[v,w].
+\begin{aligned}
+\Phi'&=\Phi_3[v^{(1)}],\\
+\Phi''&=\Phi_4[v^{(1)},v^{(1)}]+\Phi_3[v^{(2)}],\\
+\Phi'''&=\Phi_5[v^{(1)},v^{(1)},v^{(1)}]+3\,\Phi_4[v^{(1)},v^{(2)}]+\Phi_3[v^{(3)}].
+\end{aligned}
 $$
 
-The shifts have zero arithmetic mean. `internal_derivatives()` returns their Cartesian values in $\mathrm{Å}$ per strain power, including the first-order shift. The calculation assumes equilibrium, translational invariance and a stable optical stiffness.
+$\Phi_N$ are the force constants of order $N$, and the square brackets contain the displacements by which the legs beyond the second are multiplied.
 
-Inspect `imbalances` and `acoustic_residuals` and compare multiple meshes. Higher moments weight distant interactions more strongly. A small acoustic residual cannot establish mesh convergence. No acoustic repair is applied. The input basis and ordered blocks can still be expensive for large meshes.
+* **Fixed fractional coordinates,** `relax=False`. For `"trace"`, $v^{(1)}=E\,\Delta r$ and $v^{(2)}=v^{(3)}=0$, where $\Delta r$ is the vector from the first atom. This is the case in Fu's paper. For `"log"`, $v^{(2)}=E^2\Delta r$ and $v^{(3)}=E^3\Delta r$.
+* **Relaxed atoms,** `relax=True`. The displacements also contain internal shifts $z^{(1)}_\kappa$, $z^{(2)}_\kappa$ and $z^{(3)}_\kappa$ of the atoms in the cell. The shifts follow from the condition that the forces vanish at every strain. For `"trace"`, the second and third shifts obey
+
+$$
+\Phi_2[v^{(2)}]=-\Phi_3[v^{(1)},v^{(1)}],\qquad
+\Phi_2[v^{(3)}]=-\Phi_4[v^{(1)},v^{(1)},v^{(1)}]-3\,\Phi_3[v^{(1)},v^{(2)}].
+$$
+
+`internal_derivatives()` returns $z^{(1)}$, $z^{(2)}$ and $z^{(3)}$ in $\mathrm{Å}$, with zero mean over the atoms. The calculation assumes that the forces vanish at zero strain and that the optical modes at $\Gamma$ are stable.
+
+**Checks.** `response.acoustic_residuals` and `response.imbalances` measure violations of the acoustic sum rule and of the balance of forces. Both should be small. They do not show whether the mesh is large enough. Higher derivatives contain higher powers of the distance and need larger meshes than the first, so compare two meshes.
 
 ## Polar crystals
 
-Pass a polar `HarmonicModel` and the dipole tensors of several strained cells. Second derivatives need at least two nonzero strains and third derivatives three. Use pairs $\pm s$.
+Pass a polar `HarmonicModel` and the dipole tensors of several strained cells. Second derivatives need at least two nonzero strains, and third derivatives three. Use pairs $\pm s$.
 
 ```python
 from irrephon import NacStrainPath
 
 path = NacStrainPath([nac_m2, nac_m1, nac_p1, nac_p2], [-0.02, -0.01, 0.01, 0.02])
-response = HigherStrainResponse(cubic, model, (model4, x4), (model5, x5), nac_path=path)
+response = HigherStrainResponse(cubic, harmonic, (model4, x4), (model5, x5), nac_path=path)
 response.derivative([0, 0, 0], 2, q_direction=[0, 0, 1])
 ```
 
-The strains are $s$ in the cells $\exp(sE)A$ of `strained_crystal`, a log length, area or volume by default. For a general tensor pass the same $E$ to `strained_crystal`, `relaxed_crystal`, `internal_response` and the response. Unless $E^2=kE$, these cells determine only `variable="log"`. The default variable then raises an error, so name the variable in every call. For a [direct strain run](GRUNEISEN.md) use `nac_path=direct.nac_path()`. The code interpolates the Born charges and dielectric tensor through all strains. It then differentiates the exact dipole matrix along the same path. The dipole part of each contracted tensor is subtracted, as explained for the [first order](GRUNEISEN.md). Pass `full_tensors=False` if the dipole was removed before the fits.
+* **Cells.** The strains are the values of $s$ in the cells $e^{sE}A$. `strained_crystal(crystal, s, E)` from `irrephon.anharmonic.gruneisen` builds them. Use the same $E$ in all functions. After a [direct strain calculation](GRUNEISEN.md#direct-strain-calculations), `direct.nac_path()` returns the path.
+* **Variable.** Unless $E^2=bE$, these cells give derivatives only for `variable="log"`. The default then raises an error, so name the variable in every call.
+* **Method.** The code interpolates the Born charges and dielectric tensors in the strain and differentiates the exact dipole matrix. It replaces the dipole part of each contracted tensor, as for the [first derivative](GRUNEISEN.md#polar-crystals). If you removed the dipole part before the fits, pass `full_tensors=False`.
 
-With `relax=True` the higher internal shifts include the dipole drive at zero macroscopic field. The dipole tensors must come from cells that follow the internal shifts. Clamped cells raise an error at first order. Start from the first-order shift and refine:
+**Relaxed polar crystals.** With `relax=True`, the cells for the dielectric calculations must contain the internal shifts. They are not known in advance beyond first order, so iterate:
 
-1. Build cells with `relaxed_crystal(crystal, s, dimensions, z1)`, where `z1 = internal_response(crystal, model, dimensions)`, and compute their tensors.
-2. `z = response.internal_derivatives(variable="log")` then holds every derivative of the internal shift. The code warns that the cells, which were built from the first-order shift, do not follow it.
-3. Recompute the tensors at `relaxed_crystal(crystal, s, dimensions, z)`. For third derivatives repeat this once more.
+1. Calculate `z1 = internal_response(crystal, harmonic, dimensions)`, build the cells with `relaxed_crystal(crystal, s, dimensions, z1)`, and calculate their dipole tensors.
+2. Create the response. `z = response.internal_derivatives(variable="log")` contains the shifts of all orders. The code warns that the cells do not follow the higher ones.
+3. Calculate the tensors again in the cells `relaxed_crystal(crystal, s, dimensions, z)`. For third derivatives, repeat this step once more.
 
-Cells relaxed directly in DFT also work and need no repetition. The code uses its own shifts for the geometry and warns if the measured ones differ by more than $2\%$, or $10^{-3}r!$ $\mathrm{Å}$ at order $r$.
+Cells relaxed with DFT are also possible and need no iteration. The code uses its own shifts for the positions. It warns if the shifts in the cells differ from them by more than $2\%$, or $10^{-3}\,r!\ \mathrm{Å}$ at order $r$.
 
-## Verification
+## Tests
 
-Run `python -m tests.test_higher_strain`. The tests compare two graphene meshes, a skewed angular three-body model, a wurtzite axial model, a relaxed two-species chain and a degenerate Hermitian problem. The [polar tests](../tests/test_polar_higher.py) use a tetragonal crystal of point charges and springs with one free coordinate. Cells at finite strain are relaxed with independent Ewald forces. With exact tensors that contain the long-range dipole on a $2\times2\times2$ mesh, first and second derivatives agree to a relative $10^{-6}$ at general, zone-boundary and $\Gamma$ wavevectors, clamped and relaxed. Third derivatives are tested with springs and strain-dependent dipole tensors to $3\times10^{-5}$. A strain with shear and axial parts, which frees all three relative coordinates, is compared with finite strain on both paths for clamped springs and along $\exp(sE)$ for the polar crystal, clamped and relaxed. An oblique three-body crystal checks relaxation on both paths through second order. These are synthetic validation cases. A numerical reproduction of the graphene curves in Fig. 6(b–c) requires electronic forces for the fourth and fifth orders.
+Run `python -m tests.test_higher_strain` in a copy of the repository. The tests use model crystals, whose derivatives are known from independent calculations at finite strain.
+
+* **Nonpolar crystals.** Graphene on two meshes, a skew cell with three-body forces, wurtzite under axial strain and a relaxed chain with two atoms.
+* **[Polar crystals](../tests/test_polar_higher.py).** A tetragonal crystal of point charges and springs with one free coordinate, on a $2\times2\times2$ mesh. First and second derivatives agree within a relative $10^{-6}$ with fixed and with relaxed atoms. Third derivatives, with springs and dipole tensors that depend on the strain, agree within $3\times10^{-5}$.
+* **General strain.** A strain with shear and axial parts, for both variables with springs and for `"log"` with point charges.
+
+The curves of PRB Fig. 6(b) and (c) have not been reproduced, because they need fourth- and fifth-order forces of graphene on converged meshes.

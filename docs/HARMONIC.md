@@ -1,6 +1,6 @@
-# Harmonic model, density of states, thermal properties and neutron intensities
+# Harmonic properties
 
-Start with the force constants, include the macroscopic electric field for a polar insulator, then use the phonon frequencies to count the modes in each frequency interval.
+This guide explains how to calculate phonon frequencies, the density of states, thermal properties and neutron intensities from harmonic force constants.
 
 **Before you start.** [Harmonic phonons](theory/1-lattice-dynamics.md#harmonic-phonons) defines the dynamical matrix. For insulators with charged ions read [Polar crystals](theory/4-interpolation.md#polar-crystals) as well.
 
@@ -8,7 +8,7 @@ Start with the force constants, include the macroscopic electric field for a pol
 
 ## Usage
 
-`HarmonicModel` joins short-range force constants to the nonanalytic correction that was removed from them. It can replace a pair list in `SelfEnergy`, `StrainResponse` and `density_of_states`. Plain pair lists still work.
+`pairs` is a list of force constants between pairs of atoms, for example from [`OrderMesh.pairs`](ORDER.md). A `HarmonicModel` combines it with the nonanalytic correction of a polar crystal. Functions such as `SelfEnergy`, `StrainResponse` and `density_of_states` accept either.
 
 ```python
 from irrephon import HarmonicModel, density_of_states
@@ -19,11 +19,11 @@ dos = density_of_states(crystal, model, [20, 20, 20])
 print(dos.frequencies, dos.total, dos.projected)
 ```
 
-`from_full` expects ordinary supercell force constants and subtracts the dipole interpolation of that supercell. Use `HarmonicModel(crystal, short_pairs, nac)` only when the pairs are already short ranged. Born charges follow the phonopy layout of [`NonanalyticCorrection`](../irrephon/harmonic/nac.py). `irrephon.io.vasp.read_dielectric(path, crystal)` reads both tensors from a VASP `LEPSILON` OUTCAR in the site order of `crystal`.
+The force constants of a supercell calculation contain the dipole part. `from_full` subtracts it, so that only the short-range part is interpolated. Use `HarmonicModel(crystal, short_pairs, nac)` if this has already been done. Born charges follow the phonopy layout of [`NonanalyticCorrection`](../irrephon/harmonic/nac.py). `irrephon.io.vasp.read_dielectric(path, crystal)` reads both tensors from a VASP `LEPSILON` OUTCAR in the site order of `crystal`.
 
 The dipole term is the reciprocal part of the Ewald sum. The real-space part, which phonopy includes since version 4.16, is short ranged and stays in the interpolated remainder. On a $4\times4\times4$ supercell of rocksalt or fluorite the two programs agree to $10^{-9}\ \mathrm{eV}/(\mathrm{Å}^2\,\mathrm{amu})$ in the dynamical matrix. A supercell only a few $\mathrm{Å}$ wide needs a longer sum: pass `n_g=3000` to `from_full` or `phonon_spectrum`. In a triclinic $2\times1\times2$ test cell this lowered the difference from $10^{-3}$ to $5\times10^{-9}$.
 
-`gradient(q)` is the analytic derivative of the mass-weighted matrix with respect to the Cartesian angular wavevector. It differentiates the reciprocal dipole sum term by term. At $\Gamma$, `gradient(q)` omits the singular term and uses zero macroscopic field. For the **frequencies** in a directional limit, pass the approach direction in reciprocal coordinates to `frequencies(q, q_direction=...)`.
+At $\Gamma$ the frequencies of a polar crystal depend on the direction of approach. Pass it in reduced coordinates as `q_direction`. Without it the macroscopic field is zero. `gradient(q)` is the analytic derivative of $\mathcal D$ with respect to the Cartesian wavevector $k$. At $\Gamma$ it always uses zero field.
 
 ## Branches along a path
 
@@ -42,7 +42,7 @@ For a polar model the value at $\Gamma$ is the limit along the segment, so the l
 
 ## Rotational invariance
 
-`invariance_residual` measures how well force constants respect translations, rotations and the Huang conditions. `enforce_invariance` finds the smallest correction. [Chapter 1](theory/1-lattice-dynamics.md#turning-the-crystal) derives the rules.
+`invariance_residual` measures how well force constants obey the conditions for translations, rotations and a crystal without stress. `enforce_invariance` finds the smallest correction. [Chapter 1](theory/1-lattice-dynamics.md#turning-the-crystal) derives the rules.
 
 ```python
 from irrephon import enforce_invariance, invariance_residual
@@ -53,16 +53,16 @@ pairs = enforce_invariance(crystal, pairs)
 
 * **When it matters.** Mainly for the bending modes of sheets and chains. In a bulk crystal the correction chiefly changes the acoustic slopes.
 * **Supercell.** The correction also changes frequencies that the supercell had measured directly. The change shrinks as the supercell grows. With our DFT forces for graphene on the smallest mesh that contains $K$, the lowest branch becomes quadratic, but its frequency at $K$ falls from $16.2$ to $14.2\ \mathrm{THz}$. Always compare both sets of frequencies. If such a shift is too large, use a larger supercell instead.
-* **Stress.** The Huang conditions assume a relaxed cell. Pass `stress_free=False` for a stretched sheet. Its bending branch really is linear. An isotropic pressure on a bulk crystal cancels in the conditions, so they do not detect it.
+* **Stress.** The Huang conditions assume a relaxed cell. Pass `stress_free=False` for a stretched sheet. Its bending branch is linear. The conditions do not detect an isotropic pressure on a bulk crystal, because it cancels in them.
 * **Polar crystals.** Dipole forces decay too slowly for these sums. C. Lin, S. Poncé and N. Marzari, [npj Comput. Mater. **8**, 236 (2022)](https://doi.org/10.1038/s41524-022-00920-6), treat that case. It is not implemented here.
 
 ## Density of states
 
 The total has units of states per $\mathrm{THz}$ and primitive cell and integrates to $3n_a$. `projected[a]` is the share of atom $a$. The default uses linear tetrahedra. `sigma` selects Gaussian broadening in $\mathrm{THz}$. Unstable modes appear at negative frequency.
 
-Without explicit `frequencies` the tetrahedron DOS is averaged over equal bins, so the sum times the bin width is exactly $3n_a$, also for flat bands. Explicit `frequencies` return point values. The code then warns about states in flat parts of a band, including a flat branch that crosses others, and about bands between two samples.
+**Frequencies.** By default the result is an average over equal intervals of frequency. Their sum times the width is exactly $3n_a$, also for flat bands. If you pass `frequencies`, you get the values at these points. The code then warns about flat bands and about bands that lie between two of the points.
 
-Diagonalization uses symmetry-distinct points. Every real-space force-constant block is compared with its image under each operation. Born charges and the dielectric tensor must be invariant under the same operations. Relative errors above `symmetry_rtol`, by default $10^{-4}$, are rejected. The error is summed over all blocks and divided by the summed size of the force constants. A term that passes can still change soft or long-wavelength acoustic modes strongly. Near an instability, tighten the limit, or set `symmetry=False` and compare. Site weights at the other points follow the atom permutation of each operation, including nonsymmorphic ones. Members of a degenerate multiplet share their average site weight. The tetrahedron sum uses the full grid.
+**Symmetry.** The code diagonalizes the dynamical matrix only at wavevectors that symmetry does not relate. The force constants, Born charges and dielectric tensor must therefore have the symmetry of the crystal. The code raises an error if their relative deviation exceeds `symmetry_rtol`, by default $10^{-4}$. A smaller deviation can still affect soft modes and long acoustic waves. Near an instability, decrease the limit, or compare with `symmetry=False`.
 
 ## Free energy, heat capacity and displacements
 
@@ -80,7 +80,7 @@ The free energy and the energy include the zero-point part. `displacements` hold
 
 * **Volume.** All values belong to the fixed cell of the force constants. For thermal expansion see [this guide](QUASIHARMONIC.md).
 * **Mesh.** The three acoustic modes at $\Gamma$ have zero frequency and are left out. Their share vanishes as the mesh grows, slowest for the displacements, whose error at $T>0$ falls as the inverse of the mesh division in three dimensions. Compare two meshes. In a sheet or a chain the harmonic displacements at $T>0$ grow without limit as the mesh is refined.
-* **Soft and unstable modes.** Modes below `cutoff`, by default $0.01\ \mathrm{THz}$, are left out, with a warning if they are not the acoustic ones. An unstable mode raises an error, since a falling parabola has no harmonic free energy.
+* **Soft and unstable modes.** Modes below `cutoff`, by default $0.01\ \mathrm{THz}$, are left out, with a warning if they are not the acoustic ones. An unstable mode raises an error, since it has no harmonic free energy.
 
 ## Neutron intensities
 
@@ -101,7 +101,7 @@ print(result.frequencies, result.creation)   # THz, fm² per primitive cell
 * **Modes near zero frequency.** The one-phonon formula fails there. Intensities of modes below `cutoff` and of unstable modes are NaN, while `structure_factors` remain available.
 * **Comparison with an experiment.** The measured cross section contains the additional factor $k_\mathrm{final}/k_\mathrm{initial}$. Instrument resolution, incoherent scattering and multiphonon scattering are not included. The scale agrees with phonopy after multiplication of its result by $0.0662607$, which is Planck's constant in its units.
 
-## Checks
+## Tests
 
 ```sh
 python -m unittest tests.test_polar tests.test_dos tests.test_thermal tests.test_bands tests.test_scattering

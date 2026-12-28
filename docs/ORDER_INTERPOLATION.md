@@ -1,14 +1,14 @@
-# Interpolation at any order and compact real-space packing
+# Interpolation at any order
 
-A fit gives the energy derivatives at the wavevectors of a mesh. This guide shows how to evaluate them at any other wavevector, for any order $N$.
+A fit gives the energy derivatives at the wavevectors of a mesh. This guide explains how to evaluate them at any other wavevector, for any order $N$.
 
-**Before you start.** Read [From the mesh to real space](theory/4-interpolation.md#from-the-mesh-to-real-space). It explains why a spring is assigned to the closest copy of an atom and what an anchor is. For cubic terms only, the [cubic guide](GRUNEISEN.md) is simpler.
+**Before you start.** Read [From the mesh to real space](theory/4-interpolation.md#from-the-mesh-to-real-space). It explains why a force constant is assigned to the closest copy of an atom and what an anchor is.
 
 **In short.** Create `OrderInterpolator(model, coefficients)` and call `tensor(points)` with $N$ wavevectors that add up to a vector of integers. If you need only a few displacement patterns, use `contract`, which avoids building the whole tensor. The interpolation is exact on the mesh. Between mesh points its error depends on the range of the forces, so compare two meshes.
 
 ## Usage
 
-Use fitted real coefficients with the same `OrderMesh` that defined their basis. Each of the $N$ legs has one incoming reduced wavevector. The sum must be integral. Cartesian indices run over $x,y,z$ within each atom. Values are energy derivatives per primitive cell in $\mathrm{eV}/\mathrm{Å}^N$ with the positive Fourier sign on displacements. Supply masses, normal-coordinate factors and energy factorials separately. The example specifies weighted anchors to match the default quartic loop in `SelfEnergy`. Here `u` is a displacement pattern at $q$ and `engine` is the [self-energy calculator](SELF_ENERGY.md).
+`model4` is an `OrderMesh` of order 4 and `coefficients4` the result of its fit. In this example `u` is the displacement pattern of a mode at $q$, a vector of length $3n_a$, and `engine` is a [`SelfEnergy`](SELF_ENERGY.md) object.
 
 ```python
 import numpy as np
@@ -23,67 +23,78 @@ block = fc4.contract(incoming, [u.conj(), u], packing="weighted")
 shift = engine.shifts(q, 300, epsilon=0.1, quartic=fc4)
 ```
 
-Here `u` is a Cartesian vector of length three times the number of atoms. The contraction consumes the first $k$ vectors in order and leaves the other axes free. All products are bilinear. Choose any needed conjugations explicitly. The example's `engine` is a compatible `SelfEnergy` object. The exact mesh tuple interface remains available for larger models.
+* `tensor` returns the energy derivatives per primitive cell in $\mathrm{eV}/\mathrm{Å}^N$. The Cartesian indices run over $x,y,z$ within each atom. Masses, eigenvectors and the factor $1/N!$ are not included.
+* `contract` multiplies the first legs by the given vectors, in order, and leaves the other legs free. It does not conjugate the vectors, so pass the conjugates where you need them.
+* `packing` selects one of the methods [below](#choice-of-the-anchor). `"weighted"` is the default of `SelfEnergy`.
+* `OrderInterpolator.from_tensors(model, data)` takes a tensor from another source. `data` maps every ordered tuple of the mesh to its tensor. The code checks permutation symmetry, time reversal and the acoustic sum rule, but not the space group.
 
 ## Unfolded force constants
 
-Use `fc4.real_space([0,1,0,1], [[0,0,0],[1,0,0],[0,0,0],[1,0,0]])` for the Cartesian block on a particular four-site cluster. Atom indices are zero-based. Cell indices are signed primitive translations. The result has shape $(3,3,3,3)$ and contains the image weights. A common lattice translation leaves the block unchanged. For one selected cluster this evaluates the filter by convolving differences of image lists on demand, so the calculation is independent of any reciprocal sampling grid used to query the interpolator. Each extra filter leg can move its original site by a difference of two shortest images. The explicit cluster lookup prioritizes low memory over throughput.
+`real_space` returns the force constants of one cluster of atoms as an array with one Cartesian axis per atom:
+
+```python
+fc4.real_space([0, 1, 0, 1], [[0, 0, 0], [1, 0, 0], [0, 0, 0], [1, 0, 0]])  # shape (3, 3, 3, 3)
+```
+
+The first argument lists the atoms, counted from zero, and the second their cells. The shares of equally close copies are included. A common translation of all atoms does not change the result. The function is meant for looking up single clusters and is slow for many.
+
+## Choice of the anchor
+
+The interpolation needs a reference atom, the anchor, from which the closest copies of the other atoms are determined. All choices agree on the mesh. Between the mesh points they differ if the interactions reach the boundary of the supercell.
+
+| `packing` | Method | Permutation symmetry | Acoustic sum rule | `real_space` |
+|---|---|---|---|---|
+| `"first"` | The first atom is the anchor, as in Fu's paper | can be violated | can be violated | yes |
+| `"mean"` | Average over the $N$ possible anchors | exact | can be violated | no |
+| `"weighted"` | Average with weights that depend on the wavevectors | exact | exact | no |
+| `"projected"` | Average, then projection of the uniform translations | exact | exact | yes |
+| `"symmetric"` | Like `"first"` if the anchor does not matter, otherwise like `"projected"`. The default | exact | exact | yes |
+
+**Which one to use.** For phonon interactions use `"weighted"`, the default of `SelfEnergy`. It keeps the leading coupling of long acoustic waves, which the projection can remove. In a [test on graphene](../dft/graphene/packing_comparison/README.md) the projection removed the first area derivative along the symmetric path. For force constants in real space use the default, `"symmetric"`. To add contributions from several models use `"projected"`, which is the same linear operation for every input. `"mean"` is useful for finding out what the projection changes.
+
+**Weighted average.** The weight of leg $i$ is proportional to $\sum_L\sin^2(\pi q_i\cdot L)$. To choose the lattice vectors $L$, count two of them as equivalent if they differ by twice a lattice vector. Besides the class that contains zero there are seven classes, and the sum runs over the shortest vectors of each. A leg at $\Gamma$ has the weight zero if another leg is away from $\Gamma$, and the acoustic sum rule follows. If all wavevectors approach $\Gamma$ together, the weights depend on the direction of approach. The weights have no finite range in real space, so `real_space` does not support them.
+
+**Projection.** Let atom $b$ be the reference, and let $w_{b\kappa}(q)$ be the phase of atom $\kappa$, averaged over all $n$ cells with the closest copies relative to $b$. Every leg of the tensor is multiplied by
+
+$$
+P_b(q)=\Bigl[\mathbf 1-\frac{w_b(q)\,w_b(q)^\dagger}{n_a}\Bigr]\otimes\mathbf 1_3 ,
+$$
+
+and the results are averaged over the $n_a$ reference atoms. At mesh points other than $\Gamma$ the phases add up to zero and $P_b=\mathbf 1$. At $\Gamma$ all $w_{b\kappa}=1$ and $P_b$ removes the uniform translations, which the fitted tensor does not contain. The values on the mesh therefore do not change. Between mesh points the projection enforces the acoustic sum rule for any wavevectors of the other legs. It extends the range of the force constants by a difference of two closest copies per leg.
+
+The `"symmetric"` packing ignores force constants below $10^{-13}$ of the largest when it decides whether the anchor matters.
 
 ## Real-space representation
 
-For $m$ mesh points, fix the first leg at cell zero. Fourier invert the $N-1$ free legs with one factor of $1/m$ each. The resulting real `blocks` have alternating site and Cartesian axes. The anchor site ranges over the primitive basis. Every free site index is cell index times atom count plus basis index. The `cells` array uses integer translations. Each pair shares a shortest-image list in `images`, starting at `offsets` with length `counts`. Ties share equal weight. This factorization avoids expanding the Cartesian product of tied positions.
+The inverse Fourier transform fixes the first atom in cell 0 and transforms the other $N-1$ legs, with a factor $1/n$ for each. The result is real and has $n^{N-1}(3n_a)^N$ entries.
 
-* `packing="first"` evaluates this anchored expansion and reproduces the existing cubic first-anchor convention.
-* `packing="weighted"` weights the $N$ choices of anchor in reciprocal space. Each anchor receives a normalized sum of squared sines over the shortest vectors of every nonzero lattice parity class. A $\Gamma$ leg has zero anchor weight when any other leg is away from $\Gamma$. The non-anchor acoustic sum then vanishes. This preserves exchange and translations. Simultaneous approach of all legs to $\Gamma$ can yield direction-dependent slopes. The weights generally have infinite Fourier support, so `real_space` rejects this mode.
-* `packing="mean"` averages the $N$ choices equally with no acoustic filter. It preserves permutation symmetry and can violate the translation sum off mesh. Use it to diagnose the projection separately. `real_space` accepts `"first"`, `"symmetric"` and `"projected"`, and rejects `"mean"` and `"weighted"`.
-* `packing="symmetric"` is the default for finite-support real-space replay and its matching Fourier transform. Consistent unique shortest images on all significant clusters let every leg serve as anchor with identical output. Otherwise the code averages the $N$ anchor choices, puts the output axes back in input order and applies the acoustic correction below.
-* `packing="projected"` always applies the symmetric construction. Use this fixed linear map for comparing or summing separate contributions to a model. Automatic detection in symmetric mode ignores blocks below a relative threshold of $10^{-13}$ and can choose different packing for different inputs.
+| Attribute | Content |
+|---|---|
+| `blocks` | Force constants, with alternating site and Cartesian axes. A site index is the cell index times $n_a$ plus the atom index |
+| `cells` | Lattice vectors of the cells |
+| `images`, `offsets`, `counts` | Closest copies for each pair of atoms. The list of a pair starts at `offsets` and has the length `counts` |
 
-For long-wavelength acoustic vertices select `packing="weighted"` explicitly. On the [archived graphene test](../dft/graphene/packing_comparison/README.md) the finite projection removed the physical first area slope along the symmetric phonon path. Compare mesh sizes before using interpolated derivatives. The following finite-support construction applies to symmetric and projected modes.
+The copies are stored for pairs and not for whole clusters, which keeps the lists short.
 
-For reference site $b$, let $w_{bi}(q)$ be the mean phase over all $m$ cells for free atom $i$, using the tied images relative to $b$. With a primitive basis of size $a$, apply the following operator independently to every leg, using the same $b$ on all legs. Average the resulting tensors over $b$.
+## Large meshes
 
-$$
-P_b(q)=\bigl[I-w_b(q) w_b(q)^\dagger/a\bigr]\otimes I_3.
-$$
+By default an array may have up to 50 million entries, set by `max_elements`. For larger tensors `backend="auto"` changes from the dense to the blocked storage. The results are the same.
 
-At nonzero mesh points the characters sum to zero. At $\Gamma$ the weights are all one, so the operator removes a uniform translation. Every fitted mesh value already satisfies this condition. The operation therefore preserves the entire input mesh and enforces the acoustic sum rule for arbitrary momenta on the other legs. It is an orthogonal projection at $\Gamma$. At generic $q$ it is a finite Fourier filter. Because each phase product uses only differences of two finite image vectors, the result has finite real-space support. The correction can extend the range beyond the original shortest images. The stored blocks and image lists together with these filters define the packed tensor.
+* `backend="dense"` stores the complete array described above.
+* `backend="blocked"` stores each set of free atoms only once, because a permutation of the atoms gives the same force constants. This leaves $\binom{n+N-2}{N-1}(3n_a)^N$ entries. In this mode `blocks` has a different layout, so use `real_space` to read force constants.
 
-Averaging the anchors preserves exchange of incoming legs and their Cartesian axes. Averaging over reference sites preserves the symmetry of the crystal compatible with the measurement supercell. Choosing a different primitive basis or wrapping atoms requires transforming reduced momenta and the corresponding cell phases. Image ties use physical Cartesian distances.
+The limit applies to single arrays. The process needs additional memory for work arrays and for the symmetry basis, which can be the larger part. The blocked mode deletes each basis after use, which saves memory and costs time if it is needed again. For a separate projection, `model.project(representatives, cache_basis=False)` does the same.
 
-## Scope and cost
+The table shows the construction of interpolators for graphene from an analytic bond model, each in a separate process on macOS. The error is the largest deviation from the exact tensor at one random set of wavevectors between the mesh points.
 
-The symmetric correction is a package extension. Off-mesh values depend on image assignments when the supercell folds multiple interactions together. Compare supercells to establish convergence. This construction enforces translations and permutations. Rotational sum rules and long-range electrostatic derivatives require separate treatment.
-
-For $m$ mesh points and $d$ Cartesian coordinates the dense inverse uses $m^{N-1}d^N$ entries per grid. The default ceiling is 50 million entries per transform array. The blocked algorithm described below takes over automatically at this threshold. Allow additional memory for complex work arrays and the symmetry basis. For two-atom graphene on the three-point $K$ mesh the stored quintic real array occupies $5{,}038{,}848$ bytes. Large meshes can exceed the limit even if their irreducible derivative count is modest. Use `OrderInterpolator.from_tensors(model, data)` for a mapping containing every ordered momentum tuple. The reader checks the momentum grid, permutation symmetry, time reversal and acoustic sum rule. Imported tensors are assumed to obey space-group covariance.
-
-Run `python -m unittest tests.test_order_interpolate tests.test_self_energy`. These tests include a skew cell, exact bond models, nonsymmorphic operations, Cartesian tensor contractions and a direct real-space symmetry check by Fourier inversion.
-
-## Bounded inverse for large arrays
-
-With $m$ momenta, $d$ Cartesian coordinates and $N$ legs, the old dense grid has $m^{N-1}d^N$ entries. `backend="auto"` retains dense ordering for small inputs and switches to `"blocked"` when this exceeds `max_elements`. Pass `backend="dense"` to require the original array layout. Use `backend="blocked"` explicitly for early compression. These are storage choices. Both support the same packing conventions and all tensor, mode and cluster queries.
-
-1. Store only sorted momentum tuples including the anchor. Repeated labels must be symmetric in the associated Cartesian axes. The fitted path requests these representatives directly. Full external tensor mappings still undergo checks for all permutations.
-2. Expand component batches using the inverse leg shuffle and evaluate one finite Fourier transform per free axis. Each complex work grid has at most $524{,}288$ elements unless a single component already exceeds that number. The chunk size also respects the user limit.
-3. Keep one real tensor for each sorted tuple of free cells. Exchanging cells also exchanges the corresponding Cartesian axes. This leaves $\binom{m+N-2}{N-1}d^N$ stored real entries. Incoming and outgoing sorting use the same physical leg symmetry with different anchor rules.
-4. Reconstruct one anchor atom and one first free translation at a time. The method checks the size of the persistent array, each expanded slab and a one-component transform before starting. `max_elements` bounds array length. Total resident memory includes additional NumPy and symmetry workspaces. The real-space `blocks` array in blocked mode is indexed by the sorted free-cell combination followed by $N$ primitive Cartesian indices. Use `real_space` for image-weighted force constants.
-
-The blocked coefficient path requests `OrderMesh.tensors(..., cache_basis=False)`. It releases newly built QR bases between orbits. Previously cached bases remain owned by the caller. For a separate projection use `model.project(representatives, cache_basis=False)`. Rebuilding a discarded basis costs time. Large orbit QR workspaces, dense measurement designs, existing caller-owned tensors and full Cartesian output can independently dominate memory.
-
-### Memory and time
-
-Separate local Python processes on macOS, reported by getrusage, including interpreter, model, input generation and queries. The analytic source generates ordered arrays as views of unique blocks from a graphene bond polynomial. Each probe checks one representative from every space-group orbit and one random momentum-conserving point away from the grid. Timings below cover construction of the interpolator only.
-
-| Order | Mesh | Algorithm | Dense entries | Stored real entries | Peak RSS MiB | Build seconds | Largest off-mesh component error |
+| Order | Mesh | Storage | Dense entries | Stored real entries | Peak memory ($\mathrm{MiB}$) | Time ($\mathrm{s}$) | Largest error |
 |---:|---|---|---:|---:|---:|---:|---:|
 | $4$ | $3\times3$ | dense | $944{,}784$ | $944{,}784$ | $105.5$ | $0.10$ | $8.90\times10^{-16}$ |
 | $4$ | $3\times3$ | blocked | $944{,}784$ | $213{,}840$ | $87.5$ | $0.06$ | $5.39\times10^{-16}$ |
 | $5$ | $3\times3$ | auto, then blocked | $51{,}018{,}336$ | $3{,}849{,}120$ | $284.9$ | $1.77$ | $5.80\times10^{-16}$ |
 | $5$ | twice $K$ | auto, then blocked | $161{,}243{,}136$ | $10{,}614{,}240$ | $556.3$ | $6.35$ | $1.29\times10^{-15}$ |
 
-The fitted-coordinate $3\times3$ quintic run exercised all $16{,}355$ parameters on 27 orbits. Projection and reconstruction together peaked at 2,743 MiB, including 2,711 MiB already seen during preparation. This run recovered the off-mesh analytic tensor within $5.3\times10^{-13}$. Independent random coefficients replayed the orbit samples within $2.42\times10^{-13}$. The 12-point example uses analytic ordered input. The larger fitted QR problem remains a separate scaling challenge.
-
-Run the following commands one process at a time. Timings vary with BLAS threads and hardware.
+These runs start from tensors. Starting from all $16{,}355$ coefficients of the fifth-order $3\times3$ mesh takes $2{,}743\ \mathrm{MiB}$, nearly all of it for the symmetry basis. To repeat the measurements, run these commands one at a time in a copy of the repository:
 
 ```sh
 python -m benchmarks.check_order_memory --order 4 --backend dense
@@ -94,17 +105,20 @@ python -m benchmarks.check_order_memory --source model
 python -m benchmarks.check_order_memory --source random
 ```
 
-## Numerical checks
+## Tests and limits
 
-Using independent nearest-neighbour bond polynomials on graphene's three-point $K$ mesh, the off-mesh maximum absolute errors in the fourth and fifth derivatives were $4.4\times10^{-15}$ and $8.0\times10^{-15}$. These are analytic tests.
+```sh
+python -m unittest tests.test_order_interpolate tests.test_self_energy
+```
 
-For a deliberately image-aliased allowed tensor (NumPy seed 1, standard normal coordinates, momentum seed 528 as in the tests), the following are maximum absolute component errors. Permutation cycles change both $q$ and output axes. The acoustic column sums over sites on the first leg at $\Gamma$.
+* **Resolved interactions.** For springs between nearest neighbours on the $K$ mesh of graphene, the interpolated fourth and fifth derivatives agree with the exact ones to $4.4\times10^{-15}$ and $8.0\times10^{-15}$. The tests also cover a skew cell, three-body forces and nonsymmorphic crystals.
+* **Unresolved interactions.** The next table uses a random tensor with the allowed symmetry, whose interactions reach the supercell boundary. It lists the largest violation of permutation symmetry and of the acoustic sum rule between the mesh points.
 
-| Order | Packing | Permutation | Acoustic |
+| Order | Packing | Permutation | Acoustic sum rule |
 |---|---|---:|---:|
-| $4$ | First | $0.1313$ | $0.2197$ |
-| $4$ | Symmetric | $3.11\times10^{-17}$ | $7.0\times10^{-18}$ |
-| $5$ | First | $0.2698$ | $0.2056$ |
-| $5$ | Symmetric | $3.11\times10^{-17}$ | $7.0\times10^{-18}$ |
+| $4$ | `"first"` | $0.1313$ | $0.2197$ |
+| $4$ | `"symmetric"` | $3.11\times10^{-17}$ | $7.0\times10^{-18}$ |
+| $5$ | `"first"` | $0.2698$ | $0.2056$ |
+| $5$ | `"symmetric"` | $3.11\times10^{-17}$ | $7.0\times10^{-18}$ |
 
-Replaying all ordered mesh tuples on those two models gave maximum errors of $6.70\times10^{-16}$ for quartic and $1.50\times10^{-14}$ for quintic. The aliased test checks identities. The bond and three-site tests use explicit analytic tensors and check absolute off-mesh accuracy for resolved interactions.
+Exact symmetry does not mean that the interpolated values are accurate. If the supercell is too small, they depend on the packing, and only a larger supercell helps. Compare supercells before you use the interpolated values. The interpolation does not enforce rotational invariance and does not treat dipole interactions separately.

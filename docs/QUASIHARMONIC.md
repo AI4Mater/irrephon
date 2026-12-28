@@ -1,6 +1,6 @@
 # Thermal expansion and elastic constants
 
-This guide shows how to get the shape of a crystal, its elastic constants and its sound velocities at any temperature and stress.
+This guide explains how to calculate the lattice parameters of a crystal, its elastic constants and its sound velocities at any temperature and stress.
 
 **Before you start.** You need a relaxed crystal and a way to calculate stresses or energies and phonons of strained cells. [Strain and the quasiharmonic approximation](theory/5-strain.md) explains the theory on a chain.
 
@@ -14,13 +14,13 @@ $$
 F(T,\varepsilon)=V(\varepsilon)+\frac{1}{N_q}\sum_{qj}\left[\frac{h f_{qj}(\varepsilon)}{2}+k_BT\ln\left(1-e^{-h f_{qj}(\varepsilon)/k_BT}\right)\right].
 $$
 
-$V$ is the energy of the crystal at rest. The phonons are harmonic in each strained cell, but their frequencies depend on the strain. The crystal takes the strain at which $F$ balances the applied stress.
+$V$ is the energy per primitive cell with the atoms at rest, and $h$ is Planck's constant. The phonons are harmonic in each strained cell, but their frequencies depend on the strain. Without stress the crystal has the strain at which $F$ is smallest.
 
-**Symmetry reduces the work.** If a rotation belongs to the point group, a strain and its rotated copy have the same $V$ and the same free energy. Both functions can therefore contain only polynomials of the strain that no such rotation changes. A cubic crystal has $1$, $3$, $6$ and $11$ of them at orders $1$ to $4$. Without symmetry there would be $6$, $21$, $56$ and $126$. `design_strains` looks for a small set of strains that determines them all. A calculated stress has six components and an energy is one number, so stresses need fewer cells. For all orders up to four, a cubic crystal needs $13$ cells with stresses and $45$ with energies.
+**Symmetry reduces the work.** A strain and its image under an operation of the point group have the same energy and the same free energy. Expanded in powers of the strain, both functions therefore contain only polynomials that the point group leaves unchanged. A cubic crystal has $1$, $3$, $6$ and $11$ independent ones at orders $1$ to $4$. Without symmetry there would be $6$, $21$, $56$ and $126$. `design_strains` looks for a small set of strains that determines them all. A calculated stress has six components and an energy is one number, so stresses need fewer cells. For all orders up to four, a cubic crystal needs $13$ cells with stresses and $45$ with energies.
 
 ## Example
 
-One atom per cell of a tetragonal crystal, with Morse bonds. The function `bonds` gives the energy, the stress and the phonons of a strained cell. In a real calculation these numbers come from your force calculator.
+The example is a tetragonal crystal with one atom per cell and Morse bonds. The function `bonds` gives the energy, the stress and the phonons of a strained cell. In a real calculation these numbers come from your force calculator.
 
 ```python
 import numpy as np
@@ -51,7 +51,7 @@ def bonds(strain, alpha=1.6):
     return 160.2176634 * stress, HarmonicModel(strained, pairs)
 ```
 
-First the elastic energy, here to fourth order.
+The first step is the elastic energy, here to fourth order.
 
 ```python
 from irrephon import design_strains, fit_strain_energy
@@ -74,9 +74,9 @@ static elastic constants in GPa
  [  0.    0.    0.    0.    0.  113.9]]
 ```
 
-The misfit measures the terms above fourth order. It falls quickly with the amplitude. Order four needs at least two amplitudes.
+The misfit measures the terms above fourth order. It decreases rapidly with the amplitude. Order four needs at least two amplitudes.
 
-Now the phonons. Their free energy is one number for each cell, so this design uses `source="energy"`. Second order in the strain is the default of `Quasiharmonic`.
+The second step is the phonons. Their free energy is one number for each cell, so this design uses `source="energy"`. Second order in the strain is the default of `Quasiharmonic`.
 
 ```python
 from irrephon import Quasiharmonic
@@ -101,7 +101,7 @@ for t in (0, 100, 300, 600):
 
 The lattice is larger than the $3\ \mathrm{Å}$ and $3.6\ \mathrm{Å}$ at rest even at $0\ \mathrm{K}$. This is the effect of zero-point motion. The two axes expand by different amounts, which no function of the volume alone can describe.
 
-The same object gives the elastic constants of the warm crystal, also under pressure.
+The same object gives the elastic constants at a temperature and pressure.
 
 ```python
 s = qha.state(300, pressure=2.0)
@@ -117,7 +117,7 @@ C11, C33 isothermal [372.2 446.6] adiabatic [373.9 449.2]
 sound along c in m/s [ 9710.  9710. 20860.]
 ```
 
-Sound is too fast for heat to flow between the crests and troughs of the wave, so its speed follows from the adiabatic constants. They are the default of `sound_velocities`.
+A sound wave is too fast for heat to flow, so its speed follows from the adiabatic constants. They are the default of `sound_velocities`.
 
 ## Expansion of the force constants in the strain
 
@@ -127,7 +127,7 @@ $$
 \Phi_q(\varepsilon)=\Phi_q+\sum_i\frac{\partial\Phi_q}{\partial\varepsilon_i}\varepsilon_i+\frac12\sum_{ij}\frac{\partial^2\Phi_q}{\partial\varepsilon_i\,\partial\varepsilon_j}\varepsilon_i\varepsilon_j+\dots
 $$
 
-Between symmetry-adapted displacements and strains, these coefficients are the irreducible derivatives of the paper. A rotated strain gives rotated force constants, so each calculated cell also supplies all its symmetry copies. The design for this fit is `source="phonons"`. It needs as many cells as the free energy does, $7$ for a cubic crystal at second order and $13$ for this tetragonal one.
+In symmetry-adapted displacements and strains, these coefficients are the irreducible derivatives of the paper. A rotated strain gives rotated force constants, so each calculated cell also provides the force constants of all equivalent strains. The design for this fit is `source="phonons"`. It needs as many cells as the free energy does, $7$ for a cubic crystal at second order and $13$ for this tetragonal one.
 
 ```python
 from irrephon import StrainExpansion
@@ -148,7 +148,7 @@ expansion  [11.993 14.131 17.767] THz
 calculated [11.993 14.132 17.768] THz
 ```
 
-This strain leaves no rotation or mirror of the crystal, and it was not among the calculated cells. The method `derivative` returns the strain derivatives of $\Phi_q$. `Quasiharmonic` accepts the expansion in place of the list of models.
+This strain breaks all rotations and mirrors of the crystal, and it was not among the calculated cells. The method `derivative` returns the strain derivatives of $\Phi_q$. `Quasiharmonic` accepts the expansion in place of the list of models.
 
 ```python
 s = Quasiharmonic(crystal, energy, expansion, mesh=(6, 6, 6)).state(300)
@@ -161,7 +161,7 @@ print(f"300 K  a {s.lattice[0, 0]:.4f} Å  c {s.lattice[2, 2]:.4f} Å")
 
 Here `mesh` is the supercell of the harmonic calculations. Both routes give the same lattice, and their elastic constants differ by less than half a percent at $600\ \mathrm{K}$. If you only need thermal expansion and elastic constants, the list of models is enough. `at` does not check whether a strain lies inside the sampled range, whose size is `expansion.extent`. `expansion.residual` is the misfit relative to the change of the force constants with strain.
 
-## Which cells to calculate
+## Choice of the strained cells
 
 * **Only thermal expansion.** Pass `symmetric=True` to `design_strains`, `fit_strain_energy` and `Quasiharmonic`. The strains then keep the full symmetry of the crystal, and a cubic crystal needs just a few volumes. Elastic constants need the lower symmetry.
 * **Large strain.** A polynomial describes the sampled strains and is unreliable beyond them. `state` warns if the equilibrium leaves the sampled range. Add cells with larger amplitudes, and raise the order if the residual grows.
@@ -190,6 +190,6 @@ For the phonons, build each strained cell, plan its harmonic calculation with `d
 
 ## Limits
 
-The phonons are harmonic at each strain. The method leaves out the shift and the broadening of phonons by collisions, which grow with temperature. It needs real frequencies in every strained cell and stops at an unstable mode.
+The phonons are harmonic at each strain. The method does not include the shifts and widths of the phonons due to their interactions, which grow with temperature. It needs real frequencies in every strained cell and stops at an unstable mode.
 
 `python -m benchmarks.reproduce_quasiharmonic` starts from the derivatives of $\mathrm{ThO_2}$ printed in the paper and calculates the lattice parameter and the adiabatic elastic constants at $0$ and $300\ \mathrm{K}$. For three density functionals the lattice parameters agree with the printed ones within $0.001\ \mathrm{Å}$ and the elastic constants within $1\ \mathrm{GPa}$.

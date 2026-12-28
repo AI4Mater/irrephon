@@ -1,70 +1,84 @@
-# Cubic interpolation and mode Grüneisen parameters
+# Grüneisen parameters
 
-This guide shows how to use fitted cubic derivatives at wavevectors outside the mesh, and how to get the change of phonon frequencies with volume from them.
+This guide explains how to calculate the change of phonon frequencies with volume or strain from cubic force constants, and how to check it with strained cells.
 
-**Before you start.** You need a harmonic model and a cubic fit. [Strain](theory/5-strain.md) explains why cubic terms determine Grüneisen parameters. [Step 6 of the tutorial](tutorial.md) computes them and checks them against a direct calculation.
+**Before you start.** You need a harmonic model and a cubic fit. [Strain](theory/5-strain.md) explains why cubic terms determine Grüneisen parameters. [Step 6 of the tutorial](tutorial.md) is a complete small example.
 
-**In short.** `OrderInterpolator(model, x)` evaluates the cubic tensor anywhere. `StrainResponse` combines it with the harmonic model and returns $\gamma$ for each mode. If the strained crystal allows internal motion by symmetry, decide whether to hold fractional coordinates fixed or let the atoms relax. For polar crystals read the section on [other strains and polar crystals](#other-strains-and-polar-crystals) first. As an independent test, [direct strain calculations](#direct-strain-calculations) give the same quantity from phonons at two volumes.
+**In short.** `StrainResponse(cubic, pairs)` combines the interpolated cubic force constants with the harmonic model. `response.modes(q).gamma` contains the Grüneisen parameter of each mode at $q$. Three questions need an answer first:
 
-## How it works
-
-First transform the fitted cubic tensor from the wavevector mesh to real space. Then contract one of its three displacement indices with the motion of each atom under a uniform dilation. The two remaining indices describe the change in harmonic force constants. See Fu et al., PRB 100, 014303 (2019), Sec. II H, Eqs. (25)–(30), (50)–(51), and [Fu's thesis](https://doi.org/10.7916/d8-wkbr-m336) §§3.2 and 5.1.
+* **Which strain?** The default is a change of volume. Use `dimensions=2` for a sheet, or give a strain tensor.
+* **Do the atoms relax?** If the strain allows internal shifts of the atoms, choose between fixed fractional coordinates and `relax=True`.
+* **Is the crystal polar?** Then the strain derivative of the dipole term is needed as well, see [polar crystals](#polar-crystals).
 
 ## Usage
 
-Given `model = OrderMesh(crystal, mesh, 3)`, a fitted vector `x`, and harmonic `Pair` objects in the same primitive cell and site order:
+`model` is `OrderMesh(crystal, mesh, 3)`, `x` the coefficients of its fit, and `pairs` the harmonic force constants of the same primitive cell.
 
 ```python
 from irrephon import OrderInterpolator, StrainResponse
 
 fc3 = OrderInterpolator(model, x)
-tensor = fc3.tensor([[.1, .2, 0], [.2, .1, 0], [-.3, -.3, 0]], packing="weighted")
 response = StrainResponse(fc3, pairs, dimensions=2, relax=False)
 modes = response.modes([1/3, 1/3, 0])
 print(modes.frequencies, modes.gamma)
 ```
 
-Use the fitted coefficients in `model.orbits` order. The printed graphene invariants use a different basis. See [named derivatives](IRREDUCIBLE.md). For an external Cartesian tensor use `OrderInterpolator.from_tensors(model, blocks)`, where `model.ordered_keys()` lists the required keys. Each is an ordered triple of indices into `model.points`. The complete tensor must obey permutation, time reversal and the acoustic sum rule.
+`modes.frequencies` are in $\mathrm{THz}$, negative for unstable modes. $\gamma$ is NaN for modes with zero, unresolved or imaginary frequency. For a tensor from another source use `OrderInterpolator.from_tensors(model, blocks)`, where `model.ordered_keys()` lists the required tuples of wavevectors.
 
-## Fourier convention
+## Definition of the strain
 
-Each of the three legs is an incoming reduced wavevector. Their sum must be reciprocal. With cell-phase displacements $u(R)=\sum_q e^{2\pi i q\cdot R}u(q)$, the Cartesian energy tensor has positive Fourier phases. The inverse uses negative phases and normalization $1/N_q^2$ on the two free legs. This follows the package energy convention. The output has shape $(3n,3n,3n)$ in atom-major Cartesian order and units $\mathrm{eV}/\mathrm{Å}^3$, without masses or a factorial.
+The lattice changes from $A$ to $(1+sE)A$, or $e^{sE}A$, which is the same to first order. The reduced wavevector $q$ is fixed.
 
-`fc3.real_space(atoms, cells)` returns the real block of one cluster of three atoms. [Real-space representation](ORDER_INTERPOLATION.md#real-space-representation) describes how the blocks are stored. For each leg relative to the first atom, the anchor, all shortest interatomic images share equal weight. Taking the product of the two mean phases implements the image multiplicities of Eq. (29).
+| Argument | $E$ | $s$ | $\gamma$ |
+|---|---|---|---|
+| `dimensions=3` (default) | $\mathbf 1/3$ | logarithm of the volume | $-\partial\ln\omega/\partial\ln\Omega$ |
+| `dimensions=2` | $P/2$, where $P$ projects onto the plane of the first two lattice vectors | logarithm of the area | $-\partial\ln\omega/\partial\ln(\text{area})$ |
+| `dimensions=1` | $P$ onto the first lattice vector | logarithm of the length | $-\partial\ln\omega/\partial\ln(\text{length})$ |
+| `strain=E` | any symmetric Cartesian matrix, such as `np.diag([0, 0, 1])` | amplitude | $-\partial\ln\omega/\partial s$ |
 
-Fu's construction anchors the first atom. Request it with `tensor(Q, packing="first")`. `StrainResponse` uses it too. It has finite real-space support. When the mesh aliases interactions, changing the anchor can change an off-mesh result even after permuting tensor indices back. The default, `packing="symmetric"`, removes this ambiguity with a [projection](ORDER_INTERPOLATION.md#real-space-representation) that can also change the tensor away from the mesh.
+For a sheet, put the vacuum direction last and perpendicular to the plane, so that the strain does not change it. If you define $s$ as the linear strain along both axes of a sheet, $\gamma$ is twice as large.
 
-To average over the three choices of anchor with momentum-dependent weights, request `tensor(Q, packing="weighted")`. The weight for leg $i$ is proportional to $\sum_R\sin^2(\pi q_i\cdot R)$. We use all shortest translations in each of the seven nonzero parity classes of the direct lattice modulo twice that lattice. A unimodular basis change permutes these classes. Including all ties retains point symmetry, and the classes span even a highly anisotropic lattice.
+## What it computes
 
-This optional average preserves leg permutations and suppresses a $\Gamma$ anchor so that translations on that leg sum to zero. All of these choices agree on the mesh. The weights can depend on the approach direction at simultaneous $\Gamma$, where the interpolated tensor may lack a linear derivative. Avoid using the average as a compact real-space model or where all three wavevectors approach $\Gamma$ together.
-
-## Strain and normalization
-
-At fixed reduced $q$, $s=\ln(V_d/V_{d,0})$ for length, area or volume. The infinitesimal deformation is $P_d/d$, where $P_d$ projects onto the first $d$ lattice columns. Use `dimensions=2` for a sheet spanned by the first two columns. This keeps a perpendicular vacuum direction fixed. A tilted third vector also strains through its in-plane projection. The default is 3. For uniform in-plane linear strain the log-frequency slope is twice the area slope.
-
-With $r_{ac}(U)=A(U+\tau_c-\tau_a)$, the ordered unweighted derivative from Eq. (50) is
+The strain derivative of the harmonic force constants is a sum over the cubic ones, [PRB](https://doi.org/10.1103/PhysRevB.100.014303) Eq. (50):
 
 $$
-H_{a i,b j}(q)=\sum_{T,U,c,k}\Phi^{(3)}_{0a i,Tb j,Uc k}
- e^{2\pi i q\cdot T}
- [P_d r_{ac}(U)/d + z_c-z_a]_k .
+\frac{\partial\Phi_{\kappa\alpha,\kappa'\beta}(q)}{\partial s}=\sum_{R,R''\kappa''\lambda}\Phi_{0\kappa\alpha,\,R\kappa'\beta,\,R''\kappa''\lambda}\;e^{2\pi i\,q\cdot R}\,
+\bigl[E\,r+z_{\kappa''}-z_\kappa\bigr]_\lambda ,\qquad r=A(R''+x_{\kappa''}-x_\kappa).
 $$
 
-The uniform acoustic eigenvector cancels the atom-count normalization. Subtracting the anchor motion uses the acoustic sum rule. For clamped fractional coordinates $z=0$. With `relax=True`, the code solves static harmonic force balance for the additional Cartesian shift per unit $s$ in the optical subspace. This requires equilibrated, reciprocal harmonic constants satisfying the acoustic rule and positive optical stiffness. `response.internal` stores the shifts in $\mathrm{Å}$ per unit $s$ with zero mean. Internal relaxation is a static extension beyond the fixed-basis example in the paper.
+The indices $\alpha$, $\beta$ and $\lambda$ are Cartesian directions. The vector $r$ points from atom $\kappa$ in cell 0 to atom $\kappa''$ in cell $R''$. The bracket is the relative displacement of the two atoms per unit of $s$, with the internal shifts $z$ of the next section. `force_derivative(q)` returns this matrix in $\mathrm{eV}/\mathrm{Å}^2$. `derivative(q)` divides it by $\sqrt{m_\kappa m_{\kappa'}}$ and returns $\partial\mathcal D/\partial s$. For an eigenvalue $\omega_j^2$ with the eigenvector $e_j$,
 
-For relaxation the equilibrium atomic forces must vanish. Residual stress is allowed. The response is at zero macroscopic field, as in a periodic DFT cell. The solver removes the uniform component of the affine drive and reports its norm divided by the drive norm as `affine_imbalance`. When symmetry cancels the drive, this ratio can be large even for negligible forces. Warnings and rejection require a removed norm above both $10^{-10}\ \mathrm{eV}/\mathrm{Å}$ and $10^{-8}$ times the root sum of squared individual bond contributions. Above that floor, fractions over $10^{-8}$ warn and fractions over $10\%$ raise. Check internal shifts across mesh sizes to assess convergence.
+$$
+\gamma_j=-\frac1{2\omega_j^2}\,e_j^\dagger\,\frac{\partial\mathcal D}{\partial s}\,e_j .
+$$
 
-`force_derivative(q, raw=True)` returns $H$. The default takes its Hermitian part, averaging the two phonon anchors. For finite meshes the $\Gamma$ result may couple translations to optical modes. By default the code reports the size of a possible correction without applying it. `acoustic_correction_norm` is the Frobenius norm in $\mathrm{eV}/\mathrm{Å}^2$ and `acoustic_correction_relative` compares it with the Hermitian $\Gamma$ matrix. Above $0.1\%$ the code warns, subject to a numerical floor. A small correction alone cannot establish convergence.
+In a degenerate set the code diagonalizes the matrix $e_i^\dagger(\partial\mathcal D/\partial s)e_j$. `mode_derivatives(D, Dprime)` does the last step for matrices from another source.
 
-With `repair_asr=True` the code replaces the Hermitian $\Gamma$ derivative by $P^T H_{\rm herm}P$, where $P$ subtracts the mass-weighted mean displacement. This preserves the mass-weighted $\Gamma$ optical block for unequal masses. The difference is distributed over shortest bonds, changing derivatives at finite $q$ independently of the cubic tensor. Use this option to assess sensitivity.
+The cubic force constants use the closest copies of the atoms, seen from atom $\kappa$. This is the `"first"` packing of the [interpolation guide](ORDER_INTERPOLATION.md#choice-of-the-anchor), as in Fu's paper. The code then takes the Hermitian part of the result, which averages over the two choices $\kappa$ and $\kappa'$. `raw=True` returns the matrix without this average.
 
-`derivative(q)` applies both inverse square-root mass factors. In a degenerate eigenspace of the mass-weighted dynamical matrix, diagonalize the projected derivative to obtain slopes and the corresponding eigenvectors. For positive eigenvalues $\lambda$, $\gamma=-\lambda'/(2\lambda)$. The returned frequencies are signed $\mathrm{THz}$. Zero, unresolved and unstable modes have NaN $\gamma$. Enforce the harmonic acoustic sum rule on the input pairs. Tiny positive translation eigenvalues above `atol` can give spurious large $\gamma$. Set `response.modes(q, atol=...)` in eigenvalue units ($\mathrm{eV}/(\mathrm{Å}^2\,\mathrm{amu})$). Use `mode_derivatives(D, Dprime)` for matching externally computed mass-weighted matrices, including finite-strain comparisons.
+## Internal relaxation
 
-## Other strains and polar crystals
+With `relax=False` the fractional coordinates stay fixed, $z=0$. With `relax=True` the atoms shift until the harmonic forces vanish:
 
-`StrainResponse(..., strain=E)` replaces the isotropic choice by a symmetric Cartesian tensor per unit $s$, such as `np.diag([0, 0, 1])` for an axial strain.
+$$
+\sum_{R'\kappa'\beta}\Phi_{0\kappa\alpha,R'\kappa'\beta}\,\bigl[E\,r+z_{\kappa'}-z_\kappa\bigr]_\beta=0\quad\text{for every }\kappa,\alpha .
+$$
 
-For a polar crystal pass a [`HarmonicModel`](HARMONIC.md) as `pairs`. We call this model `harmonic` below. Its dipole term enters the frequencies and eigenvectors. The strain derivative of that term needs Born charges and dielectric tensors from two strained cells.
+`response.internal` contains the shifts $z_\kappa$ in $\mathrm{Å}$ per unit of $s$, with zero mean. `relax=z` uses given shifts instead. The calculation assumes that the forces on the atoms vanish at $s=0$ and that all optical modes at $\Gamma$ are stable. The cell may be under stress. As in a periodic DFT cell, there is no macroscopic electric field. Fu's paper keeps the fractional coordinates fixed. The relaxation is an addition of irrephon.
+
+## Checks
+
+Repeat the calculation with a larger cubic mesh. The strain derivative weights each force constant with a distance, so it converges more slowly than the frequencies. In addition the code reports two numbers that should be small.
+
+* **`response.acoustic_correction_relative`.** At $\Gamma$ the strain derivative must not couple uniform translations to optical modes. A finite mesh can violate this. The number is the relative size of the correction that would remove the coupling. Above $0.1\%$ the code warns. `repair_asr=True` applies the correction and distributes it over the shortest bonds, which also changes the result at other wavevectors. Use this option only to estimate the size of the error.
+* **`response.affine_imbalance`.** With `relax=True`, the total force on the cell must vanish. The number is the relative size of the part that does not. If it is not negligible, the code warns above $10^{-8}$ and raises an error above $10\%$.
+
+Small numbers do not prove convergence with the mesh. The harmonic force constants must obey the acoustic sum rule. Otherwise acoustic modes at $\Gamma$ get small positive frequencies and meaningless large values of $\gamma$. `response.modes(q, atol=...)`, in $\mathrm{eV}/(\mathrm{Å}^2\,\mathrm{amu})$, sets the limit below which $\omega^2$ counts as zero.
+
+## Polar crystals
+
+Pass a polar [`HarmonicModel`](HARMONIC.md), called `harmonic` below, in place of `pairs`. The dipole term then enters the frequencies and eigenvectors. Its strain derivative needs Born charges and dielectric tensors from two strained cells:
 
 ```python
 from irrephon.harmonic.nac import NacStrainDerivative
@@ -74,63 +88,72 @@ response = StrainResponse(fc3, harmonic, nac_strain=dipole)
 response.modes([0, 0, 0], q_direction=[1, 0, 0])
 ```
 
-By default the code assumes that the fitted forces include the dipole contribution. The code subtracts the dipole part of the mesh contraction and adds the exact derivative. For a tensor fitted after removing the dipole, pass `full_tensors=False`. Without `nac_strain` the code warns and the dipole part stays as the mesh contraction gives it.
+`nac_minus` and `nac_plus` are `NonanalyticCorrection` objects of the cells with $s=\mp$`step`. Without `nac_strain` the code warns, and the derivatives of longitudinal modes are incomplete.
 
-The subtraction changes values at mesh points too. A fit on a mesh sums all periodic images of a bond, and the contraction assigns them the shortest bond vector. A dipole force constant decays as $1/r^3$ and its gradient times the bond length does as well, so the misassigned images leave a contribution at $\Gamma$ that no mesh size removes. In a point-charge test it was $4$ to $5\%$ of the dynamical-matrix derivative on $2\times2\times2$ through $5\times5\times5$ meshes. The code evaluates the same contraction for the dipole alone and removes it. The far part needs only the measured Born charges and dielectric tensor. Strain dependence of these tensors is interpolated on the mesh and converges with it.
+**Why the dipole part is replaced.** The fitted cubic force constants contain the dipole interaction, summed over all periodic copies. The formula above assigns this sum to the closest copy and multiplies it by the wrong distance. The cubic dipole force constants decay as $1/r^4$. Multiplied by a distance they decay only as $1/r^3$, too slowly for the error to vanish on a large mesh. In a test with point charges it was $4$ to $5\%$ of $\partial\mathcal D/\partial s$ for all meshes from $2\times2\times2$ to $5\times5\times5$. The code therefore subtracts the dipole part of the sum and adds its exact derivative. This also changes the values at mesh points. If you removed the dipole part before the cubic fit, pass `full_tensors=False`.
 
-The model dipole is a reciprocal Ewald sum. Its short-range remainder stays in the cubic tensor and must fit inside the mesh. A larger `n_g` in `NonanalyticCorrection` or `HarmonicModel.from_full` makes the remainder shorter. In the $2\times2\times2$ point-charge test the default `n_g=300` left relative errors of $0.4\%$ at a general wavevector and $1\%$ at $X$, `n_g=1000` about $10^{-5}$ and `n_g=3000` $10^{-6}$. $\Gamma$ was accurate to $10^{-6}$ in all cases. On small meshes repeat the result with a larger `n_g`, and use the same value for all strained cells.
-
-[Second and third derivatives](HIGHER_STRAIN.md) treat polar crystals in the same way.
+**Small meshes.** The dipole term is a reciprocal Ewald sum. Its short-range remainder stays in the cubic force constants and must fit in the supercell. A larger `n_g` in `NonanalyticCorrection` or `HarmonicModel.from_full` shortens it. In the test on the $2\times2\times2$ mesh, the default `n_g=300` gave relative errors of $0.4\%$ at a general wavevector and $1\%$ at $X$. They were about $10^{-5}$ with `n_g=1000` and $10^{-6}$ with `n_g=3000`. At $\Gamma$ the error was always $10^{-6}$. Use the same `n_g` for all strained cells.
 
 ### Internal relaxation in polar crystals
 
-Some strains free internal coordinates, such as [111] in fluorite. The dipole cells must then carry the same atomic shifts as the cubic contraction, so compute the shifts first and run the dielectric calculations on relaxed cells.
+Some strains cause internal shifts, for example a strain along $[111]$ in fluorite. The strained cells for the dielectric calculations must then contain the same shifts. Calculate the shifts first:
 
 ```python
 from irrephon import internal_response, relaxed_crystal
 
-z = internal_response(crystal, model, E)               # Å per unit s, zero mean
+z = internal_response(crystal, harmonic, E)            # Å per unit s, zero mean
 cells = [relaxed_crystal(crystal, s, E, z) for s in (-step, step)]
 # LEPSILON on both cells, one NonanalyticCorrection each, then
 dipole = NacStrainDerivative(nac_minus, nac_plus, step)
-response = StrainResponse(fc3, model, strain=E, relax=True, nac_strain=dipole)
+response = StrainResponse(fc3, harmonic, strain=E, relax=True, nac_strain=dipole)
 ```
 
-`relax=z` uses a given array of shifts instead of solving for them. The code raises if the dipole cells follow other shifts, up to $10^{-5}\ \mathrm{Å}$ per unit $s$. It cannot tell from the cubic tensor whether the harmonic mesh is converged, so check `response.internal` against a larger mesh.
+The code raises an error if the shifts in the dielectric cells differ from its own by more than $10^{-5}\ \mathrm{Å}$ per unit of $s$. The shifts depend on the harmonic mesh, so compare `response.internal` with a larger one.
 
-A lattice sum of bond moments converges only conditionally for dipoles. The solver takes the dipole part of the force from strain as the slope of the dipole matrix at $\Gamma$ without its singular shell. The archived $2\times2\times2$ conventional-cell constants of $\mathrm{ZrO_2}$ give an oxygen shift of $\pm0.264\ \mathrm{Å}$ per component and unit [111] strain with $E_{ij}=1/3$. This is a harmonic prediction without a strained DFT check.
+For example, the archived force constants of $\mathrm{ZrO_2}$ on a $2\times2\times2$ mesh of conventional cells predict an oxygen shift of $\pm0.264\ \mathrm{Å}$ per component and unit strain along $[111]$, with $E_{ij}=1/3$. No calculation with a strained cell has tested this value yet.
 
 ## Direct strain calculations
 
-`write_strain_inputs` prepares an independent finite-strain reference for any crystal.
+As an independent test, `write_strain_inputs` prepares harmonic calculations in strained cells.
 
 ```python
 from irrephon import read_strain, write_strain_inputs
 
 write_strain_inputs(crystal, mesh, "strain", steps=(0.01, 0.02), polar=True)
 # Add INCAR, KPOINTS and POTCAR, then run VASP in every folder with a POSCAR.
-direct = read_strain("strain", reference=model)
+direct = read_strain("strain", reference=harmonic)
 direct.modes(q).gamma
 direct.step_derivatives(q)      # one central difference per amplitude
 response = StrainResponse(fc3, harmonic, nac_strain=direct.nac_strain())
 ```
 
-Each amplitude has the cells $e^{\pm sE}A$ at fixed reduced coordinates, and each cell has its own harmonic design in a folder such as `s00_plus/harmonic`, written by [`write_order_inputs`](ORDER.md#calculations-with-vasp-lammps-or-quantum-espresso). With `polar=True` every cell also gets `s00_plus/dielectric/POSCAR` for a `LEPSILON` run on the primitive cell. With `code="lammps"` or `code="qe"` and a template, the harmonic inputs are written for those programs. The dielectric runs need VASP. The reader needs full output files, not bare force tables. It checks lattice vectors, positions and force residuals, and restores the site order. The derivative is a central difference, extrapolated linearly in $s^2$ when there are several amplitudes. Without a reference the zero-strain matrix comes from the even part in the same way. A single amplitude requires a reference. `nac_strain()` is the central difference of one amplitude, by default the smallest, without extrapolation.
+* **Files.** For each amplitude there are two cells, $e^{\pm sE}A$, each with its own harmonic design in a folder such as `s00_plus/harmonic`. With `polar=True` each cell also gets `s00_plus/dielectric/POSCAR` for a `LEPSILON` calculation of the primitive cell. `code="lammps"` and `code="qe"` with a template write the harmonic inputs for these programs, as in [`write_order_inputs`](ORDER.md#calculations-with-vasp-lammps-or-quantum-espresso). The dielectric calculations need VASP. Keep the cutoff energy and the k-point divisions the same in all cells.
+* **Result.** `read_strain` checks the output files and returns central differences, extrapolated linearly in $s^2$ if there are several amplitudes. `reference` is the harmonic model at $s=0$. It is required with a single amplitude. With several amplitudes and no reference, the code extrapolates it from the strained cells.
+* **Dipole term.** `direct.nac_strain()` is the central difference of the smallest amplitude, without extrapolation.
+* **Internal shifts.** The fractional coordinates stay fixed by default, and the writer warns if the strain allows internal shifts. `internal=z` writes cells with the shifts $sz$. A relaxation with DFT is not needed, because the next term is even in $s$ and cancels in the central difference. For the comparison use `relax=direct.internal` and `direct.nac_strain()` in `StrainResponse`.
 
-Reduced coordinates stay clamped by default, and the writer warns when the symmetry of the strained cell allows internal relaxation. Pass `internal=z` to write the relaxed response instead. No ionic relaxation in DFT is needed, since the second-order motion is even in $s$ and cancels in the central difference. Read the result with the same `read_strain`, and use `relax=direct.internal` together with `direct.nac_strain()` in `StrainResponse`. Keep the cutoff energy and k-point divisions equal in all strained cells.
+[Higher strain derivatives](HIGHER_STRAIN.md) continues with second and third derivatives.
 
-## Verification
+## Tests and an example
 
 ```sh
 python -m tests.test_gruneisen
 python -m dft.graphene.gruneisen
 ```
 
-The analytic graphene test uses a radial nearest-neighbour potential with balanced tension. The nonlinear forces are evaluated at the actual displaced bond lengths. Five bundled directions and three steps on a $3\times3\times1$ mesh determine 121 coefficients. The independent reference recomputes the harmonic Hessian at area strains $\pm0.00001$. At three generic wavevectors the largest difference across the 18 mode parameters was $3.6\times10^{-9}$. A three-body dot-product potential on an oblique unequal-mass cell checks clamped and relaxed derivatives against finite strain. [Polar relaxation](../tests/test_polar_relax.py) is checked with point charges and springs in wurtzite and fluorite. The reference relaxes finitely strained cells with separate Ewald forces and matches the internal shifts to $2\times10^{-5}\ \mathrm{Å}$ per unit strain and the phonon derivatives to a relative $10^{-5}$, at a general wavevector and at $\Gamma$ along two directions. [Higher polar derivatives](../tests/test_polar_higher.py) also use exact cubic tensors with the long-range dipole. Other tests cover primitive shears, tied images, complex off-mesh phases, wurtzite symmetry, internal relaxation, bulk normalization and degeneracies.
+Run these commands in a copy of the repository. The tests compare `StrainResponse` with harmonic force constants of strained model crystals, calculated independently.
 
-The [archived-data example](../dft/graphene/gruneisen.py) uses the harmonic fit at $\Gamma$ and $K$ and the measured HS-BID coefficients. It gives the following **small-mesh predictions**.
+| Model | Quantity | Largest difference |
+|---|---|---:|
+| Graphene with springs between neighbours, $3\times3$ mesh, three wavevectors | $\gamma$ | $3.6\times10^{-9}$ |
+| Point charges and springs in wurtzite and fluorite | internal shifts per unit strain | $2\times10^{-5}\ \mathrm{Å}$ |
+| The same | $\partial\mathcal D/\partial s$, relative | $10^{-5}$ |
 
-| Point | Frequency ($\mathrm{THz}$) | Area $\gamma$ | Multiplicity |
+Other tests cover three-body forces on an oblique cell, equally close copies, degenerate modes and different choices of the primitive cell.
+
+The second command calculates $\gamma$ for graphene from [archived DFT forces](../dft/graphene/gruneisen.py) on the smallest mesh that contains $K$. This mesh is too small for converged values. Fig. 6(a) of the paper requires larger meshes.
+
+| Point | Frequency ($\mathrm{THz}$) | $\gamma$ for the area | Multiplicity |
 |---|---:|---:|---:|
 | $\Gamma$ | $26.867$ | $-0.785$ | $1$ |
 | $\Gamma$ | $47.576$ | $1.689$ | $2$ |
@@ -139,4 +162,4 @@ The [archived-data example](../dft/graphene/gruneisen.py) uses the harmonic fit 
 | $K$ | $37.044$ | $1.403$ | $2$ |
 | $K$ | $39.376$ | $2.613$ | $1$ |
 
-The three $\Gamma$ translations have undefined $\gamma$. $K$ and $\bar K$ agree. Even at mesh points the strain moment depends on real-space image assignments. The small mesh cannot establish convergence of this moment. Reproducing Fig. 6(a) requires larger meshes and independent strained DFT data.
+The three translations at $\Gamma$ have no $\gamma$.

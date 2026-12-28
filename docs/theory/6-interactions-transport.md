@@ -163,7 +163,7 @@ These are shifts at a fixed cell. [Thermal expansion](5-strain.md#thermal-expans
 
 ### Kinetic theory
 
-For a gas of particles, kinetic theory gives $\kappa=\frac13C\,v\,\ell$ with the heat capacity per volume $C$, the speed $v$ and the mean free path $\ell=v\tau$. The same formula holds for each phonon mode with its own heat capacity, velocity and mean free path.
+For a gas of particles, kinetic theory gives $\kappa=\frac13C\,v\,\Lambda$ with the heat capacity per volume $C$, the speed $v$ and the mean free path $\Lambda=v\tau$. The same formula holds for each phonon mode with its own heat capacity, velocity and mean free path.
 
 The velocity of a mode is its **group velocity** $v_\lambda=\partial\omega_\lambda/\partial k$, the slope of the dispersion. Flat optical branches therefore carry little heat. The heat capacity of a mode is
 

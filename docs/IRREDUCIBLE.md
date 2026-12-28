@@ -1,6 +1,6 @@
 # Named irreducible derivatives
 
-The coefficients of a fit are listed in a basis chosen by the program. This guide shows how to convert them to named quantities, such as the derivative of three $E_{2g}$ modes at $\Gamma$, so that they can be compared with a published table.
+The program chooses the basis in which it lists the coefficients of a fit. This guide explains how to convert them to named derivatives, such as that of three $E_{2g}$ modes at $\Gamma$, and how to compare these with a published table.
 
 **Before you start.** Read [Choice of coordinates](theory/2-symmetry.md#choice-of-coordinates). The [reading companion](reading-fu.md) explains Fu's notation.
 
@@ -8,7 +8,7 @@ The coefficients of a fit are listed in a basis chosen by the program. This guid
 
 ## Usage
 
-`SymmetryCoordinates` expresses a tensor of any order in symmetry coordinates that you name, as in Fu's Tables I and III. The mesh classes store the same tensor in arbitrary orthonormal coordinates.
+`SymmetryCoordinates` expresses a tensor of any order in symmetry coordinates that you name, as in Fu's Tables I and III.
 
 ```python
 from irrephon import SymmetryCoordinates, little_group_partners
@@ -19,15 +19,17 @@ d = table.values(x)                              # eV/Å^N, ordered as table.der
 x = table.coefficients(d)                        # exact inverse
 ```
 
-`partners[q]` maps an irrep label to the rows of $u_{\rm sym}=Wu$ in atom-major Cartesian order and the cell phase, for each index `q` into `model.points`. Copies of one irrep need separate labels. The code rejects rows that are not orthonormal, complete and closed under the little group. The uniform translations at $\Gamma$ may be left out. `little_group_partners` builds rows for any crystal from the package's own irreps, including nonsymmorphic groups. Their phases and copy mixing are arbitrary, so compare such values only between runs that share the same rows.
+**Partners.** `partners` is a dictionary. For each index `q` into `model.points`, `partners[q]` maps the label of an irrep to an array with one partner pattern per row, with $3n_a$ components in the [usual order](conventions.md#order-of-the-entries). Copies of one irrep need different labels. The patterns must be orthonormal and complete, and the little group must transform them among themselves. Otherwise the code raises an error. The uniform translations at $\Gamma$ may be left out.
 
-Each derivative satisfies $D=\sum_j\theta_j d_j$ with $D=\partial^N V/\prod\partial u_{q}^{(\alpha,a)}$ per primitive cell. `table.couplings` stores $\theta_j$ for every irrep tuple that $d_j$ enters. An imaginary derivative has the value $i\,d$ and is marked in `table.derivatives`. The optional `listing` fixes the wavevector tuple and irrep order of a published table and raises when two listed entries are dependent. `write_table` saves a CSV.
+`little_group_partners` constructs the patterns for any crystal. Their phases, and the combinations of several copies, are arbitrary. Compare such values only between calculations that use the same patterns.
 
-**Normalization.** Over all orderings of the irreps on symmetry-equivalent legs, the smallest nonzero $|\theta|$ is one. This matches the normalization in Fu's Supplementary Table III, including the factor of two on entries with two independent $E$ derivatives. The first independent component of the reported ordering has $\theta>0$. Fu does not print his coupling signs. For partners in an arbitrary gauge whose coefficients spread by more than ten, the reported component has $\theta=1$ instead.
+**Derivatives.** The derivative of the energy per primitive cell with respect to the amplitudes of $N$ partners is $D=\sum_i\theta_i d_i$, with known coefficients $\theta_i$ and the named derivatives $d_i$. `table.couplings` contains $\theta_i$ for every combination of irreps. An imaginary derivative has the value $i\,d$ and is marked in `table.derivatives`. `write_table` saves a CSV file. The optional argument `listing` sets the wavevectors and the order of the irreps as in a published table. The code raises an error if two listed derivatives are not independent.
+
+**Normalization.** The smallest nonzero $|\theta|$ is one, over all orderings of the irreps on equivalent legs. This agrees with Fu's Supplementary Table III, including the factor of two in entries with two independent $E$ derivatives. The first independent component has $\theta>0$. Fu does not print the signs of the coefficients. If the values of $|\theta|$ differ by more than a factor of ten, which can happen with arbitrary partners, the first component has $\theta=1$ instead.
 
 ## Graphene Tables II and III
 
-[`fu_modes.py`](../dft/graphene/fu_modes.py) holds the partner vectors of Supplementary Table II and all 324 values of Supplementary Table III. The listed entries form a complete independent set on each of Fu's five meshes, with 1, 12, 21, 121 and 215 derivatives on $1\times1$, $K$, $2\times2$, $3\times3$ and $2K$. Every printed factor $i$ is reproduced.
+[`fu_modes.py`](../dft/graphene/fu_modes.py) contains the partner patterns of Supplementary Table II and all 324 values of Supplementary Table III. The entries form a complete independent set on each of Fu's five meshes, with 1, 12, 21, 121 and 215 derivatives on $1\times1$, $K$, $2\times2$, $3\times3$ and $2K$. Every printed factor $i$ is reproduced.
 
 ```sh
 python -B -m dft.graphene.compare_table_iii
@@ -37,7 +39,7 @@ This compares the archived $3\times3$ forces with Fu entry by entry and writes [
 
 - The relative difference over 121 signed values is $8.35\%$. Our values are smaller by a common factor of $0.919$, and $2.41\%$ remains after that scaling. We have not identified the origin of the factor.
 - Fu's table, converted to Cartesian force constants, predicts our third-order training forces to $8.61\%$ and the holdout to $7.88\%$. Our own fit gives $0.54\%$ and $1.63\%$.
-- 21 entries need the opposite coupling sign. They are the nine $(\sqrt3,-1)$ couplings of $E_{2g}$ at $\Gamma\Delta_1\Delta_4$ and the twelve couplings that are antisymmetric under exchange of two legs from one star. Both rules were inferred from this comparison.
+- 21 entries need the opposite sign of the coefficients. They are the nine $(\sqrt3,-1)$ couplings of $E_{2g}$ at $\Gamma\Delta_1\Delta_4$ and the twelve couplings that are antisymmetric under exchange of two legs from one star. Both rules were inferred from this comparison.
 - With these two rules, 119 of 121 signs agree. The exceptions are small, $\Delta_5\Delta_0K$ with $A_1\,{}^1\!A_1\,A_2'$ (1.822 against $-3.898\ \mathrm{eV}/\mathrm{Å}^3$) and $\Delta_2\Delta_0\Delta_4$ with $A_1B_1B_1$ ($-0.807$ against $0.789$).
 
 The $2\times2$ mesh is compared with its own bundled forces by `python -B -m dft.graphene.compare_table_iii_2x2`.
@@ -46,9 +48,9 @@ The $2\times2$ mesh is compared with its own bundled forces by `python -B -m dft
 - The agreement needs one further convention, inferred from the comparison. For $\Gamma M_aM_a$ with two different $M$ modes, Fu prints twice our derivative. This applies to four entries. The table then reproduces our force constants to $8.92\%$, against $48.57\%$ if these entries are used as printed.
 - The six $E_{2g}$ entries of $\Gamma M_aM_a$ with two equal modes need the opposite sign, like the $(\sqrt3,-1)$ couplings above.
 
-The $2K$ values are transcribed and complete, but no forces test them yet.
+The values for the $2K$ mesh are complete but have not been tested with forces yet.
 
-## Verification
+## Tests
 
 ```sh
 python -m tests.test_irreducible
