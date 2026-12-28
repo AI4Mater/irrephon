@@ -186,7 +186,7 @@ matrices agree: True
 
 ### Plot bands and density of states
 
-Give the corners of the path in reduced coordinates of the primitive cell. The colours distinguish the irreps on each segment.
+Give the corners of the path in reduced coordinates of the primitive cell. The colours distinguish the irreps, and a key above each segment names them.
 
 ```python
 import matplotlib.pyplot as plt
@@ -195,11 +195,18 @@ from irrephon import band_structure, density_of_states
 names = ["Γ", "X", "W", "L", "Γ"]
 corners = [[0, 0, 0], [0.5, 0.5, 0], [0.5, 0.75, 0.25], [0.5, 0.5, 0.5], [0, 0, 0]]
 figure, (left, right) = plt.subplots(1, 2, sharey=True, width_ratios=[3, 1], figsize=(7, 4))
+colors = ["#257de0", "#f47230", "#00b894", "black"]
 start, ticks = 0, [0]
 for segment in band_structure(crystal, model, corners):
     labels = sorted(set(segment.irreps))
+    lines = {}
     for irrep, branch in zip(segment.irreps, segment.frequencies.T):
-        left.plot(start + segment.distances, branch, color=f"C{labels.index(irrep)}")
+        color = colors[labels.index(irrep)]
+        lines[irrep], = left.plot(start + segment.distances, branch, color=color)
+    # The key of this segment, centred above it.
+    place = (start + segment.distances[-1] / 2, 1)
+    figure.legend([lines[name] for name in labels], labels, loc="lower center", frameon=False,
+                  bbox_to_anchor=place, bbox_transform=left.get_xaxis_transform(), handlelength=1)
     start += segment.distances[-1]
     ticks.append(start)
     left.axvline(start, color="0.8", lw=0.8)
@@ -207,9 +214,9 @@ left.set(xlim=(0, start), ylabel="Frequency (THz)")
 left.set_xticks(ticks, names)
 
 dos = density_of_states(crystal, model, [16, 16, 16])
-right.plot(dos.total, dos.frequencies, color="black", label="total")
-right.plot(dos.projected[0], dos.frequencies, label="Ca")
-right.plot(dos.projected[1] + dos.projected[2], dos.frequencies, label="F")
+right.fill_betweenx(dos.frequencies, dos.total, color="0.85", label="total")
+right.plot(dos.projected[0], dos.frequencies, color="0.1", label="Ca")
+right.plot(dos.projected[1] + dos.projected[2], dos.frequencies, color="0.1", ls=":", label="F")
 right.set(xlabel="States per THz")
 right.legend()
 figure.savefig("bands.svg", bbox_inches="tight")
@@ -217,7 +224,7 @@ figure.savefig("bands.svg", bbox_inches="tight")
 
 ![Bands coloured by irrep, and the density of states](_static/recipe_bands.svg)
 
-*The result for the spring model. The colours start anew on every segment. The branch that is highest at $\Gamma$ is the longitudinal optical one.*
+*The result for the spring model. The irreps are numbered separately on every segment, so `Δ1` and its colour have a new meaning after each vertical line. Between $\Gamma$ and $X$, `Δ1` and `Δ2` are longitudinal, and `Δ3` is transverse and twofold degenerate.*
 
 The coordinates of the corners depend on the primitive vectors. If yours differ from those used here, choose $q$ so that the Cartesian wavevector $2\pi A^{-\mathsf T}q$ stays the same. $A$ holds the primitive vectors in its columns.
 
