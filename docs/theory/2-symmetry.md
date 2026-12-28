@@ -2,11 +2,11 @@
 
 **Which force constants does symmetry relate, and how many independent numbers remain?**
 
-In the [chain](0-chain.md), a mirror took each of our patterns into itself or its negative. Only even products survived in the energy. A rotation can instead turn one pattern into a mixture of several. To use symmetry in that case, we need to identify which patterns transform together.
+In the [chain](0-chain.md), the mirror either kept a displacement wave or reversed its sign, and only products even under the mirror appeared in the energy. A rotation can do more: it can turn one displacement into a linear combination of several. The theory of group representations handles this general case.
 
 The chapter has three parts.
 
-1. A **triangle** of three atoms, where every step can be drawn.
+1. A **triangle** of three atoms, which introduces irreps and characters.
 2. A **crystal**, which adds wavevectors. This part covers the phonons at one $q$.
 3. **Several waves together**: anharmonic terms of any order, and distortions of unstable crystals.
 
@@ -14,67 +14,81 @@ Operations that contain fractions of a lattice vector have a page of their own, 
 
 ## Part I: a triangle
 
-Three equal atoms sit at the corners of an equilateral triangle and move in the plane. Six operations map the triangle onto itself: the identity, rotations by $120^\circ$ and $240^\circ$, and three mirrors. This group is called $C_{3v}$.
+A finite group of atoms shows all the ideas without wavevectors. Our example is a molecule of three equal atoms at the corners of an equilateral triangle, moving in the plane. The six displacement components form a vector $u$.
 
 ### Operations become matrices
 
-The triangle has $3\times2=6$ displacement components. Let one of the operations act on a displaced triangle. It does two things at once: it *moves* each atom to another corner, and it *turns* the arrow attached to the atom. Both are linear, so each operation is a $6\times6$ matrix $\Gamma(g)$.
+A **symmetry operation** $g$ maps the molecule at rest onto itself. The triangle has six: the identity, rotations by $120^\circ$ and $240^\circ$, and three mirrors. They form the point group $C_{3v}$.
 
-Doing $h$ first and $g$ afterwards is the operation $gh$, and the matrices multiply in the same way, $\Gamma(g)\Gamma(h)=\Gamma(gh)$. Such a set of matrices is a **representation** of the group. This particular one, which acts on atomic displacements, is the **mechanical representation**.
+Apply $g$ to the displaced molecule. Atom $j$ goes to the site of an equivalent atom $i=g(j)$, and its displacement is rotated by the $2\times2$ matrix $R(g)$. The new displacement vector is $\Gamma(g)u$ with
 
-### Patterns that stay among themselves
+$$
+\Gamma(g)_{i\alpha,j\beta}=\begin{cases}R(g)_{\alpha\beta}&\text{if }i=g(j),\\0&\text{otherwise.}\end{cases}
+$$
 
-In the basis of $x$ and $y$ components of each atom, the matrices mix everything. A better basis exists:
+If $gh$ denotes $h$ followed by $g$, then $\Gamma(g)\Gamma(h)=\Gamma(gh)$. Matrices that multiply like the operations are a **representation** of the group. This one, built on the atomic displacements, is the **mechanical representation**.
+
+### Irreducible representations
+
+A **displacement pattern** is a normalized vector $p$ that gives every atom a displacement. Six orthonormal patterns form a basis, and any displacement is a sum $u=\sum_jc_jp_j$ with amplitudes $c_j$. We look for the basis in which all six matrices $\Gamma(g)$ are as simple as possible.
+
+A set of patterns is **invariant** if every operation turns each of them into a linear combination of the same set. It is **irreducible** if no basis splits it into smaller invariant sets. For an irreducible set $p_1,\ldots,p_d$,
+
+$$
+\Gamma(g)\,p_\lambda=\sum_{\mu=1}^dp_\mu\,\rho_{\mu\lambda}(g).
+$$
+
+The matrices $\rho(g)$ are an **irreducible representation**, or **irrep**, of dimension $d$, and the patterns are its **partners**. Two sets that transform with the same matrices belong to the same irrep.
+
+The six displacements of the triangle split into four irreducible sets:
+
+| Set | Irrep | $d$ | Behaviour |
+|---|---|---|---|
+| Breathing | $A_1$ | 1 | Unchanged by all operations |
+| Rotation of the molecule | $A_2$ | 1 | Unchanged by rotations, reversed by mirrors |
+| Vibration | $E$ | 2 | The partners mix under rotations, like the components $(x,y)$ of a vector |
+| Translation | $E$ | 2 | The same |
 
 ![Breathing, rotation and the two partners of the E vibration of a triangle](../_static/triangle.svg)
 
-*The patterns of the triangle. The two uniform translations are not drawn.*
+*Breathing, rotation and the two partners of the $E$ vibration. The translations are not drawn. The mirror along the dotted line reverses the first partner and keeps the second.*
 
-* The **breathing** pattern turns into itself under every operation. Such a pattern is called $A_1$.
-* The **rotation** pattern is unchanged by rotations and reversed by every mirror. This is $A_2$.
-* The last two patterns, called $E$, are different. A mirror along the dotted line reverses the first and keeps the second, but a rotation by $120^\circ$ turns each into a *mixture of the two*. No choice of two patterns avoids this. They form an inseparable pair of **partners**.
-* The two uniform translations are also a pair of type $E$.
+In this basis every $\Gamma(g)$ is block diagonal with blocks of size 1, 1, 2 and 2. The [linear algebra toolbox](linear-algebra.md#the-triangle-step-by-step) lists the patterns and shows the matrices.
 
 <div class="lab" data-lab="triangle">
 Interactive figure. Build the manual and open this page in a browser to use it.
 </div>
 
-*An operation carries every atom to its new corner and turns its arrow. The numbers say how much of each pattern the displacement contains.*
+*An operation moves every atom to its new corner and rotates its displacement. The numbers are the amplitudes $c_j$ before and after.*
 
-**Try it.** Apply each operation to breathing, to rotation and to a partner. Watch the last column. Then start from one displaced atom. Its content moves between partners but never from one type to another. This separation is what makes irreps useful.
-
-In this basis every $\Gamma(g)$ is block diagonal, with blocks of size 1, 1, 2 and 2. The [linear algebra toolbox](linear-algebra.md#the-triangle-step-by-step) shows these matrices and how to get there. Blocks that cannot be reduced further are **irreducible representations**, or **irreps**. The dimension $d_\alpha$ of an irrep is the number of its partners.
-
-Think of an irrep as a *type of behaviour*. Breathing and rotation are two types. The $E$ vibration and the translation are two different patterns of the *same* type: when the triangle is rotated, both pairs mix in the same way.
+**Try it.** Apply each operation to breathing, to rotation and to a partner of $E$. Then start from one displaced atom. The amplitudes of the two partners mix, but nothing is exchanged between different irreps.
 
 ### Counting with characters
 
-It is not necessary to find the patterns in order to count them. The trace of a matrix does not depend on the basis. The trace of an irrep matrix is its **character** $\chi_\alpha(g)$, and tables of characters exist for all groups. This is the one for $C_{3v}$:
+The irreps in a representation can be counted without finding the patterns. The **character** of an irrep is the trace $\chi_\alpha(g)=\mathrm{Tr}\,\rho^{(\alpha)}(g)$. Traces do not depend on the basis, and operations of the same kind have equal characters. Characters are tabulated for all point groups. For $C_{3v}$:
 
 | | identity | 2 rotations | 3 mirrors |
 |---|---|---|---|
 | $A_1$ | $1$ | $1$ | $1$ |
 | $A_2$ | $1$ | $1$ | $-1$ |
 | $E$ | $2$ | $-1$ | $0$ |
-| **displacements** | **6** | **0** | **0** |
+| $\mathrm{Tr}\,\Gamma$ | $6$ | $0$ | $0$ |
 
-The last row is quick to find. An atom that moves to another corner contributes nothing to the trace. A rotation moves all three atoms. A mirror keeps one atom, whose arrow components contribute $+1$ and $-1$. The sum is zero again.
+The last row follows from the formula for $\Gamma(g)$: only atoms that stay in place contribute to the trace. The rotations move all atoms. A mirror keeps one atom and contributes $1-1=0$.
 
-**Read the table as three simultaneous equations.** Suppose the displacement space contains $a$ copies of the breathing type, $b$ of the rotation type and $c$ of the two-dimensional type. The trace of a block diagonal matrix is the sum of the traces of its blocks.
+Let irrep $\alpha$ occur $m_\alpha$ times. This number is its **multiplicity**. In the block-diagonal basis the trace is the sum over the blocks, $\mathrm{Tr}\,\Gamma(g)=\sum_\alpha m_\alpha\chi_\alpha(g)$. Characters of different irreps are orthogonal,
 
-| Operation | Equation | What it tells us |
-|---|---|---|
-| Mirror | $a-b=0$ | The two one-dimensional types occur equally often. |
-| Rotation by $120^\circ$ | $a+b-c=0$ | The pair occurs twice as often as either singlet. |
-| Identity | $a+b+2c=6$ | There is one copy of each singlet and two copies of the pair. |
+$$
+\frac1{|G|}\sum_g\chi_\alpha(g)^*\chi_\beta(g)=\delta_{\alpha\beta},
+$$
 
-There is a shortcut. Averaged over the group, the product of two different irrep rows is zero, and that of a row with itself is one. The rows are orthonormal vectors, so an inner product with the displacement row extracts one coefficient at a time. This is the **multiplicity** $m_\alpha$, the number of times that irrep $\alpha$ occurs:
+where $|G|$ is the number of operations. Multiply the trace by $\chi_\alpha^*$ and average over the group to obtain
 
 $$
 m_\alpha=\frac1{|G|}\sum_g\chi_\alpha(g)^*\,\mathrm{Tr}\,\Gamma(g).
 $$
 
-Here only the identity contributes, so $m_{A_1}=\frac{1\cdot6}{6}=1$, $m_{A_2}=1$ and $m_E=\frac{2\cdot 6}6=2$. Check: $1+1+2\cdot2=6$.
+Here only the identity contributes: $m_{A_1}=\frac66=1$, $m_{A_2}=\frac66=1$ and $m_E=\frac{2\cdot6}6=2$. The dimensions add up, $1+1+2\cdot2=6$. The same calculation in Python:
 
 ```python
 import numpy as np
@@ -110,15 +124,15 @@ print({name: int(round(traces @ row / 6)) for name, row in table.items()})
 
 ### What symmetry does to the springs
 
-The energy does not change when the displaced triangle is rotated or reflected. For the $6\times6$ matrix $\Phi$ of second derivatives this means that $\Phi$ commutes with every $\Gamma(g)$. **Schur's lemma** says what such a matrix looks like in the new basis:
+The harmonic energy is $V=\frac12u^T\Phi u$. It is the same for $u$ and $\Gamma(g)u$, so $\Phi$ commutes with every $\Gamma(g)$. By [Schur's lemma](linear-algebra.md#symmetries-that-do-not-commute), a matrix that commutes with all operations
 
-* it does not connect patterns of different type,
-* it does not connect different partners,
-* it acts in the same way on all partners of an irrep.
+* has no elements between different irreps,
+* has no elements between different partners,
+* has the same elements for every partner of an irrep.
 
-You can see the reason in the figure. A term (breathing) $\cdot$ (rotation) in the energy would change sign under a mirror, so it is absent. And if one $E$ partner had a lower energy than the other, a rotation would mix them and give a contradiction.
+One symmetric $m_\alpha\times m_\alpha$ block is left per irrep. In the triangle, $A_1$ has one number, $A_2$ one and $E$ three, five instead of the 21 of a general symmetric matrix. A free molecule has fewer still, because translations and rotations cost no energy. Only breathing and the $E$ vibration remain, with *one number each*.
 
-A symmetric $6\times6$ matrix has 21 elements. Translations and rotations of the whole triangle cost no energy, so the vibrations are $A_1$ and one $E$ pair. *Two numbers* are left. With springs of stiffness $K$ between the atoms they are $\omega^2_{A_1}=3K/m$ and $\omega^2_E=3K/2m$, and the second frequency occurs twice. The **degeneracy** is the dimension of the irrep.
+For springs of stiffness $K$ between the atoms, these numbers follow from the bond lengths. In the normalized breathing pattern each atom moves outwards by $1/\sqrt3$, and each of the three bonds becomes longer by 1. The second derivative of the energy is $3K$, so $\omega^2_{A_1}=3K/m$ for atoms of mass $m$. In the same way $\omega^2_E=3K/2m$. The second frequency occurs twice. In general, the **degeneracy** of a level is the dimension of its irrep. With $K=m=1$:
 
 ```python
 springs = np.zeros((6, 6))
@@ -136,28 +150,15 @@ print(np.linalg.eigvalsh(springs).round(6) + 0)
 
 ### Cubic terms
 
-A cubic term is a product of three patterns. It is allowed if it is unchanged by all operations. Let $b$ be the amplitude of the breathing pattern and $x,y$ those of the two $E$ partners in the figure. Under rotations $(x,y)$ behaves like a vector in the plane, and the mirror reverses $x$.
+The cubic energy is a sum of products of three amplitudes. Only combinations that no operation changes can appear. In the language of irreps, these are the combinations that transform as $A_1$, the **identity irrep**.
 
-* $b^3$ is allowed.
-* $b^2x$ and $b^2y$ are not, because no combination of $x$ and $y$ survives a rotation by $120^\circ$.
-* $b\,(x^2+y^2)$ is allowed. It contains the squared length of the vector.
-* With three factors of $x$ and $y$, try $(x+iy)^3$. A rotation by $120^\circ$ multiplies $x+iy$ by $e^{2\pi i/3}$, so the cube is unchanged. Its imaginary part $3x^2y-y^3$ is also even under the mirror $x\to-x$, and its real part is not.
-
-The cubic energy of the triangle therefore has exactly three free numbers:
+**How many are there?** Let an operation multiply the amplitudes by $\lambda_1,\lambda_2,\ldots$ in the basis of its eigenvectors. The product of three amplitudes is multiplied by $\lambda_i\lambda_j\lambda_k$. The order of the factors does not matter, so the trace on all cubic products is the sum over $i\le j\le k$. It can be written with characters alone:
 
 $$
-V_3=\tfrac16\,d_{1}\,b^3+\tfrac12\,d_{2}\,b\,(x^2+y^2)+\tfrac16\,d_{3}\,(3x^2y-y^3).
+\chi_{[3]}(g)=\sum_{i\le j\le k}\lambda_i\lambda_j\lambda_k=\tfrac16\big[\chi(g)^3+3\,\chi(g)\,\chi(g^2)+2\,\chi(g^3)\big],
 $$
 
-The same combination $3x^2y-y^3$ is the first term in Eq. (24) of Fu's paper on graphene. The optical vibration of graphene is a pair of partners with the same behaviour under rotations by $120^\circ$.
-
-The count can again be made with characters. For a product of three patterns from the same set, the order of the factors does not matter. The character of this *symmetrized* cube is
-
-$$
-\chi_{[3]}(g)=\tfrac16\big[\chi(g)^3+3\,\chi(g)\,\chi(g^2)+2\,\chi(g^3)\big],
-$$
-
-and the average over the group counts the invariants.
+because $\chi(g^n)=\sum_i\lambda_i^n$. The average of $\chi_{[3]}$ over the group is the multiplicity of $A_1$, that is, the number of independent cubic terms. For the vibrations $A_1\oplus E$:
 
 ```python
 def chi(operation):
@@ -174,7 +175,21 @@ print(cube, "average", sum(cube) / 6)
 [10.0, 1.0, 1.0, 2.0, 2.0, 2.0] average 3.0
 ```
 
-The five numbers $\omega^2_{A_1}$, $\omega_E^2$ (up to the mass), $d_1$, $d_2$ and $d_3$ are the **irreducible derivatives** of the triangle up to third order. The recipe was: *sort the patterns by irrep, then count the products that contain the identity irrep.* The recipe for a crystal is the same.
+**What are they?** Let $b$ be the amplitude of breathing and $(x,y)$ those of the two $E$ partners in the figure. A rotation by $120^\circ$ multiplies $x+iy$ by $e^{2\pi i/3}$, and the mirror along the dotted line changes $x$ to $-x$. The invariant products are
+
+* $b^3$,
+* $b\,(x^2+y^2)$, which contains the squared length $|x+iy|^2$,
+* $3x^2y-y^3$, the imaginary part of $(x+iy)^3$. The rotation leaves the cube unchanged. The mirror keeps its imaginary part and reverses its real part.
+
+A term such as $b^2x$ is absent, because no combination of $x$ and $y$ alone is invariant under the rotation. The cubic energy of the triangle has exactly three free numbers:
+
+$$
+V_3=\tfrac16\,d_{1}\,b^3+\tfrac12\,d_{2}\,b\,(x^2+y^2)+\tfrac16\,d_{3}\,(3x^2y-y^3).
+$$
+
+The combination $3x^2y-y^3$ is also the first term in Eq. (24) of Fu's paper on graphene. The optical vibration of graphene at $\Gamma$ transforms in the same way under rotations by $120^\circ$.
+
+The second derivatives $m\omega^2_{A_1}$ and $m\omega_E^2$ and the third derivatives $d_1$, $d_2$ and $d_3$ are the **irreducible derivatives** of the triangle. They are found in two steps: *sort the patterns by irrep, then count the products that contain the identity irrep.* A crystal is treated in the same way.
 
 ## Part II: a crystal
 

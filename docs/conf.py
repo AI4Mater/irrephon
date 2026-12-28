@@ -30,7 +30,8 @@ html_logo = "_static/irrephon-logo-dark.svg"
 html_favicon = "_static/irrephon.png"
 html_static_path = ["_static"]
 html_css_files = ["custom.css"]
-html_js_files = [("labs.js", {"defer": "defer"})]
+# Before MathJax (priority 500), so that the labels of the figures are typeset together with the page.
+html_js_files = [("labs.js", {"defer": "defer", "priority": 400})]
 
 myst_enable_extensions = ["dollarmath"]
 myst_heading_anchors = 3

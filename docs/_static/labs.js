@@ -730,7 +730,7 @@ if (typeof document !== "undefined") (() => {
     const batch = [...typesetQueue];
     typesetQueue.clear();
     typesetChain = typesetChain
-      // Let the page finish first. MathJax 4.1 can leave this promise pending for good, so do not wait longer than a second.
+      // Let the page finish first, but not for longer than a second: MathJax 4.1 resolves this promise very late.
       .then(() => pageDone ||= Promise.race([mj.startup && mj.startup.promise, new Promise((done) => setTimeout(done, 1000))]))
       .then(() => {
         const live = batch.filter((el) => el.isConnected);
@@ -1014,7 +1014,7 @@ if (typeof document !== "undefined") (() => {
       }
       triangle(g, 350, 175, start, BLUE, m);
       const before = P.expand(start), after = P.expand(P.operate(operation, start));
-      label(g, 495, 20, "contains", { fill: GREY });
+      label(g, 495, 20, "amplitudes", { fill: GREY });
       label(g, 610, 20, "before", { "text-anchor": "end", fill: GREY });
       label(g, 690, 20, "after", { "text-anchor": "end", fill: GREY });
       Object.keys(P.PATTERNS).forEach((name, i) => {
@@ -1026,7 +1026,7 @@ if (typeof document !== "undefined") (() => {
         show(before[name], 610);
         if (progress === 1) show(after[name], 690);
       });
-      label(g, 480, 300, "bars: breathing type, rotation type, E type", { fill: GREY, "font-size": 12 });
+      label(g, 480, 300, "irreps: A₁ teal, A₂ orange, E blue", { fill: GREY, "font-size": 12 });
     };
     lab.update = () => {
       const id = ++run, begin = performance.now();
@@ -1037,7 +1037,7 @@ if (typeof document !== "undefined") (() => {
         ? "One displaced atom contains every type. The operation moves weight between partners, never between types."
         : Math.abs(own - 1) < 1e-9 ? "The pattern is unchanged."
           : Math.abs(own + 1) < 1e-9 ? "The pattern is reversed."
-            : `The result is a mixture: ${fixed(after["partner 1"], 2)} \\(\\times\\) partner 1 ${after["partner 2"] < 0 ? "−" : "+"} ${fixed(Math.abs(after["partner 2"]), 2)} \\(\\times\\) partner 2. The squares add up to 1.`;
+            : `The result is a mixture: ${fixed(after["partner 1"], 2)} × partner 1 ${after["partner 2"] < 0 ? "−" : "+"} ${fixed(Math.abs(after["partner 2"]), 2)} × partner 2. The squares add up to 1.`;
       const step = (now) => {
         if (id !== run) return;
         const t = still ? 1 : Math.min(1, Math.max(0, now - begin) / 900);
