@@ -20,6 +20,12 @@ To move to a newer version later:
 python -m pip install --upgrade irrephon
 ```
 
+This manual has two versions, which you select in the menu at the lower right. `stable` describes the last release, which the commands above install. `latest` describes the development version on GitHub, in which some modules have other names. Install that version with
+
+```bash
+python -m pip install "irrephon @ git+https://github.com/ai4mater/irrephon"
+```
+
 ## Check the installation
 
 This example counts the independent cubic force constants of $\mathrm{NaCl}$ in a 16-atom supercell:
