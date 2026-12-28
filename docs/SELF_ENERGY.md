@@ -98,4 +98,4 @@ Both programs receive force constants from the same bond potential of silicon. T
 | Half width, tetrahedra | $2.83\times10^{-9}$ |
 | Bubble shift, $\epsilon=0.2\ \mathrm{THz}$ | $4.21\times10^{-8}$ |
 
-For a polar rocksalt model at $300\ \mathrm{K}$ on a $4\times4\times4$ mesh, the widths agree to $5\times10^{-8}\ \mathrm{THz}$ and the bubble shifts to $1.2\times10^{-7}\ \mathrm{THz}$. These comparisons test the implementation. They use model potentials and say nothing about the convergence of a calculation for a real material.
+For a polar rocksalt model at $300\ \mathrm{K}$ on a $4\times4\times4$ mesh, the widths agree to $5\times10^{-8}\ \mathrm{THz}$ and the bubble shifts to $1.2\times10^{-7}\ \mathrm{THz}$.

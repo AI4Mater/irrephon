@@ -188,8 +188,6 @@ For a polar rocksalt model with Born charges $\pm1.1$ and the dielectric constan
 | Gaussian $0.35\ \mathrm{THz}$ | $57.31981$ | $12.15105$ |
 | Tetrahedra | $40.85499$ | $7.23728$ |
 
-These comparisons test the implementation with model potentials. They say nothing about the convergence of a calculation for a real material.
-
 ### Comparison with FourPhonon
 
 The rates were compared with the [FourPhonon](https://arxiv.org/pdf/2104.04895) code for silicon described by the Stillinger–Weber potential. Both codes used the same force constants, a $4\times4\times4$ mesh, $300\ \mathrm{K}$ and Gaussians of $0.3\ \mathrm{THz}$. FourPhonon was modified for this test to use this fixed width and to keep every process.

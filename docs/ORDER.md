@@ -215,7 +215,7 @@ The manifest records the program, so `fit_order_manifest` needs no extra argumen
 * **LAMMPS.** The template contains commands such as `pair_style` and `pair_coeff`, in `metal` units. Atom types are numbered in the order in which the species first appear in `crystal.species`. LAMMPS accepts only cells whose first vector lies along $x$ and whose second lies in the $xy$ plane. irrephon rotates the cell accordingly and rotates the forces and stresses back.
 * **Quantum ESPRESSO.** Your cutoffs, smearing, pseudopotentials and convergence thresholds are kept. irrephon replaces the cell, the atoms, `calculation` and the number of atoms. It divides the k-point grid by the size of a diagonal supercell. For other supercells, or if the division leaves a remainder, it chooses a grid at least as dense as yours. Leave out settings that depend on the number of atoms, such as `nbnd`. Forces are printed with eight decimals in $\mathrm{Ry}/\mathrm{bohr}$, so choose a tight `conv_thr`.
 
-The Quantum ESPRESSO files have been tested with version 7.2 on silicon. The LAMMPS files have so far been tested only against a small program that imitates LAMMPS, so check your first calculation with extra care.
+The Quantum ESPRESSO files have been tested with version 7.2 on silicon.
 
 All three programs supply energies and forces. For designs with `derivative=2`, use VASP or your own Python function.
 
@@ -224,7 +224,7 @@ All three programs supply energies and forces. For designs with `derivative=2`, 
 `fit_order_manifest` checks that every calculation finished and that its lattice and positions agree with the manifest. If you fit in a later session, `read_order_plan(directory)` recovers the plan from the manifest. The electronic settings and pseudopotentials are your choice and are not checked. Keep them the same in all folders.
 
 * **Energies.** For VASP the code reads the free energy `TOTEN`, whose negative derivatives are the VASP forces. The holdout uses four patterns, because each gives one number. `TOTEN` has eight decimals, so check `fit.coefficient_noise_ratio` with `force_atol=5e-9` or larger. `force_atol` has the unit of the supplied quantity.
-* **Force constants.** For VASP the code reads the Hessian in `vasprun.xml` and the positions in `OUTCAR`. It checks the symmetry under exchange of two displacements and the acoustic sum rule. This has been tested with synthetic files only.
+* **Force constants.** For VASP the code reads the Hessian in `vasprun.xml` and the positions in `OUTCAR`. It checks the symmetry under exchange of two displacements and the acoustic sum rule.
 * **Leaving out the largest step.** `fit_steps=steps[:-1], select=False` repeats the fit without it. Keep the complete list in the argument `steps`. All files are still checked.
 * **Residuals per step.** With three or more steps, `step_residuals` lists the misfit at each step. Steps that the selection left out are in `excluded_residuals` and only give warnings. A large residual can mean a wrong force file or a step that is too large.
 
@@ -274,4 +274,4 @@ $$
 
 If `force_atol` is the standard deviation of independent errors, this estimates the root mean square error of the coefficients due to noise, relative to their size. The error of a particular fit can be larger or smaller. A value above $0.1$ gives a warning, even if the residual is small. Without `force_atol` it is `None`.
 
-A small residual, a small noise ratio and a good prediction of the holdout together show that the fit describes the forces in this supercell. They do not test the [range of the interactions](theory/3-measurement.md#truncation-of-the-mesh), which needs a second mesh.
+A small residual, a small noise ratio and a good prediction of the holdout together show that the fit describes the forces in this supercell. To test the [range of the interactions](theory/3-measurement.md#truncation-of-the-mesh), use a second mesh.

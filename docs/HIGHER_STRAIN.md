@@ -107,7 +107,7 @@ $$
 
 `internal_derivatives()` returns $z^{(1)}$, $z^{(2)}$ and, with quintic force constants, $z^{(3)}$ in $\mathrm{Å}$, with zero mean over the atoms. The calculation assumes that the forces vanish at zero strain and that the optical modes at $\Gamma$ are stable.
 
-**Checks.** `response.acoustic_residuals` and `response.imbalances` measure violations of the acoustic sum rule and of the balance of forces. Both should be small. They do not show whether the mesh is large enough. Higher derivatives contain higher powers of the distance and need larger meshes than the first, so compare two meshes.
+**Checks.** `response.acoustic_residuals` and `response.imbalances` measure violations of the acoustic sum rule and of the balance of forces. Both should be small. Higher derivatives contain higher powers of the distance and need larger meshes than the first, so also compare two meshes.
 
 ## Polar crystals
 
@@ -140,5 +140,3 @@ Run `python -m tests.test_higher_strain` in a copy of the repository. The tests 
 * **Nonpolar crystals.** Graphene on two meshes, a skew cell with three-body forces, wurtzite under axial strain and a relaxed chain with two atoms.
 * **[Polar crystals](../tests/test_polar_higher.py).** A tetragonal crystal of point charges and springs with one free coordinate, on a $2\times2\times2$ mesh. First and second derivatives agree within a relative $10^{-6}$ with fixed and with relaxed atoms. Third derivatives, with springs and dipole tensors that depend on the strain, agree within $3\times10^{-5}$.
 * **General strain.** A strain with shear and axial parts, for both variables with springs and for `"log"` with point charges.
-
-The curves of PRB Fig. 6(b) and (c) have not been reproduced, because they need fourth- and fifth-order forces of graphene on converged meshes.

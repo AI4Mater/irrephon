@@ -6,7 +6,7 @@ This tutorial calculates phonons, Grüneisen parameters, linewidths and the ther
 
 ## 1. A crystal and its forces
 
-The model has the structure of silicon. Morse springs connect first and second neighbours. They are at rest in the equilibrium structure, and they are anharmonic. The parameters are invented, so the numbers below are **not** properties of silicon.
+The model has the structure of silicon. Morse springs connect first and second neighbours. They are at rest in the equilibrium structure, and they are anharmonic. The parameters are chosen for illustration and are not fitted to silicon.
 
 ```python
 import numpy as np

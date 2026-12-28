@@ -74,7 +74,7 @@ Repeat the calculation with a larger cubic mesh. The strain derivative weights e
 * **`response.acoustic_correction_relative`.** At $\Gamma$ the strain derivative must not couple uniform translations to optical modes. A finite mesh can violate this. The number is the relative size of the correction that would remove the coupling. Above $0.1\%$ the code warns. `repair_asr=True` applies the correction and distributes it over the shortest bonds, which also changes the result at other wavevectors. Use this option only to estimate the size of the error.
 * **`response.affine_imbalance`.** With `relax=True`, the total force on the cell must vanish. The number is the relative size of the part that does not. If it is not negligible, the code warns above $10^{-8}$ and raises an error above $10\%$.
 
-Small numbers do not prove convergence with the mesh. The harmonic force constants must obey the acoustic sum rule. Otherwise acoustic modes at $\Gamma$ get small positive frequencies and meaningless large values of $\gamma$. `response.modes(q, atol=...)`, in $\mathrm{eV}/(\mathrm{Å}^2\,\mathrm{amu})$, sets the limit below which $\omega^2$ counts as zero.
+The harmonic force constants must obey the acoustic sum rule. Otherwise acoustic modes at $\Gamma$ get small positive frequencies and meaningless large values of $\gamma$. `response.modes(q, atol=...)`, in $\mathrm{eV}/(\mathrm{Å}^2\,\mathrm{amu})$, sets the limit below which $\omega^2$ counts as zero.
 
 ## Polar crystals
 

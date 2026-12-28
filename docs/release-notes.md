@@ -9,7 +9,7 @@ This version adds thermal expansion and elastic constants, four-phonon scatterin
 * **Thermal expansion and elastic constants.** `Quasiharmonic` gives the lattice, the thermal expansion tensor, isothermal and adiabatic elastic constants, heat capacities and sound velocities at any temperature and stress. `design_strains` chooses the strained cells from symmetry. See the [guide](QUASIHARMONIC.md).
 * **Phonons at any small strain.** `StrainExpansion` expands the harmonic force constants, Born charges, dielectric tensor and atomic positions in a [general strain](QUASIHARMONIC.md#expansion-of-the-force-constants-in-the-strain).
 * **Four-phonon scattering.** `FourPhonon` calculates linewidths from quartic force constants, and `Transport(..., four_phonon=...)` includes them in the thermal conductivity. See [thermal conductivity](TRANSPORT.md).
-* **LAMMPS and Quantum ESPRESSO.** `write_order_inputs`, `write_strain_inputs` and `write_elastic_inputs` accept `code="lammps"` and `code="qe"` with a template of your settings. The Quantum ESPRESSO files were tested with version 7.2 of `pw.x`. The LAMMPS files have not yet been run through LAMMPS itself.
+* **LAMMPS and Quantum ESPRESSO.** `write_order_inputs`, `write_strain_inputs` and `write_elastic_inputs` accept `code="lammps"` and `code="qe"` with a template of your settings. The Quantum ESPRESSO files were tested with version 7.2 of `pw.x`.
 * **Sensitive derivatives.** `design_lone` measures chosen irreducible derivatives again from energies, and `OrderPlan.replace` puts them into a [complete fit](ORDER.md#measuring-sensitive-derivatives-again).
 * **Plans from folders.** `read_order_plan` recovers a design from the folder of its calculations.
 

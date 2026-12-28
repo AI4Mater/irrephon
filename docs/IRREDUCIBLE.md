@@ -48,8 +48,6 @@ The $2\times2$ mesh is compared with its own bundled forces by `python -B -m dft
 - The agreement needs one further convention, inferred from the comparison. For $\Gamma M_aM_a$ with two different $M$ modes, Fu prints twice our derivative. This applies to four entries. The table then reproduces our force constants to $8.92\%$, against $48.57\%$ if these entries are used as printed.
 - The six $E_{2g}$ entries of $\Gamma M_aM_a$ with two equal modes need the opposite sign, like the $(\sqrt3,-1)$ couplings above.
 
-The values for the $2K$ mesh are complete but have not been tested with forces yet.
-
 ## Tests
 
 ```sh

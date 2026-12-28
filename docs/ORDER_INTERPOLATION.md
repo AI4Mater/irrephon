@@ -121,4 +121,4 @@ python -m unittest tests.test_order_interpolate tests.test_self_energy
 | $5$ | `"first"` | $0.2698$ | $0.2056$ |
 | $5$ | `"symmetric"` | $3.11\times10^{-17}$ | $7.0\times10^{-18}$ |
 
-Exact symmetry does not mean that the interpolated values are accurate. If the supercell is too small, they depend on the packing, and only a larger supercell helps. Compare supercells before you use the interpolated values. The interpolation does not enforce rotational invariance and does not treat dipole interactions separately.
+If the supercell is too small, the interpolated values depend on the packing. Compare two supercells to check them. The interpolation does not enforce rotational invariance and does not treat dipole interactions separately.
