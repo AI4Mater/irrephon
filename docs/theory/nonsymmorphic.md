@@ -1,8 +1,8 @@
-# Nonsymmorphic groups
+# B. Nonsymmorphic groups
 
 **Why are all phonons of diamond doubly degenerate at $X$, although rocksalt has the same rotations and reflections?**
 
-*This page supplements [chapter 2](2-symmetry.md). You can skip it on first reading.*
+*This appendix supplements [chapter 2](2-symmetry.md). You can skip it on first reading.*
 
 A space group is **symmorphic** if, for some choice of origin, every translation $w$ is a lattice vector. In a nonsymmorphic group some operations contain a fractional translation that no choice of origin removes, as in a screw axis or a glide plane. Rocksalt is symmorphic and diamond is not.
 

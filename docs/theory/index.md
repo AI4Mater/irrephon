@@ -31,7 +31,7 @@ For chapters 0–5 you need derivatives, matrix multiplication, eigenvectors and
 
 *The steps of a calculation and the chapters that explain them. The force calculator does only the orange step.*
 
-| Chapter | Question it answers |
+| Chapter or appendix | Question it answers |
 |---|---|
 | [0. The method on a chain](0-chain.md) | How does the whole method work in one dimension, by hand? |
 | [1. Lattice dynamics](1-lattice-dynamics.md) | What are force constants, dynamical matrices and phonons? |
@@ -40,11 +40,11 @@ For chapters 0–5 you need derivatives, matrix multiplication, eigenvectors and
 | [4. Interpolation](4-interpolation.md) | How do we reach any wavevector, also in polar crystals? |
 | [5. Strain and the quasiharmonic approximation](5-strain.md) | Why do crystals expand and soften when they are heated? |
 | [6. Interactions and transport](6-interactions-transport.md) | How do anharmonic terms give linewidths, shifts and conductivity? |
-| [Linear algebra toolbox](linear-algebra.md) | How does a matrix become block diagonal, and what do the blocks mean? |
-| [Nonsymmorphic groups](nonsymmorphic.md) | What do screw axes and glide planes change? |
+| [A. Linear algebra toolbox](linear-algebra.md) | How does a matrix become block diagonal, and what do the blocks mean? |
+| [B. Nonsymmorphic groups](nonsymmorphic.md) | What do screw axes and glide planes change? |
 
-**How to read them.** Everyone should start with chapter 0. If matrices in a new basis or least squares are unfamiliar, read the [linear algebra toolbox](linear-algebra.md) before chapter 2. If you know phonons well, continue with chapter 2. If you only want harmonic phonons, chapters 1, 3 and 4 are enough. For thermal expansion and elastic constants, add chapter 5. If you want to read the original literature, continue with the [companion to Fu's paper and thesis](../reading-fu.md).
+**How to read them.** Everyone should start with chapter 0. If matrices in a new basis or least squares are unfamiliar, read [appendix A](linear-algebra.md) before chapter 2. If you know phonons well, continue with chapter 2. If you only want harmonic phonons, chapters 1, 3 and 4 are enough. For thermal expansion and elastic constants, add chapter 5. If you want to read the original literature, continue with the [companion to Fu's paper and thesis](../reading-fu.md).
 
 The Python examples of a chapter run in order as printed. Type them in and change the numbers. The test suite executes them and compares the output. Symbols, code names and units are collected in the [glossary](../glossary.md).
 
-The method is that of Fu, Kornbluth, Cheng and Marianetti, [Phys. Rev. B **100**, 014303 (2019)](https://doi.org/10.1103/PhysRevB.100.014303), called PRB in this manual, and of [Fu's Columbia dissertation](https://doi.org/10.7916/d8-wkbr-m336). The package extends it to [nonsymmorphic groups](nonsymmorphic.md).
+The method is that of Fu, Kornbluth, Cheng and Marianetti, [Phys. Rev. B **100**, 014303 (2019)](https://doi.org/10.1103/PhysRevB.100.014303), called PRB in this manual, and of [Fu's Columbia dissertation](https://doi.org/10.7916/d8-wkbr-m336). The package extends it to nonsymmorphic groups, see [appendix B](nonsymmorphic.md).

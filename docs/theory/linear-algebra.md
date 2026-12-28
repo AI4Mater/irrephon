@@ -1,8 +1,8 @@
-# Linear algebra toolbox
+# A. Linear algebra toolbox
 
 **How does symmetry turn one large eigenvalue problem into several small ones?**
 
-This page collects the linear algebra behind the manual: change of basis, matrices that commute, irreducible representations, and least squares. You should know matrix products, eigenvalues and orthonormal vectors. Group theory is not assumed. The symbols are those of the [glossary](../glossary.md#notation).
+This appendix collects the linear algebra behind the manual: change of basis, matrices that commute, irreducible representations, and least squares. You should know matrix products, eigenvalues and orthonormal vectors. Group theory is not assumed. The symbols are those of the [glossary](../glossary.md#notation).
 
 ## Force constants in a chosen basis
 
