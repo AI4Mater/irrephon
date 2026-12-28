@@ -6,7 +6,9 @@ This guide explains how to calculate the thermal conductivity due to phonons.
 
 **In short.** Start with `result = Transport(calc).solve(temperature)`, where `calc` is a `SelfEnergy` object. `result.rta` is the RTA conductivity tensor in $\mathrm{W}/(\mathrm{m\,K})$. Refine the integration mesh until it converges. Then repeat with `lbte=True` and compare the full solution `result.kappa` with `result.rta`. A large difference means that the scattering into other modes matters. This is typical when most collisions conserve the crystal momentum.
 
-## Example
+## Usage
+
+### Example
 
 This example uses a spring model on the silicon lattice. Run it in a copy of the repository.
 
@@ -20,7 +22,11 @@ print(result.rta, result.kappa)   # W/(m K)
 print(result.spectral.discarded, result.spectral.null_fraction)
 ```
 
-For your own force constants use `Transport(SelfEnergy(cubic, pairs, mesh))`. The options of `solve` are:
+For your own force constants use `Transport(SelfEnergy(cubic, pairs, mesh))`.
+
+### Options
+
+`solve` takes the temperature in $\mathrm{K}$ and these options:
 
 | Argument | Effect |
 |---|---|
@@ -31,11 +37,15 @@ For your own force constants use `Transport(SelfEnergy(cubic, pairs, mesh))`. Th
 
 `calc.sweep(temperatures, ...)` takes the same options and returns one result per temperature. It calculates the interactions only once, so additional temperatures cost little in the RTA. The LBTE needs one collision matrix per temperature.
 
-**Sheets.** The conductivity is divided by the volume of the primitive cell, which contains the vacuum for a sheet. Pass `volume=area*thickness` in $\mathrm{Å}^3$ and state the thickness you chose. The product of conductivity and thickness, the sheet conductance, does not depend on this choice.
+### Sheets
 
-**Polar crystals.** Pass a polar [`HarmonicModel`](HARMONIC.md) to `SelfEnergy`. Frequencies, eigenvectors and velocities then include the dipole term. The mesh point $\Gamma$ uses zero macroscopic field.
+The conductivity is divided by the volume of the primitive cell, which contains the vacuum for a sheet. Pass `volume=area*thickness` in $\mathrm{Å}^3$ and state the thickness you chose. The product of conductivity and thickness, the sheet conductance, does not depend on this choice.
 
-## Symmetry
+### Polar crystals
+
+Pass a polar [`HarmonicModel`](HARMONIC.md) to `SelfEnergy`. Frequencies, eigenvectors and velocities then include the dipole term. The mesh point $\Gamma$ uses zero macroscopic field.
+
+### Symmetry
 
 `Transport(engine, symmetry=True)` calculates linewidths only at wavevectors that symmetry does not relate, and reduces the LBTE accordingly. It uses time reversal and all operations of the space group that map the integration mesh onto itself. This saves time and memory. The table shows the numbers for fluorite, with matrices in double precision.
 
@@ -48,39 +58,9 @@ With Gaussians, the results with and without symmetry are identical. Linear tetr
 
 The code checks that the force constants have the symmetry of these operations and raises an error otherwise. `symmetry_rtol` sets the [tolerance](HARMONIC.md#density-of-states) for the harmonic and quartic ones. Decrease it if the crystal has soft modes.
 
-## Four-phonon scattering
+## Formulas
 
-In some crystals three-phonon processes are not sufficient. In boron arsenide, and in many crystals at high temperature, the direct interaction of four phonons lowers the conductivity noticeably. Feng and Ruan derived [the rates](https://arxiv.org/pdf/1510.00706). They need quartic force constants, which irrephon determines [like those of any order](ORDER.md).
-
-```python
-from irrephon import FourPhonon, OrderInterpolator, SelfEnergy, Transport
-
-calc = SelfEnergy(cubic, pairs, mesh)
-quartic = OrderInterpolator(model4, coefficients4)   # an OrderMesh of order 4 and its fitted vector
-four = FourPhonon(calc, quartic, symmetry=True)
-result = Transport(calc, symmetry=True, four_phonon=four).solve(1000, sigma=0.3)
-print(result.rta)
-print(result.hwhm, result.four_phonon)   # half widths from three and from four phonons, in THz
-```
-
-There are three processes. A phonon can decay into three others, it can scatter with one thermal phonon into two others, or it can combine with two thermal phonons into one. `FourPhonon.linewidth` returns the three parts separately. At high temperature the four-phonon rates grow roughly as $T^2$ and the three-phonon rates as $T$.
-
-* **A Gaussian width is required.** Two phonons can scatter into an equivalent pair with exactly the same energy. Linear tetrahedra give such a process an infinite weight. Pass `sigma` in $\mathrm{THz}$ and check how the conductivity depends on it.
-* **The LBTE treats the two interactions differently.** It includes the scattering into other modes only for three-phonon processes. Four-phonon processes only remove phonons from a mode, as in the RTA.
-* **The frequencies stay harmonic.** Quartic force constants also [shift the frequencies](SELF_ENERGY.md#frequency-shifts). `Transport` does not include this.
-* **The cost grows quickly.** The sum contains pairs of wavevectors, so doubling each mesh division makes one linewidth 64 times as expensive. Start with a coarse mesh.
-
-### Comparison with FourPhonon
-
-The rates were compared with the [FourPhonon](https://arxiv.org/pdf/2104.04895) code for silicon described by the Stillinger–Weber potential. Both codes used the same force constants, a $4\times4\times4$ mesh, $300\ \mathrm{K}$ and Gaussians of $0.3\ \mathrm{THz}$. FourPhonon was modified for this test to use this fixed width and to keep every process.
-
-* **Three-phonon rates** agree to four decimals.
-* **Four-phonon rates** from FourPhonon are up to $1.3\%$ higher. It gives full weight to processes in which two partners are the same mode, where irrephon gives them half. With FourPhonon's weights in irrephon, every mode agrees within $0.04\%$. The difference decreases on finer meshes.
-* **RTA conductivities** are $335\ \mathrm{W}/(\mathrm{m\,K})$ from irrephon and $318\ \mathrm{W}/(\mathrm{m\,K})$ from FourPhonon. Nearly all of this difference comes from the velocities of [degenerate modes](#degenerate-modes).
-
-`python -m benchmarks.compare_fourth_order` compares two ways to determine the quartic force constants of a silicon potential: patterns that displace every atom, and displacements of single atoms. It prints the number of force calculations and the errors due to noise in the forces.
-
-## What it computes
+### Conductivity
 
 `Transport` implements §5.4 of [Fu's thesis](https://doi.org/10.7916/d8-wkbr-m336) with the interactions of [`SelfEnergy`](SELF_ENERGY.md). For the mode $\lambda=(q,j)$ with the frequency $f_\lambda$ and $x_\lambda=hf_\lambda/k_BT$:
 
@@ -114,6 +94,8 @@ per set. The sum does not depend on the eigenvectors. At a crossing of two branc
 
 `group_velocities(engine, q, direction=...)` from `irrephon.anharmonic.transport` gives the slopes of the separate branches along a Cartesian direction.
 
+## Results and warnings
+
 ### Results per mode
 
 * `calc.frequencies`, `calc.velocities` and `calc.speeds` belong to the points `calc.engine.points`. `velocities` are averages over degenerate sets and `speeds` root mean squares.
@@ -127,15 +109,51 @@ Modes with a vanishing relaxation rate would give an infinite conductivity. The 
 
 `result.collision_asymmetry` is the relative asymmetry of $A$ before the code symmetrizes it. With Gaussians a value above $0.1\%$ gives a warning. It indicates that the supercell of the cubic force constants is too small, or that `average=False` was used. With tetrahedra some asymmetry is normal.
 
+## Four-phonon scattering
+
+In some crystals three-phonon processes are not sufficient. In boron arsenide, and in many crystals at high temperature, the direct interaction of four phonons lowers the conductivity noticeably. Feng and Ruan derived [the rates](https://arxiv.org/pdf/1510.00706). They need quartic force constants.
+
+### Quartic force constants
+
+irrephon determines quartic force constants [like those of any order](ORDER.md). `python -m benchmarks.compare_fourth_order` compares two ways to determine the quartic force constants of a silicon potential: patterns that displace every atom, and displacements of single atoms. It prints the number of force calculations and the errors due to noise in the forces.
+
+### Example
+
+```python
+from irrephon import FourPhonon, OrderInterpolator, SelfEnergy, Transport
+
+calc = SelfEnergy(cubic, pairs, mesh)
+quartic = OrderInterpolator(model4, coefficients4)   # an OrderMesh of order 4 and its fitted vector
+four = FourPhonon(calc, quartic, symmetry=True)
+result = Transport(calc, symmetry=True, four_phonon=four).solve(1000, sigma=0.3)
+print(result.rta)
+print(result.hwhm, result.four_phonon)   # half widths from three and from four phonons, in THz
+```
+
+### Processes
+
+There are three processes. A phonon can decay into three others, it can scatter with one thermal phonon into two others, or it can combine with two thermal phonons into one. `FourPhonon.linewidth` returns the three parts separately. At high temperature the four-phonon rates grow roughly as $T^2$ and the three-phonon rates as $T$.
+
+### Restrictions
+
+* **A Gaussian width is required.** Two phonons can scatter into an equivalent pair with exactly the same energy. Linear tetrahedra give such a process an infinite weight. Pass `sigma` in $\mathrm{THz}$ and check how the conductivity depends on it.
+* **The LBTE treats the two interactions differently.** It includes the scattering into other modes only for three-phonon processes. Four-phonon processes only remove phonons from a mode, as in the RTA.
+* **The frequencies stay harmonic.** Quartic force constants also [shift the frequencies](SELF_ENERGY.md#frequency-shifts). `Transport` does not include this.
+* **The cost grows quickly.** The sum contains pairs of wavevectors, so doubling each mesh division makes one linewidth 64 times as expensive. Start with a coarse mesh.
+
 ## Limits
 
 * Converge the supercell of the force constants and the integration mesh separately.
 * The full LBTE matrix needs $8(3n_aN_q)^2$ bytes, and its diagonalization more. The RTA does not need it.
 * Scattering by isotopes and defects, temperature-dependent frequencies and coherence between branches of different frequency are not included.
 
-## Comparison with phono3py
+## Tests
 
-`python -m tests.test_transport` runs the internal tests. For the comparison, install the [additional packages](SELF_ENERGY.md#tests) and run:
+`python -m tests.test_transport` runs the internal tests.
+
+### Comparison with phono3py
+
+Install the [additional packages](SELF_ENERGY.md#tests) and run:
 
 ```sh
 python -m benchmarks.check_transport
@@ -171,3 +189,11 @@ For a polar rocksalt model with Born charges $\pm1.1$ and the dielectric constan
 | Tetrahedra | $40.85499$ | $7.23728$ |
 
 These comparisons test the implementation with model potentials. They say nothing about the convergence of a calculation for a real material.
+
+### Comparison with FourPhonon
+
+The rates were compared with the [FourPhonon](https://arxiv.org/pdf/2104.04895) code for silicon described by the Stillinger–Weber potential. Both codes used the same force constants, a $4\times4\times4$ mesh, $300\ \mathrm{K}$ and Gaussians of $0.3\ \mathrm{THz}$. FourPhonon was modified for this test to use this fixed width and to keep every process.
+
+* **Three-phonon rates** agree to four decimals.
+* **Four-phonon rates** from FourPhonon are up to $1.3\%$ higher. It gives full weight to processes in which two partners are the same mode, where irrephon gives them half. With FourPhonon's weights in irrephon, every mode agrees within $0.04\%$. The difference decreases on finer meshes.
+* **RTA conductivities** are $335\ \mathrm{W}/(\mathrm{m\,K})$ from irrephon and $318\ \mathrm{W}/(\mathrm{m\,K})$ from FourPhonon. Nearly all of this difference comes from the velocities of [degenerate modes](#degenerate-modes).
