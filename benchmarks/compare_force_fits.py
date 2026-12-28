@@ -11,7 +11,7 @@ step-by-step way fits effective harmonic force constants alone, which is
 
 import numpy as np
 
-from irrephon import Crystal, HarmonicModel, thermal_displacements, thermal_phonons
+from irrephon import Crystal, HarmonicModel, thermal_displacements, scph_from_forces
 from irrephon.harmonic.dynamical import Pair
 from irrephon.symmetry.supercell import cells_in_supercell
 
@@ -57,14 +57,14 @@ def main():
     start = harmonic()
     fit = dict(supercell=SUPERCELL, mesh=[2, 2, 2], temperature=TEMPERATURE)
     print(f"harmonic {start.frequencies(GAMMA)[0]:.3f} THz")
-    converged = thermal_phonons(CRYSTAL, start, forces, samples=700, seed=99, **fit).harmonic
+    converged = scph_from_forces(CRYSTAL, start, forces, samples=700, seed=99, **fit).harmonic
     print("calculations   step by step      joint fit       (THz)")
     for count in (26, 51, 150, 400):
         found = []
         for seed in range(8):
             u = thermal_displacements(converged, SUPERCELL, TEMPERATURE, count, seed=seed)
             data = u, np.array([forces(SUPERCELL, x) for x in u])
-            found.append([thermal_phonons(CRYSTAL, start, None, order=n, data=data, **fit).harmonic.frequencies(GAMMA)[-1 if n == 2 else 3]
+            found.append([scph_from_forces(CRYSTAL, start, None, order=n, data=data, **fit).harmonic.frequencies(GAMMA)[-1 if n == 2 else 3]
                           for n in (2, 4)])
         mean, scatter = np.mean(found, axis=0), np.std(found, axis=0, ddof=1)
         print(f"{count:12d}   {mean[0]:.2f} ± {scatter[0]:.2f}   {mean[1]:.3f} ± {scatter[1]:.3f}")

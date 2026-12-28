@@ -12,7 +12,7 @@ from irrephon import (
     SelfEnergy,
     Transport,
     anharmonic_properties,
-    self_consistent_phonons,
+    scph_from_force_constants,
     shifted_phonons,
     thermal_properties,
 )
@@ -44,7 +44,7 @@ class SelfConsistentTests(unittest.TestCase):
     def test_oscillator(self):
         for k2, t in ((2.0, 300.0), (2.0, 2000.0), (-0.3, 600.0)):
             crystal, pairs, quartic = quartic_oscillator(k2)
-            result = self_consistent_phonons(crystal, pairs, quartic, [1, 1, 1], t)
+            result = scph_from_force_constants(crystal, pairs, quartic, [1, 1, 1], t)
             low, high = max(k2, 0) + 1e-6, 50.0
             for _ in range(200):
                 middle = (low + high) / 2
@@ -61,7 +61,7 @@ class SelfConsistentTests(unittest.TestCase):
 
     def test_entropy_is_the_derivative(self):
         crystal, pairs, quartic = quartic_oscillator(-0.3)
-        low, middle, high = self_consistent_phonons(crystal, pairs, quartic, [1, 1, 1], [599.0, 600.0, 601.0], tolerance=1e-10)
+        low, middle, high = scph_from_force_constants(crystal, pairs, quartic, [1, 1, 1], [599.0, 600.0, 601.0], tolerance=1e-10)
         self.assertAlmostEqual((low.free_energy - high.free_energy) / 2 / middle.entropy, 1, 6)
 
     def test_effective_springs_of_a_crystal(self):
@@ -69,7 +69,7 @@ class SelfConsistentTests(unittest.TestCase):
         mesh, t = (2, 2, 2), 700.0
         c, cells, axes, springs = bonded_crystal(0.02)
         quartic = OrderInterpolator(*pack(c, np.diag(mesh), 4, bond_tensor(cells, axes, 4, QUARTIC)))
-        result = self_consistent_phonons(c, spring_pairs(cells, springs), quartic, mesh, t)
+        result = scph_from_force_constants(c, spring_pairs(cells, springs), quartic, mesh, t)
         extra = np.zeros(4)
         points = np.indices(mesh).reshape(3, -1).T / np.array(mesh)
         root = np.sqrt(np.repeat(c.masses, 3))
@@ -96,7 +96,7 @@ class SelfConsistentTests(unittest.TestCase):
         for size in (1.0, 0.5):
             quartic = OrderInterpolator(*pack(c, np.diag(mesh), 4, bond_tensor(cells, axes, 4, size)))
             loop = anharmonic_properties(engine(mesh, mesh), t, quartic=quartic).loop[0]
-            free = self_consistent_phonons(c, pairs, quartic, mesh, t, tolerance=1e-12).free_energy - base
+            free = scph_from_force_constants(c, pairs, quartic, mesh, t, tolerance=1e-12).free_energy - base
             changes.append(free / loop - 1)
         self.assertLess(abs(changes[0]), 2e-3)
         self.assertAlmostEqual(changes[0] / changes[1], 2, delta=0.05)
@@ -114,25 +114,25 @@ class SelfConsistentTests(unittest.TestCase):
         quartic = OrderInterpolator(*pack(crystal, 2 * np.eye(3), 4, bond_tensor(cells, axes, 4, 60.0)))
         self.assertLess(HarmonicModel(crystal, pairs).frequencies([0, 0, 0])[0], -1)
         temperatures = [600.0, 101.0, 100.0, 99.0]
-        found = self_consistent_phonons(crystal, pairs, quartic, [2, 2, 2], temperatures)
+        found = scph_from_force_constants(crystal, pairs, quartic, [2, 2, 2], temperatures)
         # Values of a direct minimization of the free energy over all symmetric force constants.
         self.assertAlmostEqual(found[0].free_energy, -0.2157485, 6)
         self.assertAlmostEqual(found[2].free_energy, 0.0590464, 6)
         self.assertAlmostEqual(found[2].harmonic.frequencies([0, 0, 0])[3], 1.209, 3)
         self.assertAlmostEqual((found[3].free_energy - found[1].free_energy) / 2, found[2].entropy, 7)
-        alone = self_consistent_phonons(crystal, pairs, quartic, [2, 2, 2], 100.0)
+        alone = scph_from_force_constants(crystal, pairs, quartic, [2, 2, 2], 100.0)
         self.assertAlmostEqual(alone.free_energy, found[2].free_energy, 9)
 
     def test_input(self):
         crystal, pairs, quartic = quartic_oscillator(2.0)
         with self.assertRaisesRegex(ValueError, "nonnegative"):
-            self_consistent_phonons(crystal, pairs, quartic, [1, 1, 1], -1.0)
+            scph_from_force_constants(crystal, pairs, quartic, [1, 1, 1], -1.0)
         with self.assertRaisesRegex(ValueError, "fourth-order"):
-            self_consistent_phonons(crystal, pairs, oscillator()[0], [1, 1, 1], 1.0)
+            scph_from_force_constants(crystal, pairs, oscillator()[0], [1, 1, 1], 1.0)
         # Nothing stabilizes a mode without a quartic term.
         bad = spring_pairs(np.zeros((1, 3), int), [np.diag([2.0, -3.0, 4.0])])
         with self.assertRaisesRegex(ValueError, "found no self-consistent phonons"):
-            self_consistent_phonons(crystal, bad, quartic, [1, 1, 1], 300.0)
+            scph_from_force_constants(crystal, bad, quartic, [1, 1, 1], 300.0)
 
     def test_double_wells(self):
         """Deep wells at low temperature leave a very soft mode, whose amplitude changes strongly with its spring."""
@@ -144,7 +144,7 @@ class SelfConsistentTests(unittest.TestCase):
                     for _ in range(100):
                         middle = np.sqrt(low * high)
                         low, high = (middle, high) if k2 + 4.5 * spread(middle, max(t, 1e-3)) > middle else (low, middle)
-                    found = self_consistent_phonons(crystal, pairs, quartic, [1, 1, 1], t)
+                    found = scph_from_force_constants(crystal, pairs, quartic, [1, 1, 1], t)
                     wanted = np.sqrt(middle / MASS * EV_OVER_AMU_TO_THZ2)
                     self.assertAlmostEqual(found.harmonic.frequencies([0, 0, 0])[3], wanted, 5)
                     self.assertLess(found.iterations, 30)
@@ -162,7 +162,7 @@ class SelfConsistentTests(unittest.TestCase):
         for t, k in ((0.1, (0.0027551, 0.4433400)), (300.0, (0.0980108, 0.8434650))):
             a, b = (spread(stiffness, t) for stiffness in k)
             np.testing.assert_allclose([-1 + 4.5 * a - 3 * b, 0.5 + 35 * b - 3 * a], k, atol=2e-3 if t < 1 else 1e-5)
-            found = self_consistent_phonons(crystal, pairs, quartic, [1, 1, 1], t).harmonic.frequencies([0, 0, 0])
+            found = scph_from_force_constants(crystal, pairs, quartic, [1, 1, 1], t).harmonic.frequencies([0, 0, 0])
             wanted = np.sqrt(np.array([*k, 4.0]) / MASS * EV_OVER_AMU_TO_THZ2)
             np.testing.assert_allclose(found[3:], wanted, atol=1e-2 if t < 1 else 1e-4)
 

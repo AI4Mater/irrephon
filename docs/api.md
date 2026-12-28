@@ -48,7 +48,7 @@ Import the public classes and functions listed here from `irrephon`. Call method
 | Get thermal expansion, elastic constants and sound velocities | {py:class}`~irrephon.Quasiharmonic` | [Guide](QUASIHARMONIC.md) |
 | Get linewidths and lifetimes | {py:meth}`SelfEnergy.linewidth <irrephon.SelfEnergy.linewidth>`, then `.hwhm` and `.lifetime_ps` for one temperature | [Linewidth](theory/6-interactions-transport.md#linewidth) |
 | Correct free energy, entropy and heat capacity for interactions | {py:func}`~irrephon.anharmonic_properties` | [Anharmonic free energy](theory/6-interactions-transport.md#anharmonic-free-energy) |
-| Get phonons at a temperature | {py:func}`~irrephon.self_consistent_phonons`, {py:func}`~irrephon.shifted_phonons` or {py:func}`~irrephon.thermal_phonons` | [Guide](THERMAL_PHONONS.md) |
+| Get phonons at a temperature | {py:func}`~irrephon.scph_from_force_constants`, {py:func}`~irrephon.shifted_phonons` or {py:func}`~irrephon.scph_from_forces` | [Guide](THERMAL_PHONONS.md) |
 | Test the stability of a structure at a temperature | {py:func}`~irrephon.free_energy_curvature` | [Guide](THERMAL_PHONONS.md#stability-of-the-structure) |
 | Get thermal conductivity | {py:meth}`Transport.solve <irrephon.Transport.solve>` | [Conductivity](theory/6-interactions-transport.md#thermal-conductivity) |
 
@@ -187,16 +187,16 @@ There are two ways to calculate strain derivatives. `StrainResponse` and `Higher
 
 ## Phonons at high temperature
 
-`self_consistent_phonons` returns {py:class}`~irrephon.anharmonic.renormalized.SelfConsistentPhonons`, `thermal_phonons` returns {py:class}`~irrephon.anharmonic.thermal_average.ThermalPhonons`, and `shifted_phonons` a `HarmonicModel`. The [guide](THERMAL_PHONONS.md) has a complete example.
+`scph_from_force_constants` returns {py:class}`~irrephon.anharmonic.renormalized.SelfConsistentPhonons`, `scph_from_forces` returns {py:class}`~irrephon.anharmonic.thermal_average.SelfConsistentFit`, and `shifted_phonons` a `HarmonicModel`. The [guide](THERMAL_PHONONS.md) has a complete example.
 
 ```{eval-rst}
 .. currentmodule:: irrephon
 
-.. autofunction:: self_consistent_phonons
+.. autofunction:: scph_from_force_constants
 
 .. autofunction:: shifted_phonons
 
-.. autofunction:: thermal_phonons
+.. autofunction:: scph_from_forces
 
 .. autofunction:: thermal_displacements
 

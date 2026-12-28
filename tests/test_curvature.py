@@ -9,7 +9,7 @@ from irrephon import (
     SelfEnergy,
     anharmonic_properties,
     free_energy_curvature,
-    self_consistent_phonons,
+    scph_from_force_constants,
     shifted_phonons,
 )
 from irrephon.anharmonic.curvature import _amplitudes, _divided
@@ -33,7 +33,7 @@ class CurvatureTests(unittest.TestCase):
         cls.quartic = OrderInterpolator(*pack(c, 2 * np.eye(3), 4, bond_tensor(cells, axes, 4, 3 * QUARTIC)))
 
     def solve(self, mesh=MESH, t=T):
-        return self_consistent_phonons(self.crystal, self.pairs, self.quartic, mesh, t).harmonic
+        return scph_from_force_constants(self.crystal, self.pairs, self.quartic, mesh, t).harmonic
 
     def displaced(self, shift, mesh, t):
         """Free energy per cell with sublattice B moved by `shift`, from the expansion about the new positions."""
@@ -50,7 +50,7 @@ class CurvatureTests(unittest.TestCase):
         still = move @ second @ move / 2
         for blocks, factor in ((third, 6), (fourth, 24)):
             still += np.einsum("iasb,ia,isb->", blocks, move.reshape(2, 3), np.broadcast_to(u[0], u.shape).reshape(2, -1, 3)) / factor
-        return still + self_consistent_phonons(self.crystal, model, self.quartic, mesh, t, tolerance=1e-10).free_energy
+        return still + scph_from_force_constants(self.crystal, model, self.quartic, mesh, t, tolerance=1e-10).free_energy
 
     def test_curvature_is_that_of_displaced_crystals(self):
         for mesh, t in ((MESH, T), ((3, 3, 3), 0.0)):
@@ -109,7 +109,7 @@ class CurvatureTests(unittest.TestCase):
         c = diamond(5.43)
         pairs, mesh = spring_pairs(cells, springs), (3, 3, 3)
         cubic, quartic = (OrderInterpolator(*pack(c, 2 * np.eye(3), n, bond_tensor(cells, axes, n, k))) for n, k in ((3, CUBIC), (4, QUARTIC)))
-        phonons = self_consistent_phonons(c, pairs, quartic, mesh, T).harmonic
+        phonons = scph_from_force_constants(c, pairs, quartic, mesh, T).harmonic
         engine = SelfEnergy(cubic, phonons, mesh)
         curvature = [free_energy_curvature(phonons, cubic, mesh, T, quartic=quartic, symmetry=s) for s in (True, False)]
         shifted = [shifted_phonons(engine, T, epsilon=0.3, symmetry=s) for s in (True, False)]

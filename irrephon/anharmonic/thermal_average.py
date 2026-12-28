@@ -13,12 +13,12 @@ from ..harmonic.dynamical import eigenvalues_to_thz
 from ..harmonic.model import HarmonicModel, as_harmonic
 from ..harmonic.modes import EV_OVER_AMU_TO_THZ2, KB, H, bose
 from ..symmetry.supercell import cells_in_supercell
-from .renormalized import self_consistent_phonons
+from .renormalized import scph_from_force_constants
 
 
 @dataclass
-class ThermalPhonons:
-    """Phonons and irreducible derivatives that describe a crystal at one temperature.
+class SelfConsistentFit:
+    """Self-consistent phonons and the irreducible derivatives fitted to forces at one temperature.
 
     Attributes
     ----------
@@ -178,13 +178,13 @@ class _JointFit:
         return dict(zip(orders, np.split(x, ends[:-1]), strict=True)), rest, sv[0] / sv[-1]
 
 
-def thermal_phonons(crystal, pairs, forces, supercell, mesh, temperature, *, order=4, samples=None,
-                    rounds=3, seed=0, data=None):
-    r"""Phonons at a temperature from the forces in a few displaced supercells.
+def scph_from_forces(crystal, pairs, forces, supercell, mesh, temperature, *, order=4, samples=None,
+                     rounds=3, seed=0, data=None):
+    r"""Self-consistent phonons from the forces in a few displaced supercells.
 
     One least-squares fit gives the irreducible derivatives of second, third
     and fourth order for all irreps at once. The force constants needed for
-    `harmonic` follow from them by `self_consistent_phonons`. No anharmonic
+    `harmonic` follow from them by `scph_from_force_constants`. No anharmonic
     force constants are needed as input. The displacements have the size of
     the thermal vibrations, so the fitted derivatives also contain the average
     effect of higher orders.
@@ -223,7 +223,7 @@ def thermal_phonons(crystal, pairs, forces, supercell, mesh, temperature, *, ord
 
     Returns
     -------
-    ThermalPhonons
+    SelfConsistentFit
         Effective phonons with the fitted cubic and quartic force constants.
 
     Notes
@@ -274,7 +274,7 @@ def thermal_phonons(crystal, pairs, forces, supercell, mesh, temperature, *, ord
         terms = {n: OrderInterpolator(fit.models[n], x[n]) if n <= top else None for n in (3, 4)}
         model = HarmonicModel(crystal, harmonic.pairs + fit.models[2].pairs(x[2]), harmonic.nac)
         if terms[4] is not None:
-            model = self_consistent_phonons(crystal, model, terms[4], mesh, temperature).harmonic
+            model = scph_from_force_constants(crystal, model, terms[4], mesh, temperature).harmonic
         return model, terms, x, np.sqrt(np.mean(left**2) / np.mean(f**2)), condition
 
     def improve(model):
@@ -301,4 +301,4 @@ def thermal_phonons(crystal, pairs, forces, supercell, mesh, temperature, *, ord
     model, terms, x, residual, condition = solve(True)
     if condition > 1e4:
         warnings.warn(f"the condition number {condition:.3g} of the fit is large, increase the number of samples", RuntimeWarning, stacklevel=2)
-    return ThermalPhonons(float(temperature), model, terms[3], terms[4], x, float(residual), float(condition), u, f)
+    return SelfConsistentFit(float(temperature), model, terms[3], terms[4], x, float(residual), float(condition), u, f)

@@ -154,8 +154,8 @@ Each diagram may be included once. Before you add a correction, ask what the pho
 | Phonons from | Contain already | May be added |
 |---|---|---|
 | harmonic force constants | none | loop, tadpole, bubble |
-| `self_consistent_phonons` | loop | tadpole, bubble |
-| `thermal_phonons` | loop, and the same average of all higher orders | tadpole, bubble |
+| `scph_from_force_constants` | loop | tadpole, bubble |
+| `scph_from_forces` | loop, and the same average of all higher orders | tadpole, bubble |
 | self-consistent phonons at relaxed average positions | loop, tadpole | bubble |
 | a fit to molecular dynamics at its average positions | loop, tadpole, static bubble | bubble minus its value at $\omega=0$ |
 

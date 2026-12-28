@@ -126,16 +126,17 @@ def _next_guess(inputs, outputs, mixing):
     return inputs[-1] + mixing * residuals[-1] - (moves + mixing * steps) @ weights
 
 
-def self_consistent_phonons(crystal, pairs, quartic, mesh, temperatures, *, cutoff=1e-2, tolerance=1e-7, max_iterations=200):
-    r"""Phonons in the mean field of all forces up to fourth order, also for unstable harmonic modes.
+def scph_from_force_constants(crystal, pairs, quartic, mesh, temperatures, *, cutoff=1e-2, tolerance=1e-7, max_iterations=200):
+    r"""Self-consistent phonons from harmonic and quartic force constants, also for unstable harmonic modes.
 
+    These are phonons in the mean field of all forces up to fourth order.
     The effective force constants are the second derivatives of the potential,
     averaged over the vibrations of the same phonons. They minimize the
     variational free energy. The harmonic and quartic terms contribute. The
     cubic term averages to zero while the atoms vibrate around the positions
     of the force constants, which stay fixed. `shifted_phonons` adds the
     frequency shifts due to cubic forces. For the average effect of higher
-    orders use `thermal_phonons`.
+    orders use `scph_from_forces`.
 
     The effective frequencies are positive also where the crystal prefers a
     distorted structure. They do not show whether the structure is stable.
@@ -335,7 +336,7 @@ def shifted_phonons(engine, temperatures, *, epsilon, quartic=None, symmetry=Tru
     quartic
         Fourth-order `OrderInterpolator` for the loop. Leave it out only if
         the harmonic model of `engine` contains the loop already, as that of
-        `self_consistent_phonons` does.
+        `scph_from_force_constants` does.
     symmetry
         Calculate the bubble at symmetry-distinct wavevectors only.
     symmetry_rtol

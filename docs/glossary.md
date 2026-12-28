@@ -17,7 +17,7 @@
 | $V$ | Potential energy of the periodic sample, $\mathrm{eV}$ | |
 | $N$ | Order of the derivative | `model.order` |
 | $\Phi(q)$ | Harmonic force constants, $\mathrm{eV}/\mathrm{Å}^2$ | `model.force_constants(q)` |
-| $\Phi^{\rm eff}$ | Self-consistent force constants at a temperature, $\mathrm{eV}/\mathrm{Å}^2$ | `self_consistent_phonons`, `thermal_phonons` |
+| $\Phi^{\rm eff}$ | Self-consistent force constants at a temperature, $\mathrm{eV}/\mathrm{Å}^2$ | `scph_from_force_constants`, `scph_from_forces` |
 | $\mathcal R$ | Average positions of the atoms at a temperature, $\mathrm{Å}$ | |
 | $\mathcal L$ | Change of the displacement correlations $\langle uu\rangle$ per change of the force constants, $\mathrm{Å}^4/\mathrm{eV}$ | |
 | $\mathcal G_0(\omega)$, $\mathcal G(\omega)$ | Harmonic and full propagator of a phonon | |

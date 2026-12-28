@@ -14,7 +14,7 @@ from irrephon import (
     density_of_states,
     free_energy_curvature,
     phonon_scattering,
-    self_consistent_phonons,
+    scph_from_force_constants,
     thermal_properties,
 )
 from irrephon.harmonic.dynamical import central_force_model, little_group_matrices
@@ -1445,7 +1445,7 @@ def stability_figure():
     mesh, temperatures = [4, 4, 4], np.arange(600, 90, -10)
     move = np.sqrt(np.array([1 / 60, 1 / 30]) / (1 / 60 + 1 / 30)) * [1, -1]
     lines = []
-    for s in self_consistent_phonons(crystal, harmonic, quartic, mesh, temperatures):
+    for s in scph_from_force_constants(crystal, harmonic, quartic, mesh, temperatures):
         curvature = free_energy_curvature(s.harmonic, cubic, mesh, s.temperature, quartic=quartic)
         # Modes at the zone centre: A against B, along one axis.
         values = [(move @ m.dynamical([0, 0, 0])[::3, ::3].real @ move) for m in (s.harmonic, curvature)]

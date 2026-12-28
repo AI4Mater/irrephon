@@ -8,9 +8,9 @@ from irrephon import (
     Crystal,
     HarmonicModel,
     OrderInterpolator,
-    self_consistent_phonons,
+    scph_from_force_constants,
+    scph_from_forces,
     thermal_displacements,
-    thermal_phonons,
 )
 from irrephon.anharmonic.thermal_average import _supercell
 from irrephon.harmonic.modes import EV_OVER_AMU_TO_THZ2, KB, H
@@ -65,12 +65,12 @@ class ThermalAverageTests(unittest.TestCase):
     def test_quartic_potential_is_exact(self):
         """The smallest number of supercells recovers the force constants of a potential of fourth order."""
         model = Bonds({3: CUBIC, 4: QUARTIC})
-        result = thermal_phonons(model.crystal, model.pairs, model, MESH, MESH, T, samples=30)
+        result = scph_from_forces(model.crystal, model.pairs, model, MESH, MESH, T, samples=30)
         self.assertEqual(model.calls, 30)
         self.assertLess(result.residual, 1e-9)
         self.assertLess(result.condition, 1e4)
         q = [0.5, 0.0, 0.0]
-        exact = self_consistent_phonons(model.crystal, model.pairs, model.interpolator(4), MESH, T).harmonic
+        exact = scph_from_force_constants(model.crystal, model.pairs, model.interpolator(4), MESH, T).harmonic
         np.testing.assert_allclose(result.harmonic.frequencies(q), exact.frequencies(q), atol=1e-6)
         np.testing.assert_allclose(result.cubic.tensor([q, q, [0, 0, 0]]), model.interpolator(3).tensor([q, q, [0, 0, 0]]), atol=1e-6)
         args = [q, q, q, q]
@@ -80,11 +80,11 @@ class ThermalAverageTests(unittest.TestCase):
         """Wick: the average of the second derivative of c₆ s⁶/6! is c₆⟨s²⟩²/8, that of c₄ s⁴/4! is c₄⟨s²⟩/2."""
         model = Bonds({3: CUBIC, 4: QUARTIC, 5: -200.0, 6: 30000.0})
         wanted, q = self.effective(model), [0.5, 0.5, 0.0]
-        plain = self_consistent_phonons(model.crystal, model.pairs, model.interpolator(4), MESH, T).harmonic.frequencies(q)
+        plain = scph_from_force_constants(model.crystal, model.pairs, model.interpolator(4), MESH, T).harmonic.frequencies(q)
         self.assertGreater(abs(plain - wanted(q)).max(), 0.05)
-        found = thermal_phonons(model.crystal, model.pairs, model, MESH, MESH, T, samples=100)
+        found = scph_from_forces(model.crystal, model.pairs, model, MESH, MESH, T, samples=100)
         np.testing.assert_allclose(found.harmonic.frequencies(q), wanted(q), atol=0.03)
-        rough = thermal_phonons(model.crystal, model.pairs, model, MESH, MESH, T, samples=100, order=2)
+        rough = scph_from_forces(model.crystal, model.pairs, model, MESH, MESH, T, samples=100, order=2)
         self.assertGreater(abs(rough.harmonic.frequencies(q) - wanted(q)).max(), abs(found.harmonic.frequencies(q) - wanted(q)).max())
         self.assertIsNone(rough.cubic)
 
@@ -98,12 +98,12 @@ class ThermalAverageTests(unittest.TestCase):
             return np.stack([pull, -pull], axis=1)
 
         cell, zero = (1, 1, 1), [0, 0, 0]
-        found = thermal_phonons(crystal, pairs, forces, cell, cell, 300.0, samples=60)
-        exact = self_consistent_phonons(crystal, pairs, quartic, cell, 300.0).harmonic
+        found = scph_from_forces(crystal, pairs, forces, cell, cell, 300.0, samples=60)
+        exact = scph_from_force_constants(crystal, pairs, quartic, cell, 300.0).harmonic
         self.assertLess(HarmonicModel(crystal, pairs).frequencies(zero)[0], -1)
         np.testing.assert_allclose(found.coefficients[2], 0, atol=1e-8)
         np.testing.assert_allclose(found.harmonic.frequencies(zero)[3:], exact.frequencies(zero)[3:], atol=1e-5)
-        again = thermal_phonons(crystal, pairs, None, cell, cell, 300.0, data=(found.displacements, found.forces))
+        again = scph_from_forces(crystal, pairs, None, cell, cell, 300.0, data=(found.displacements, found.forces))
         np.testing.assert_allclose(again.harmonic.frequencies(zero), found.harmonic.frequencies(zero), atol=1e-5)
 
     def test_forbidden_order(self):
@@ -115,7 +115,7 @@ class ThermalAverageTests(unittest.TestCase):
             return np.stack([x + x**3, -x - x**3], axis=1)
 
         cell, zero = [1, 1, 1], [0, 0, 0]
-        result = thermal_phonons(crystal, spring_pairs(np.zeros((1, 3), int), [np.eye(3)]), forces, cell, cell, 300.0, samples=8)
+        result = scph_from_forces(crystal, spring_pairs(np.zeros((1, 3), int), [np.eye(3)]), forces, cell, cell, 300.0, samples=8)
         self.assertEqual([len(result.coefficients[n]) for n in (2, 3, 4)], [1, 0, 2])
         self.assertLess(result.residual, 1e-9)
         np.testing.assert_allclose(result.cubic.tensor([zero] * 3), 0)
@@ -141,23 +141,23 @@ class ThermalAverageTests(unittest.TestCase):
 
         args = (crystal, pairs, forces, [1, 1, 1], [1, 1, 1], 300.0)
         # The first rounds have one calculation each, which determines nothing yet.
-        self.assertLess(thermal_phonons(*args, samples=12, rounds=12).residual, 1e-9)
+        self.assertLess(scph_from_forces(*args, samples=12, rounds=12).residual, 1e-9)
         self.assertEqual(len(calls), 12)
         calls.clear()
         # In graphene two cells give six equations for six unknowns, but not six independent ones.
         graphene = Crystal([[2.46, -1.23, 0], [0, 1.23 * 3**0.5, 0], [0, 0, 15]], ["C", "C"], [[1 / 3, 2 / 3, 0], [2 / 3, 1 / 3, 0]], [12.0, 12.0])
         springs = spring_pairs(np.zeros((1, 3), int), [np.eye(3)])
         with self.assertRaisesRegex(ValueError, "2 displaced supercells determine only 5 of 6"):
-            thermal_phonons(graphene, springs, *args[2:], samples=2)
+            scph_from_forces(graphene, springs, *args[2:], samples=2)
         self.assertEqual(calls, [])
         # Displacements that are almost the same determine the derivatives only barely.
         u = thermal_displacements(HarmonicModel(crystal, pairs), [1, 1, 1], 300.0, 40)
         u = u[:1] + 1e-3 * u
         with self.assertWarnsRegex(RuntimeWarning, "condition number"):
-            thermal_phonons(crystal, pairs, None, *args[3:], order=3, data=(u, np.array([forces(None, x) for x in u])))
+            scph_from_forces(crystal, pairs, None, *args[3:], order=3, data=(u, np.array([forces(None, x) for x in u])))
         still = np.zeros((50, 1, 2, 3))
         with self.assertRaisesRegex(ValueError, "determine only 0 of"):
-            thermal_phonons(crystal, pairs, None, *args[3:], order=2, data=(still, still))
+            scph_from_forces(crystal, pairs, None, *args[3:], order=2, data=(still, still))
         for wrong in ([1.9, 1, 1], [1, 0, 1], [np.inf, 1, 1], np.array([1 + 0.1j, 1, 1]), [2**63 + 1, 1, 1], np.ones((3, 3), int)):
             with self.assertRaisesRegex(ValueError, "supercell matrix"):
                 thermal_displacements(HarmonicModel(crystal, pairs), wrong, 300.0, 1)
@@ -175,13 +175,13 @@ class ThermalAverageTests(unittest.TestCase):
         model = Bonds({4: QUARTIC})
         args = (model.crystal, model.pairs, model, MESH, MESH, T)
         with self.assertRaisesRegex(ValueError, "at least 28 force calculations, got 5"):
-            thermal_phonons(*args, samples=5)
+            scph_from_forces(*args, samples=5)
         with self.assertRaisesRegex(ValueError, "order 2, 3 or 4"):
-            thermal_phonons(*args, order=5)
+            scph_from_forces(*args, order=5)
         with self.assertRaisesRegex(ValueError, "force function or data"):
-            thermal_phonons(*args[:2], None, *args[3:])
+            scph_from_forces(*args[:2], None, *args[3:])
         with self.assertRaisesRegex(ValueError, "must have the shape"):
-            thermal_phonons(*args[:2], None, *args[3:], data=(np.zeros((30, 8, 1, 3)), np.zeros((30, 8, 1, 3))))
+            scph_from_forces(*args[:2], None, *args[3:], data=(np.zeros((30, 8, 1, 3)), np.zeros((30, 8, 1, 3))))
 
     @staticmethod
     def effective(model):

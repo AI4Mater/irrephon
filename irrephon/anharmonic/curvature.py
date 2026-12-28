@@ -17,7 +17,7 @@ def free_energy_curvature(phonons, cubic, mesh, temperature, *, quartic=None, cu
     Parameters
     ----------
     phonons
-        `HarmonicModel` of `self_consistent_phonons` at the same temperature.
+        `HarmonicModel` of `scph_from_force_constants` at the same temperature.
     cubic
         Third-order `OrderInterpolator`.
     mesh
