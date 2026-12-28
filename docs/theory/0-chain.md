@@ -1,10 +1,10 @@
 # 0. The method on a chain
 
-Consider a line of alternating light and heavy atoms joined by springs. We can solve its vibrations directly. We can also pretend that the springs are unknown and infer their stiffnesses from a few measured forces. Do the two routes give the same frequencies?
+**Can we find the vibrations of a crystal from a few measured forces?**
 
-The direct route introduces the force constants and the dynamical matrix. The inverse problem introduces supercells, irreducible derivatives and the design matrix. Finally we ask what happens between measured wavevectors and what changes when the springs become anharmonic.
+This chapter goes through the whole method for a line of light and heavy atoms joined by springs. First we calculate the frequencies from the known springs. Then we treat the springs as unknown and recover the same frequencies from forces and symmetry. The last sections treat interpolation and anharmonic springs.
 
-**Try this first.** Double every mass and keep all the springs. What changes, the force on a displaced atom, the frequency of a vibration, or both?
+**A question to start with.** Double every mass and keep all the springs. Does the force on a displaced atom change? Does the frequency of a vibration change?
 
 ## The model
 
@@ -12,9 +12,9 @@ Light atoms of mass $m_1$ and heavy atoms of mass $m_2$ alternate along a line. 
 
 ![Displacement patterns of the chain and its two phonon branches](../_static/chain.svg)
 
-*Left: the chain at rest and four of its vibration patterns. Right: the frequencies for all wavevectors, computed below.*
+*Left: the chain at rest and the atomic displacements in four of its vibrations. Right: the frequencies for all wavevectors, computed below.*
 
-Call $u_{R1}$ and $u_{R2}$ the displacements of the two atoms in cell $R$. The energy is the sum over all springs. A spring sees only the *difference* of the displacements at its ends:
+Let $u_{R1}$ and $u_{R2}$ be the displacements of the two atoms in cell $R$. The energy is the sum over all springs. The energy of a spring depends only on the *difference* of the displacements at its ends:
 
 $$
 V=\frac K2\sum_R\Big[(u_{R2}-u_{R1})^2+(u_{R+1,1}-u_{R2})^2\Big].
@@ -24,27 +24,34 @@ The first term is the spring inside cell $R$, the second is the spring to the ne
 
 ## Force constants
 
-Imagine holding the atoms still while you move one of them. The **force** is minus the slope of the energy with respect to position. The **force constant** is the curvature of the energy, or equivalently minus the slope of the force. A spring with the energy $\frac12K\delta^2$ gives the restoring force $-K\delta$ when it is stretched by $\delta$. A positive stiffness pulls the spring back toward equilibrium.
+The **force** on an atom is minus the first derivative of the energy with respect to its displacement. A **force constant** is a second derivative,
 
-Move atom 1 of cell 0 by a small amount $h$ and hold all others. Both of its springs change length, so it feels the force $-2Kh$. Each of its two neighbours is pulled along with the force $+Kh$. Hence
+$$
+F_{R\kappa}=-\frac{\partial V}{\partial u_{R\kappa}},\qquad
+\Phi_{R\kappa,R'\kappa'}=\frac{\partial^2V}{\partial u_{R\kappa}\,\partial u_{R'\kappa'}}=-\frac{\partial F_{R\kappa}}{\partial u_{R'\kappa'}} ,
+$$
+
+where $\kappa=1,2$ labels the atom in the cell. The second form shows how to measure a force constant: displace one atom and read the forces.
+
+Move atom 1 of cell 0 by a small amount $h$ and hold all others. Both of its springs change length, so the force on it is $-2Kh$. The force on each of its two neighbours is $+Kh$. Hence
 
 $$
 \Phi_{01,01}=2K,\qquad \Phi_{01,02}=\Phi_{01,(-1)2}=-K .
 $$
 
-The three numbers add up to zero. They must: if every atom moves by the same distance, no spring changes length and no force appears. This is the **acoustic sum rule**.
+The three force constants add up to zero. This is the **acoustic sum rule**. It holds because no spring changes length when all atoms move by the same distance.
 
 ## Waves turn many equations into two
 
-An infinite chain has infinitely many coupled equations of motion. Because all cells are alike, we can look for solutions in which neighbouring cells do the same thing up to a phase,
+An infinite chain has infinitely many coupled equations of motion. Because all cells are alike, there are solutions in which the displacements of neighbouring cells differ only by a phase factor,
 
 $$
 u_{R\kappa}(t)=u_\kappa\,e^{2\pi i\,qR}\,e^{-i\omega t}.
 $$
 
-The displacement you see is the real part of this expression. The complex exponential keeps track of the timing. Here $i$ is the imaginary unit, and $\omega$ is the angular frequency in radians per second. At a fixed instant the pattern across cells is a cosine if the amplitude is real. After half a period every arrow reverses.
+The physical displacement is the real part of this expression, and $\omega$ is the angular frequency. For a real amplitude $u_\kappa$, the displacements at $t=0$ follow a cosine along the chain.
 
-The number $q$ is the **wavevector** in units of the reciprocal lattice vector $2\pi/a$. It says what fraction of a full cycle the wave advances from one cell to the next. For $q=0$ all cells move alike. For $q=\frac12$ neighbouring cells move oppositely. Replacing $q$ by $q+1$ changes nothing, since $e^{2\pi iR}=1$, so the range $-\frac12<q\le\frac12$ is enough. This range is the **Brillouin zone**.
+The number $q$ is the **wavevector** in units of the reciprocal lattice vector $2\pi/a$. It is the fraction of a full cycle by which the phase advances from one cell to the next. For $q=0$ all cells move alike. For $q=\frac12$ neighbouring cells move oppositely. Replacing $q$ by $q+1$ changes nothing, since $e^{2\pi iR}=1$, so the range $-\frac12<q\le\frac12$ is enough. This range is the **Brillouin zone**.
 
 Put the wave into Newton's equation $m_\kappa\ddot u=-\partial V/\partial u$. For atom 1, whose neighbours sit in the same cell and in cell $-1$, this gives
 
@@ -61,11 +68,11 @@ $$
 
 The phase $e^{-2\pi iq}$ belongs to the left neighbour of atom 1, which sits in cell $-1$, one step backwards. Seen from atom 2 the step goes forwards, so the lower left entry is the complex conjugate.
 
-To get an ordinary eigenvalue problem, divide each row and column by the square root of the mass. The result is the **dynamical matrix** $\mathcal D_{\kappa\kappa'}=\Phi_{\kappa\kappa'}/\sqrt{m_\kappa m_{\kappa'}}$. Its eigenvalues are $\omega^2$.
+The substitution $u_\kappa=e_\kappa/\sqrt{m_\kappa}$ gives an ordinary eigenvalue problem $\mathcal D(q)\,e=\omega^2e$ with the **dynamical matrix** $\mathcal D_{\kappa\kappa'}(q)=\Phi_{\kappa\kappa'}(q)/\sqrt{m_\kappa m_{\kappa'}}$.
 
-This answers the question above. Doubling both masses leaves the forces unchanged and halves the eigenvalues, so the frequencies fall by a factor of $\sqrt2$.
+This answers the first question. Doubling both masses leaves the forces unchanged and halves the eigenvalues, so the frequencies fall by a factor of $\sqrt2$.
 
-**Units.** The eigenvalues come in $\mathrm{eV/(Å^2\,amu)}$. Their square root times this factor is the frequency in $\mathrm{THz}$, cycles per picosecond:
+**Units.** The eigenvalues have the unit $\mathrm{eV/(Å^2\,amu)}$. Their square root times the following factor is the frequency $\omega/2\pi$ in $\mathrm{THz}$:
 
 ```python
 from math import pi, sqrt
@@ -123,13 +130,13 @@ Interactive figure. Build the manual and open this page in a browser to use it.
 
 **Try it.**
 
-1. Move $q$ towards zero on the acoustic branch. Neighbouring cells move more and more alike, the springs hardly stretch, and the motion becomes slow.
+1. Move $q$ towards zero on the acoustic branch. Neighbouring cells move more and more alike, the springs hardly stretch, and the frequency goes to zero.
 2. Go to $q=\frac12$ on each branch. One kind of atom stands still. Which one belongs to the lower frequency?
 3. Set the mass ratio to 1 and look at $q=\frac12$ again. Exercise 2 asks you to explain what happens to the gap.
 
-## Which numbers does a finite sample know?
+## The wavevectors of a supercell
 
-A computer cannot treat an infinite chain. It takes a **supercell** of $n$ cells and joins the ends. Only waves that fit survive, those that return to their starting value after $n$ cells. This requires $nq$ to be an integer.
+A calculation cannot treat an infinite chain. It uses a **supercell** of $n$ cells with periodic boundary conditions, $u_{R+n,\kappa}=u_{R\kappa}$. A wave satisfies them if $e^{2\pi i\,qn}=1$, so $nq$ must be an integer.
 
 ![Waves with q = 1/2, 1/3 and 1/4 and the smallest supercell for each](../_static/waves.svg)
 
@@ -143,45 +150,45 @@ Interactive figure. Build the manual and open this page in a browser to use it.
 
 **Try it.** Choose $q=\frac13$ and increase the number of cells from one. Which sizes work? Then keep four cells and find all the waves that fit. Compare them with the dots.
 
-A supercell with two cells knows $q=0$ and $q=\frac12$ and nothing else. We call this set of wavevectors the **mesh**. The figure also shows the converse, which will save much computer time later: to study one given wave, take the *smallest* supercell in which it fits.
+A supercell of two cells contains only $q=0$ and $q=\frac12$. The set of wavevectors that a supercell contains is its **mesh**. Conversely, one given wave can be studied in the *smallest* supercell that contains it. This will save much computer time later.
 
 ## Symmetry removes most of the unknowns
 
-Suppose we do not know that the chain is made of springs. We only know its symmetry. How many numbers do we need to describe it on the mesh $\{0,\frac12\}$?
+Now forget the springs and use only the symmetry of the chain. How many numbers describe its harmonic energy on the mesh $\{0,\frac12\}$?
 
-A supercell of two cells has four atoms, and hence $4\times4=16$ force constants. The chain has a mirror: reflect every position through one of the light atoms. The reflected chain looks the same, so its energy is the same. A term in the energy that changes sign under the mirror must therefore be absent.
+A supercell of two cells has four atoms, and hence $4\times4=16$ force constants. The chain has a mirror: a reflection through a light atom maps the chain onto itself. The energy does not change under the reflection, so a term that changes sign must be absent.
 
-Look at the patterns in the figure and reflect each one through the leftmost light atom. Reflection reverses arrows and exchanges left and right.
+A **displacement pattern** is a set of relative displacements of all atoms. As a basis we take the four patterns of the first figure: the two sublattices moving together or against each other at $q=0$, and one sublattice moving alone at $q=\frac12$. The mirror reverses every displacement and exchanges left and right:
 
 | Pattern | Under the mirror |
 |---|---|
-| Both patterns at $q=0$ | all arrows reverse: **odd** |
-| Light atoms, $q=\frac12$ | the central arrow reverses: **odd** |
-| Heavy atoms, $q=\frac12$ | the arrows reverse, and neighbours that moved oppositely trade places: **even** |
+| Both patterns at $q=0$ | all displacements reverse: **odd** |
+| Light atoms, $q=\frac12$ | the displacement of the atom on the mirror reverses: **odd** |
+| Heavy atoms, $q=\frac12$ | the displacements reverse, and neighbours with opposite displacements exchange places: **even** |
 
 At second order the energy contains products of two patterns.
 
-* Patterns with different $q$ cannot be combined, because the product would not be the same in every cell.
-* At $q=\frac12$ the product of the light and the heavy pattern is odd $\cdot$ even $=$ odd. It is forbidden. The two kinds of atom do not mix at $q=\frac12$. This is why one sublattice stands still in each of the last two rows of the figure.
-* At $q=0$ the uniform translation costs no energy, so only the optical pattern counts.
+* A product of patterns with different $q$ changes sign from cell to cell, so its sum over the crystal vanishes.
+* At $q=\frac12$ the product of the light and the heavy pattern is odd $\cdot$ even $=$ odd. It is forbidden. The two sublattices are therefore not coupled at $q=\frac12$, and each vibrates alone.
+* At $q=0$ the uniform translation costs no energy, so only the optical pattern contributes.
 
-Three numbers remain. To measure the optical stiffness we may pull both atoms equally far apart. In a free vibration the lighter atom moves farther, but the two patterns differ only by a uniform translation, which costs no energy. With the normalized optical pattern $(u_1,u_2)=(1,-1)\,x/\sqrt2$ the energy per cell is
+Three numbers remain. Let $x$ be the amplitude of the normalized optical pattern, $(u_1,u_2)=(1,-1)\,x/\sqrt2$, and let $y$ and $z$ be the amplitudes of the light and the heavy pattern at $q=\frac12$. The energy per cell is
 
 $$
 \frac Vn=\tfrac12\,d_{\rm opt}\,x^2+\tfrac12\,d_{\rm light}\,y^2+\tfrac12\,d_{\rm heavy}\,z^2 ,
 $$
 
-where $y$ and $z$ are the amplitudes of the two patterns at $q=\frac12$. These three coefficients are the **irreducible derivatives** of the chain on this mesh. "Derivative" because each is a second derivative of the energy. "Irreducible" because symmetry leaves no relation between them: any three values belong to some chain with this symmetry.
+These three coefficients are the **irreducible derivatives** of the chain on this mesh. Each is a second derivative of the energy with respect to an amplitude. They are irreducible because symmetry gives no relation between them: any three values are possible for a chain with this symmetry. (In a free vibration at $q=0$ the lighter atom moves farther than in the optical pattern. The difference is a uniform translation, which costs no energy.)
 
-For the spring model you can read them off $\Phi(q)$: $d_{\rm opt}=4K$ and $d_{\rm light}=d_{\rm heavy}=2K$. In a real crystal they come from a calculation, and that is the next step.
+For the spring model $\Phi(q)$ gives $d_{\rm opt}=4K$ and $d_{\rm light}=d_{\rm heavy}=2K$. In a real crystal they have to be calculated from forces.
 
 ## Measuring them
 
-Call one choice of displacement pattern a **measurement**. We will calculate forces twice per pattern, once for each sign, and divide their difference by twice the step size. Measuring the optical, light and heavy patterns separately would take three measurements and six force calculations. This is the idea of lone irreducible derivative measurements (LID).
+To measure the response to a pattern, calculate the forces for the displacements $+h$ and $-h$ along it and divide the difference by $2h$. This takes two force calculations. If the optical, light and heavy patterns are measured one after the other, three measurements and six force calculations are needed. This is a **lone** irreducible derivative measurement (LID).
 
-There is a cheaper plan. One calculation returns the force on *every* atom, so it can carry information about several unknowns at the same time. Displace the atoms by an irregular pattern that contains all three waves, and untangle the result with linear algebra. This is a **bundled** measurement, BID.
+One calculation returns the force on *every* atom, so it can determine several unknowns at the same time. Displace the atoms by a pattern that contains all three basis patterns, and solve a linear system for the three unknowns. This is a **bundled** measurement (BID).
 
-Each wave takes part in the pattern with an amplitude: the dot product with the wave, divided by the wave's squared length. In the example below the light atoms move by $1.0$ and $-0.2$ steps, so their alternating amplitude is half the difference, $0.6$. The amplitudes give one column of a matrix $C$ for each unknown.
+The amplitude of a basis pattern in a general displacement is their dot product, divided by the squared length of the basis pattern. In the example below the light atoms move by $1.0$ and $-0.2$ steps, so the amplitude of the light pattern is $\frac12(1.0+0.2)=0.6$. The forces are linear in the unknowns, $y=Cd$. Column $i$ of the matrix $C$ contains the forces for $d_i=1$ and all other unknowns equal to zero.
 
 ```python
 def spring_forces(u, cubic=0.0):
@@ -199,14 +206,14 @@ waves = np.array([
     [[0, 1], [0, -1]],      # heavy atoms, q = 1/2
 ]) / np.array([np.sqrt(2), 1, 1])[:, None, None]
 
-pattern = np.array([[1.0, 0.3], [-0.2, -0.6]])   # nothing special about it
+pattern = np.array([[1.0, 0.3], [-0.2, -0.6]])   # an arbitrary choice
 h = 0.01
 response = (spring_forces(h * pattern) - spring_forces(-h * pattern)) / (2 * h)
 
-# With u = sum of a_i * wave_i, the energy of both cells is V = 2 * sum of d_i a_i² / 2.
-# Column i of C is the force pattern for d_i = 1 and all others 0.
+# With u = sum of x_i * wave_i, the energy of both cells is V = 2 * sum of d_i x_i² / 2.
+# Column i of C holds the forces for d_i = 1 and all others 0.
 amplitudes = np.array([(w * pattern).sum() / (w * w).sum() for w in waves])
-C = np.stack([-a * w.ravel() / (w * w).sum() * 2 for a, w in zip(amplitudes, waves)], axis=1)
+C = np.stack([-x * w.ravel() / (w * w).sum() * 2 for x, w in zip(amplitudes, waves)], axis=1)
 d, *_ = np.linalg.lstsq(C, response.ravel(), rcond=None)
 print("rank", np.linalg.matrix_rank(C), "of", len(d))
 print("opt, light, heavy:", d.round(6))
@@ -217,27 +224,27 @@ rank 3 of 3
 opt, light, heavy: [20. 10. 10.]
 ```
 
-One bundled measurement (two force calculations) gave an optical stiffness of $20$ and two zone-boundary stiffnesses of $10\ \mathrm{eV/Å^2}$ each. The matrix $C$ is the **design matrix**. It follows from symmetry and from the pattern we chose, before any force is computed. Its **rank** tells in advance whether the plan will work. If we had displaced only a light atom, the heavy pattern would never have been excited, the rank would have been 2, and one number would have stayed unknown.
+One bundled measurement (two force calculations) gave an optical stiffness of $20$ and two zone-boundary stiffnesses of $10\ \mathrm{eV/Å^2}$ each. The matrix $C$ is the **design matrix**. It follows from symmetry and from the pattern we chose, before any force is computed. Its **rank**, the number of independent columns, tells in advance whether the measurement determines all unknowns. If only a light atom is displaced, the heavy pattern has zero amplitude, the rank is 2, and one unknown is not determined.
 
 ## Between the mesh points
 
-We now know $\Phi$ at $q=0$ and $q=\frac12$ and want it everywhere. The idea is to go back to force constants between atoms, assume that distant atoms do not interact, and sum the waves again for any $q$. This is **Fourier interpolation**. For springs between neighbours it is exact, already with two cells.
+We now know $\Phi(q)$ at $q=0$ and $q=\frac12$ and want it at every $q$. **Fourier interpolation** has two steps. An inverse Fourier sum over the mesh gives the force constants between atoms. A Fourier sum over these force constants then gives $\Phi(q)$ at any $q$. The second step assumes that atoms farther apart than half the supercell do not interact.
 
-Try it by hand for the upper right entry. Its two values are $-2K$ and 0. Half their sum gives the spring in the same cell, $-K$. Half their difference gives the spring to the other cell, also $-K$. The samples cannot tell whether that cell is $-1$ or $+1$. We choose the nearer copy, in cell $-1$, and recover the entry derived from Newton's law.
+For example, the upper right entry $\Phi_{12}(q)$ has the values $-2K$ and $0$ on the mesh. Half their sum is the force constant in the same cell, $-K$. Half their difference is the force constant to the other cell, also $-K$. In a supercell of two cells the cells $-1$ and $+1$ are the same. We choose the nearer copy, in cell $-1$, and recover $\Phi_{12}(q)=-K(1+e^{-2\pi iq})$. For springs between neighbours the interpolation is exact.
 
-Real forces reach further. The next figure uses a chain with springs up to three and a half cells long.
+Forces in real crystals have a longer range. The next figure uses a chain with springs up to three and a half cells long.
 
 ![Interpolated branches from supercells of 2, 4 and 8 cells](../_static/folding.svg)
 
 *Grey: exact branches of a chain with long springs. Orange: values measured in a supercell. Blue: interpolation between them.*
 
-Notice two things. The orange points are exact in every panel, however small the supercell is. The lines between them are wrong until the supercell is about twice as long as the longest spring. A shorter supercell cannot tell a spring to the right neighbour's copy from a spring to the left one, and it adds their stiffnesses together. No fit residual reveals this error. Only a larger supercell does.
+The orange points are exact in every panel, however small the supercell is. The lines between them are wrong until the supercell is about twice as long as the longest spring. In a shorter supercell an atom interacts with several periodic copies of another atom, and only the sum of these force constants can be measured. The residual of the fit does not show this error. Only a larger supercell does.
 
-## When springs are not ideal
+## Cubic terms
 
-Real springs stiffen when compressed. Add a cubic term, so that a spring stretched by $\delta$ has the energy $\frac K2\delta^2+\frac g6\delta^3$. A negative $g$ describes the usual case.
+Bonds in real crystals become stiffer when they are compressed. We describe this by a cubic term: a spring stretched by $\delta$ has the energy $\frac K2\delta^2+\frac g6\delta^3$, usually with $g<0$.
 
-How many cubic irreducible derivatives are there on our mesh? A product of three patterns must be the same in every cell, so $q=\frac12$ has to occur an even number of times. It must also be even under the mirror.
+How many cubic irreducible derivatives are there on our mesh? A product of three patterns must be the same in every cell, so patterns with $q=\frac12$ have to occur an even number of times. The product must also be even under the mirror.
 
 | Product | Mirror | Allowed? |
 |---|---|---|
@@ -246,9 +253,9 @@ How many cubic irreducible derivatives are there on our mesh? A product of three
 | opt $\cdot$ heavy $\cdot$ heavy | odd | no |
 | opt $\cdot$ light $\cdot$ heavy | odd $\cdot$ odd $\cdot$ even $=$ even | **yes** |
 
-Out of $4^3=64$ cubic force constants of the four atoms, *one* number is independent. Inserting the patterns in the spring energy gives $d_{\rm opt,light,heavy}=2\sqrt2\,g$. (Exercise 3 asks you to check this.)
+The four atoms have $4^3=64$ cubic force constants, and only *one* number is independent. Inserting the patterns in the spring energy gives $d_{\rm opt,light,heavy}=2\sqrt2\,g$. (Exercise 3 asks you to check this.)
 
-To measure it, displace along two of the patterns at the same time and look at the force along the third. The **central difference** over the four sign combinations removes the harmonic part.
+To measure it, displace along two of the patterns at the same time and calculate the force along the third. The **central difference** over the four combinations of signs removes the harmonic part.
 
 ```python
 g = -30.0  # eV/Å³
@@ -267,7 +274,7 @@ print(d3.round(4), (2 * np.sqrt(2) * g).round(4))
 -84.8528 -84.8528
 ```
 
-## What the cubic term does
+## Effects of the cubic term
 
 **Frequencies change when the crystal expands.** Stretch the chain by the small fraction $s$. Every spring becomes longer by $as/2$, and its stiffness changes from $K$ to $K+g\,as/2$. All squared frequencies are proportional to the stiffness, so every nonzero frequency gives the same **Grüneisen parameter**
 
@@ -275,9 +282,9 @@ $$
 \gamma=-\frac{d\ln\omega}{ds}=-\frac{g\,a}{4K}.
 $$
 
-With $g<0$ it is positive: the chain softens when it expands. This is the origin of thermal expansion, the subject of [chapter 5](5-strain.md).
+For $g<0$ it is positive: the frequencies decrease when the chain expands. This causes thermal expansion, the subject of [chapter 5](5-strain.md).
 
-**Waves exchange energy.** The mixed cubic term means that moving two patterns together exerts a force along a third. One wave can decay into two others if, in addition, its frequency is the sum of theirs. On our two-cell mesh the three frequencies are 13.23, 10.31 and $8.30\ \mathrm{THz}$, and no decay is possible. [Chapter 6, exercise 2](6-interactions-transport.md#exercises) finds the converse in the infinite chain: the frequencies match, but symmetry forbids the coupling.
+**Waves exchange energy.** Through the cubic term, displacements along two patterns produce a force along a third. A wave can then decay into two others if its frequency is the sum of theirs. On our two-cell mesh the three frequencies are 13.23, 10.31 and $8.30\ \mathrm{THz}$, and no decay is possible. [Chapter 6, exercise 2](6-interactions-transport.md#exercises) treats the opposite case in the infinite chain: the frequencies match, but symmetry forbids the coupling.
 
 ## What changes in a real crystal
 
@@ -285,11 +292,12 @@ With $g<0$ it is positive: the chain softens when it expands. This is the origin
 |---|---|---|
 | $q$ is one number | $q$ has three components, supercells are matrices | [1](1-lattice-dynamics.md) |
 | One mirror, patterns are even or odd | Up to 48 rotations and reflections, patterns form irreducible representations | [2](2-symmetry.md) |
-| Three unknowns, one pattern | Hundreds of unknowns, planned patterns in several supercells | [3](3-measurement.md) |
+| Three unknowns, one measurement | Hundreds of unknowns, a design of measurements in several supercells | [3](3-measurement.md) |
 | Shortest path around a ring | Shortest images in a supercell, and electric fields in ionic crystals | [4](4-interpolation.md) |
+| Uniform stretch, one Grüneisen parameter | Strain tensor, thermal expansion, elastic constants | [5](5-strain.md) |
 | One cubic number | All three-phonon collisions, linewidths and conductivity | [6](6-interactions-transport.md) |
 
-The logic stays the same: *find the numbers that symmetry leaves free, measure them in small supercells, and build everything else from them.*
+The method stays the same: *find the numbers that symmetry leaves independent, measure them in small supercells, and calculate everything else from them.*
 
 ## Exercises
 

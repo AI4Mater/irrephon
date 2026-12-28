@@ -2,28 +2,34 @@
 
 **How long does a phonon live, and how well does the crystal conduct heat?**
 
-In a perfect harmonic crystal each normal mode keeps its energy. Anharmonic terms let the modes exchange energy. A phonon then has a finite lifetime, and the lifetimes limit the thermal conductivity.
+In a harmonic crystal the energy of each normal mode is constant. Anharmonic terms transfer energy between the modes. A phonon then has a finite lifetime, and the lifetimes limit the thermal conductivity.
 
-For a first pass, read [three-phonon collisions](#three-phonon-collisions), [factors of two](#factors-of-two) and [thermal conductivity](#thermal-conductivity). Return to the interaction strengths when you want to calculate a rate. Here $h$ denotes Planck's constant and $\hbar=h/2\pi$. The displacement step of chapter 3 no longer appears.
+On a first reading, start with [three-phonon collisions](#three-phonon-collisions), [factors of two](#factors-of-two) and [thermal conductivity](#thermal-conductivity). In this chapter $h$ is Planck's constant and $\hbar=h/2\pi$.
 
 ## Phonon operators
 
-Each branch at each $q$ is a harmonic oscillator, and a **phonon** is one quantum $hf$ of its energy. The annihilation operator $a$ removes one quantum from a state with $n$ quanta and multiplies the state by $\sqrt n$. The creation operator $a^\dagger$ adds one and multiplies by $\sqrt{n+1}$. An empty mode can receive a quantum but cannot supply one. On a mesh of $N_q$ integration points,
+Each mode is a harmonic oscillator with [energy levels](1-lattice-dynamics.md#vibrations-at-a-temperature) $(n+\frac12)hf$, where $n$ is the number of phonons. The annihilation operator removes one phonon and the creation operator adds one:
+
+$$
+a\,|n\rangle=\sqrt n\,|n-1\rangle,\qquad a^\dagger|n\rangle=\sqrt{n+1}\,|n+1\rangle .
+$$
+
+The displacement is a sum of both. On a mesh of $N_q$ integration points,
 
 $$
 u_{q\kappa\alpha}=\frac1{\sqrt{N_q}}\sum_j L_{\kappa\alpha,j}(q)\,\big(a_{qj}+a^\dagger_{-qj}\big),\qquad
 L_{\kappa\alpha,j}(q)=\sqrt{\frac{\hbar}{2m_\kappa\,\omega_{qj}}}\;e_{\kappa\alpha,j}(q).
 $$
 
-$L$ is the zero-point displacement in $\mathrm{Å}$, the familiar $\sqrt{\hbar/2m\omega}$ of a single oscillator. Inserting this in the energy expansion gives the interaction of $r$ phonons. Its strength is
+$L$ has the unit $\mathrm{Å}$. It is the zero-point displacement $\sqrt{\hbar/2m\omega}$ of an oscillator, multiplied by the eigenvector. Inserting $u$ in the energy expansion gives the interaction of $r$ phonons. Its strength is
 
 $$
 \Psi_{1\cdots r}=\frac{N_q^{1-r/2}}{r!}\;D_{q_1\cdots q_r}[L_1,\ldots,L_r],
 $$
 
-an energy in $\mathrm{eV}$. It is the force-constant tensor evaluated for the zero-point displacements of the phonons involved. The number $1/r!$ is part of $\Psi$. Other texts place it elsewhere, which changes the prefactors below.
+an energy in $\mathrm{eV}$. It is the force-constant tensor evaluated for the zero-point displacements of the phonons involved. The factor $1/r!$ is part of $\Psi$ here. Other texts place it elsewhere, which changes the prefactors below.
 
-**Where does the power of $N_q$ come from?** The energy of the whole crystal has the factor $N_q$, and each wave contributes $N_q^{-1/2}$ because its quantum is spread over all cells. For two waves the factors cancel, as they must for a harmonic frequency.
+The power of $N_q$ has two sources. The energy of the whole crystal is $N_q$ times the energy per cell, and each displacement contributes $N_q^{-1/2}$. For $r=2$ the factors cancel, so harmonic frequencies do not depend on $N_q$.
 
 In thermal equilibrium the mean number of phonons in a mode is the Bose–Einstein function
 
@@ -31,22 +37,22 @@ $$
 n_f=\frac1{e^{hf/k_BT}-1},\qquad f=\frac{\omega}{2\pi}.
 $$
 
-At high temperature $n\approx k_BT/hf$, which is much larger than one and grows linearly with $T$.
+At high temperature $n\approx k_BT/hf$, which is proportional to $T$.
 
 ## Three-phonon collisions
 
-A cubic term contains three operators. Two kinds of process are possible at lowest order.
+A cubic term contains three operators. To lowest order it leads to two kinds of process.
 
 ![Decay, absorption and Umklapp](../_static/scattering.svg)
 
-*Left and middle: the two processes that limit the life of the phonon $q$ (blue). Right: a sum of two wavevectors that leaves the Brillouin zone.*
+*Left and middle: the two processes that limit the lifetime of the phonon $q$ (blue). Right: a sum of two wavevectors outside the Brillouin zone.*
 
-* **Decay.** The phonon splits into two. The new frequencies add up to the old one.
-* **Absorption.** The phonon merges with a thermal phonon and forms a third one. This needs thermal phonons and therefore stops at zero temperature.
+* **Decay.** The phonon is replaced by two others, whose frequencies add up to its own.
+* **Absorption.** The phonon and a thermal phonon are replaced by a third one. This process requires thermal phonons and does not occur at zero temperature.
 
-Both conserve energy and, up to a reciprocal lattice vector, momentum. These two conditions are restrictive. For a given phonon only a surface of partner wavevectors $p$ satisfies both.
+Both conserve energy and, up to a reciprocal lattice vector, crystal momentum. For a given phonon, only the wavevectors $p$ on a surface in the Brillouin zone fulfil both conditions.
 
-If the wavevectors add up exactly, the process is **normal**. If a reciprocal lattice vector is needed to return to the zone, it is **Umklapp**. The distinction matters for heat flow. In the right-hand drawing two phonons moving to the right produce one that moves to the left.
+If the wavevectors add up exactly, the process is **normal**. If a reciprocal lattice vector is needed to return to the zone, it is **Umklapp**. Only Umklapp processes change the total crystal momentum. In the right-hand drawing two phonons that move to the right produce one that moves to the left.
 
 <div class="lab" data-lab="umklapp">
 Interactive figure. Build the manual and open this page in a browser to use it.
@@ -54,9 +60,9 @@ Interactive figure. Build the manual and open this page in a browser to use it.
 
 *A square crystal. The shaded square is the Brillouin zone, and wavevectors are in units of the reciprocal lattice vectors.*
 
-**Try it.** Drag the ends of the two wavevectors. As long as their sum stays in the shaded zone, nothing special happens. Push it across the edge and watch the orange arrow jump to the other side.
+**Try it.** Drag the ends of the two wavevectors. If their sum lies in the shaded zone, the process is normal. If you move the sum across the edge, a reciprocal lattice vector is added and the orange arrow points to the opposite side.
 
-**A third test is symmetry.** Even when both conservation laws hold, the coupling of the three patterns can vanish. Exercise 2 gives an example.
+**Symmetry is a third condition.** Even when both conservation laws are fulfilled, the coupling of the three modes can vanish by symmetry. Exercise 2 gives an example.
 
 <div class="lab" data-lab="decay">
 Interactive figure. Build the manual and open this page in a browser to use it.
@@ -64,11 +70,11 @@ Interactive figure. Build the manual and open this page in a browser to use it.
 
 *The chain of chapter 0. Left: a decay conserves energy where the blue curve crosses the orange line. Right: the contributions of the two bonds to the cubic coupling at a crossing, drawn as arrows in the complex plane.*
 
-**Try it.** At the initial mass ratio and $q=0$ the energies match but the arrows cancel. Move $q$ slightly away from zero. The mirror no longer maps the wave onto itself, the cancellation is incomplete, and the decay is allowed. At equal masses an extra translation by half a cell can still forbid the coupling. Then return to $q=0$ and raise the mass ratio above 3. Now energy conservation forbids the decay as well.
+**Try it.** At the initial mass ratio and $q=0$ energy is conserved, but the arrows cancel. Move $q$ slightly away from zero. The mirror no longer maps the wave onto itself, the cancellation is incomplete, and the decay is allowed. At equal masses an extra translation by half a cell can still forbid the coupling. Then return to $q=0$ and raise the mass ratio above 3. Now energy conservation forbids the decay as well.
 
 ### Linewidth
 
-Fermi's golden rule gives the rate of all processes together. A state that decays has no sharp frequency, and its spectral line acquires a width. For the phonon $\lambda=(q,j)$ with frequency $f$ the half width at half maximum in cyclic $\mathrm{THz}$ is
+Fermi's golden rule gives the total rate of these processes. The spectral line of a state with a finite lifetime has a finite width. For the phonon $\lambda=(q,j)$ with frequency $f$ the half width at half maximum in cyclic $\mathrm{THz}$ is
 
 $$
 \begin{aligned}
@@ -77,21 +83,21 @@ $$
 \end{aligned}
 $$
 
-Phonon $a$ has the wavevector $p$ and phonon $b$ has $q-p$. All legs of $\Psi$ point inwards, so $-\lambda=(-q,j)$ makes the three wavevectors add up to zero. Read the formula in pieces.
+Phonon $a$ has the wavevector $p$ and phonon $b$ has $q-p$. The three wavevectors of $\Psi$ must add up to zero, so it contains $-\lambda=(-q,j)$. The parts of the formula have the following meaning.
 
-* $|\Psi|^2$ is the strength of the coupling, squared as in every golden rule.
-* The delta functions enforce conservation of energy.
-* The first line is decay, the `decay` part of [`linewidth`](../SELF_ENERGY.md). The factor $1+n_a+n_b$ remains 1 at zero temperature: decay is spontaneous.
+* $|\Psi|^2$ is the squared coupling, as in every golden rule.
+* The delta functions express the conservation of energy.
+* The first line is decay, the `decay` part of [`linewidth`](../SELF_ENERGY.md). The factor $1+n_a+n_b$ equals 1 at zero temperature, so a phonon can decay even then.
 * The second line is absorption, the `collision` part. The factor $n_a-n_b$ is the rate of the process minus that of its reverse. It vanishes at zero temperature.
 * At high temperature every $n$ is proportional to $T$, so $\Gamma$ grows linearly with $T$.
 
-**Where does the decay factor come from?** The decay creates two phonons, at a rate proportional to $(1+n_a)(1+n_b)$. The reverse process removes them, with $n_an_b$. The difference is $1+n_a+n_b$.
+**The occupation factor of the decay.** The decay creates two phonons, at a rate proportional to $(1+n_a)(1+n_b)$. The reverse process removes them, with $n_an_b$. The difference is $1+n_a+n_b$.
 
 The delta functions are integrated with linear tetrahedra or replaced by Gaussians. A computed width must be converged with respect to the integration mesh, and with Gaussians also with respect to their width.
 
 ### Factors of two
 
-The word "linewidth" has several meanings. Before you compare with another code or an experiment, find out which one is used.
+The word "linewidth" is used for several quantities. Check which one is meant before you compare with another code or an experiment.
 
 | Quantity | In terms of $\Gamma$ ($\mathrm{THz}$) |
 |---|---|
@@ -108,13 +114,13 @@ Interactive figure. Build the manual and open this page in a browser to use it.
 
 *Left: a Lorentzian of half width $\Gamma$, normalized to a peak of one. The orange segment is the full width $2\Gamma$. Right: the amplitude $e^{-2\pi\Gamma t}$ and the population $e^{-4\pi\Gamma t}$.*
 
-**Try it.** Increase $\Gamma$. The line grows wider and both curves fall faster. At a fixed time the orange curve is the square of the teal one. The lifetime read from the formula is the time in which the population falls by a factor $e$.
+**Try it.** Increase $\Gamma$. The line becomes wider and both curves decay faster. At every time the orange curve is the square of the teal one. The lifetime $\tau$ is the time in which the population decreases by a factor $e$.
 
 ## Frequency shift
 
 *This section can be skipped on first reading.*
 
-Collisions also shift the frequency, even when energy is not conserved in the intermediate state. This is second-order perturbation theory, where every state $m$ contributes with $|V|^2/(E-E_m)$. Three terms contribute at the same order in the displacement amplitude. They are named after their Feynman diagrams:
+The interactions also shift the frequency. In second-order perturbation theory all intermediate states contribute to this shift, including those that do not conserve energy. Each term is divided by an energy difference. Three terms are of the same order. They are named after their Feynman diagrams:
 
 * the **bubble**, from two cubic vertices, usually negative,
 * the **tadpole**, also from two cubic vertices, which describes the mean displacement of atoms with free coordinates,
@@ -129,19 +135,19 @@ $$
 \end{aligned}
 $$
 
-Compare it with the linewidth: the delta functions have become energy denominators. The tadpole joins two cubic vertices by an optical mode $\nu$ at $\Gamma$,
+Compared with the linewidth, energy denominators replace the delta functions. The tadpole joins two cubic vertices by an optical mode $\nu$ at $\Gamma$,
 
 $$
 \Delta_\lambda^{\rm tadpole}=-\frac{36}{h^2}\sum_\nu\frac{\Psi_{-\lambda,\lambda,\nu}}{f_\nu}\Big[\sum_{pb}(2n_b+1)\,\Psi_{-b,b,\nu}\Big]^* .
 $$
 
-The bracket is proportional to the thermal force on the mode $\nu$. It vanishes when symmetry fixes all atomic positions, as in rocksalt and diamond. In both sums phonon $b$ has the wavevector $p$. The loop is
+In both sums phonon $b$ has the wavevector $p$. The bracket is proportional to the mean force of the thermal vibrations on the mode $\nu$. It vanishes when symmetry fixes all atomic positions, as in rocksalt and diamond. The loop is
 
 $$
 \Delta_\lambda^{\rm loop}=\frac{12}{h}\sum_{pb}\Psi_{-\lambda,\lambda,-b,b}\,(2n_b+1).
 $$
 
-A single oscillator at zero temperature is a useful check. Its two cubic terms are $-24\Psi_3^2/(h^2f)$ and $-36\Psi_3^2/(h^2f)$, and the quartic term is $+12\Psi_4/h$, as in textbook perturbation theory. Fu's thesis prints $2n-1$ in the loop term of Eq. (5.5) and $\tau=1/\Gamma$ in Eq. (5.7). The formulas here differ from those on purpose. [The guide](../SELF_ENERGY.md) lists the differences.
+A single oscillator at zero temperature is a check of the prefactors. Its two cubic terms are $-24\Psi_3^2/(h^2f)$ and $-36\Psi_3^2/(h^2f)$, and the quartic term is $+12\Psi_4/h$, as in textbook perturbation theory. Fu's thesis prints $2n-1$ in the loop term of Eq. (5.5) and $\tau=1/\Gamma$ in Eq. (5.7). The formulas here differ from these for reasons given in [the guide](../SELF_ENERGY.md).
 
 These are shifts at a fixed cell. [Thermal expansion](5-strain.md#thermal-expansion) changes the frequency as well, by about $-\gamma f\,\Delta\Omega/\Omega$. Bubble and loop often cancel in large part. A shift computed without the quartic term can therefore have the wrong sign.
 
@@ -155,11 +161,11 @@ These are shifts at a fixed cell. [Thermal expansion](5-strain.md#thermal-expans
 
 ## Thermal conductivity
 
-### The picture of a gas
+### Kinetic theory
 
-Think of phonons as a gas. For a gas of particles, kinetic theory gives $\kappa=\frac13C\,v\,\ell$ with heat capacity per volume $C$, speed $v$ and mean free path $\ell=v\tau$. Phonons follow the same formula, except that each mode has its own values.
+For a gas of particles, kinetic theory gives $\kappa=\frac13C\,v\,\ell$ with the heat capacity per volume $C$, the speed $v$ and the mean free path $\ell=v\tau$. The same formula holds for each phonon mode with its own heat capacity, velocity and mean free path.
 
-The velocity of a mode is its **group velocity** $v_\lambda=\partial\omega_\lambda/\partial k$, the slope of the dispersion. Flat optical branches carry little heat. The heat capacity of a mode is
+The velocity of a mode is its **group velocity** $v_\lambda=\partial\omega_\lambda/\partial k$, the slope of the dispersion. Flat optical branches therefore carry little heat. The heat capacity of a mode is
 
 $$
 C_\lambda=k_B\,\frac{x^2e^x}{(e^x-1)^2},\qquad x=\frac{hf_\lambda}{k_BT}.
@@ -167,15 +173,19 @@ $$
 
 ### Relaxation-time approximation
 
-Consider a sample that gets hotter to the right. Phonons that move to the left come from a warmer region than those that move to the right, so more energy travels left.
+In the **relaxation-time approximation** (RTA) the population of each mode relaxes to local equilibrium independently of all other modes, with the time constant $\tau_\lambda$. The conductivity follows in three steps.
 
-The **relaxation-time approximation** (RTA) lets the excess energy of each mode relax independently towards local equilibrium. In one lifetime a phonon travels the distance $v\tau$. Along the gradient this corresponds to a temperature difference $v\tau\,\nabla T$, and with the heat capacity to an energy difference $C\,v\tau\,\nabla T$. One more factor of velocity turns it into a current. Summing over the modes and comparing with Fourier's law gives
+1. In one lifetime a phonon travels the distance $v_\lambda\tau_\lambda$. It therefore comes from a region whose temperature differs by $-\tau_\lambda\,v_\lambda\cdot\nabla T$.
+2. The energy of the mode differs from local equilibrium by $-C_\lambda\tau_\lambda\,v_\lambda\cdot\nabla T$.
+3. This energy moves with the velocity $v_\lambda$. The sum over all modes, divided by the volume, is the heat current $-\kappa\,\nabla T$.
+
+The result is
 
 $$
 \kappa^{\rm RTA}_{\alpha\beta}=\frac{1}{N_q\Omega}\sum_\lambda C_\lambda\,v_{\lambda\alpha}\,v_{\lambda\beta}\,\tau_\lambda .
 $$
 
-In an isotropic crystal the average of $v_\alpha^2$ is $v^2/3$, which returns the formula of kinetic theory. At high temperature $C_\lambda\to k_B$ and $\tau_\lambda\propto1/T$, so $\kappa\propto1/T$. Many insulators follow this law above room temperature.
+In an isotropic crystal the average of $v_\alpha^2$ is $v^2/3$, as in the formula of kinetic theory. At high temperature $C_\lambda\to k_B$ and $\tau_\lambda\propto1/T$, so $\kappa\propto1/T$. Many insulators follow this law above room temperature.
 
 ```python
 import numpy as np
@@ -189,7 +199,7 @@ print((heat_capacity(np.array([1.0, 6.25, 25.0]), 300) / boltzmann).round(3))
 [0.998 0.921 0.304]
 ```
 
-At $300\ \mathrm{K}$ the thermal energy $k_BT$ corresponds to $6.25\ \mathrm{THz}$. Modes well below it carry the classical value $k_B$, and modes well above it hardly contribute.
+At $300\ \mathrm{K}$ the thermal energy $k_BT$ corresponds to $6.25\ \mathrm{THz}$. Modes well below it have the classical heat capacity $k_B$, and modes well above it contribute little.
 
 <div class="lab" data-lab="heat">
 <img src="../_static/heat.svg" alt="The local dispersion slope sets the velocity and its square enters the heat carried by one mode.">
@@ -197,19 +207,19 @@ At $300\ \mathrm{K}$ the thermal energy $k_BT$ corresponds to $6.25\ \mathrm{THz
 
 *One mode of the $4\ \mathrm{Å}$ chain. The orange tangent is the slope. Multiplied by the period it gives the velocity in $\mathrm{nm}/\mathrm{ps}$, which equals $\mathrm{km}/\mathrm{s}$. The lower bar is the term of this mode in the conductivity sum, before division by volume and mesh size. The lifetime is chosen by hand.*
 
-**Try it.** Reverse the wavevector. Then take the mode to the zone edge, where the tangent is horizontal. Finally compare the two branches at $20\ \mathrm{K}$ and $600\ \mathrm{K}$. A mode can carry little heat either because it is difficult to excite or because its energy barely travels. Which bar distinguishes these explanations?
+**Try it.** Reverse the wavevector. Then take the mode to the zone edge, where the tangent is horizontal. Finally compare the two branches at $20\ \mathrm{K}$ and $600\ \mathrm{K}$. A mode can carry little heat because its heat capacity is small or because its velocity is small. Which bar distinguishes the two cases?
 
 ### Beyond the RTA
 
-A collision changes several modes at once. Normal processes conserve the total crystal momentum, so they redistribute the heat current but cannot stop it. Only Umklapp processes, boundaries and defects can. The RTA counts every collision as a loss, and this is one reason why it can underestimate the conductivity.
+A collision changes the populations of several modes. Normal processes conserve the total crystal momentum. They redistribute it among the modes and cannot by themselves reduce the heat current to zero. Umklapp processes, boundaries and defects can. The RTA treats every collision as resistive, and this is one reason why it can underestimate the conductivity.
 
-The full solution of the linearized **Boltzmann equation** accounts for this. It balances the drift of phonons down the temperature gradient against collisions that scatter them out of *and into* each mode. With a symmetric **collision matrix** $M$ it reads
+The full solution of the linearized **Boltzmann equation** does not make this approximation. It includes collisions that scatter phonons out of *and into* each mode. With a symmetric **collision matrix** $M$ it reads
 
 $$
 \kappa_{\alpha\beta}=\frac{1}{N_q\Omega}\sum_{\lambda\lambda'}B_{\lambda\alpha}\,(M^{+})_{\lambda\lambda'}\,B_{\lambda'\beta},\qquad B_\lambda=\sqrt{C_\lambda}\,v_\lambda ,\qquad M=\mathrm{diag}(4\pi\Gamma)+A .
 $$
 
-Without $A$ this is the RTA, since the inverse of $4\pi\Gamma_\lambda$ is $\tau_\lambda$. The symmetric matrix $A$ couples the modes and describes scattering into them. It can have diagonal elements of its own, because a mode also couples to itself when the third phonon has the wavevector $2q$. $M^+$ is the pseudoinverse. It omits combinations of population deviations that the collisions cannot relax. If one of these combinations carries heat, the code raises an error.
+Without $A$ (here not the lattice matrix) this is the RTA, since the inverse of $4\pi\Gamma_\lambda$ is $\tau_\lambda$. The symmetric matrix $A$ couples the modes and describes scattering into them. It can have diagonal elements of its own, because a mode also couples to itself when the third phonon has the wavevector $2q$. $M^+$ is the pseudoinverse. It omits combinations of populations that collisions do not relax. If one of these combinations carries heat, the code raises an error.
 
 The two results differ most when normal collisions are frequent and the others rare. [Transport](../TRANSPORT.md) explains the treatment of degenerate branches, symmetry and boundaries.
 
@@ -219,25 +229,25 @@ The two results differ most when normal collisions are frequent and the others r
 
 *Two coupled phonon channels with momentum-conserving Normal rate $\gamma_N$ and resistive Umklapp rate $\gamma_U$. Left: full LBTE conductivity $B^T M^{-1} B$ (blue) versus RTA $\sum B_i^2 / M_{ii}$ (dashed orange) against $\gamma_N/\gamma_U$. Right: eigenvalues of the collision matrix $M$ and live conductivity comparison.*
 
-**Try it.** Click **Pure Umklapp** ($\gamma_N=0$). $M$ is diagonal and both results agree. Then click **Hydrodynamic** ($\gamma_N\gg\gamma_U$). The RTA falls towards zero, because it treats normal collisions as resistive. The full solution keeps the heat current: the common drift of both channels still relaxes at the rate $\lambda_\parallel=\gamma_U$. This is a toy model, and its enhancement is not that of a real crystal.
+**Try it.** Click **Pure Umklapp** ($\gamma_N=0$). $M$ is diagonal and both results agree. Then click **Hydrodynamic** ($\gamma_N\gg\gamma_U$). The RTA falls towards zero, because it treats normal collisions as resistive. In the full solution the common drift of both channels relaxes only at the rate $\lambda_\parallel=\gamma_U$, so the heat current remains. The size of the effect in this simple model is not that of a real crystal.
 
 ## Range of validity
 
 * Perturbation theory requires $\Gamma_\lambda\ll f_\lambda$: a phonon must oscillate many times before it decays. Strongly anharmonic crystals and those near a phase transition need renormalized frequencies.
-* Unstable harmonic modes have no phonon operators. The code raises an error when it meets one.
+* Unstable harmonic modes have no phonon operators. The code raises an error if there is one.
 * The conductivity contains three-phonon scattering and, on request, [four-phonon](../TRANSPORT.md#four-phonon-scattering) and boundary scattering. Isotopes, defects, electrons and coherence between branches of different frequency are not included.
 * Force constants are taken at one volume and do not depend on temperature.
 
 ## Summary
 
-* Cubic terms let phonons decay and merge. The golden rule gives the half width $\Gamma$, and the lifetime is $1/(4\pi\Gamma)$.
+* Cubic terms lead to decay and absorption of phonons. The golden rule gives the half width $\Gamma$, and the lifetime is $1/(4\pi\Gamma)$.
 * Two cubic vertices and one quartic vertex shift the frequency at the same order.
-* In the RTA, each mode contributes in proportion to its heat capacity, squared velocity along the chosen direction and lifetime. The linearized Boltzmann equation also accounts for how collisions couple modes.
+* In the RTA, each mode contributes in proportion to its heat capacity, squared velocity along the chosen direction and lifetime. The linearized Boltzmann equation also includes the coupling of the modes by collisions.
 
 ## Exercises
 
 1. A phonon has $\Gamma=0.05\ \mathrm{THz}$ and the group velocity $5\ \mathrm{km}/\mathrm{s}$. Find its lifetime and mean free path.
-2. In the infinite [chain](0-chain.md), the optical phonon at $\Gamma$ has frequency $13.23\ \mathrm{THz}$. Can two acoustic phonons with opposite wavevectors share that energy? At what mass ratio does energy conservation rule this out? Now reflect the chain through a light atom. Does the cubic interaction allow this decay?
+2. In the infinite [chain](0-chain.md), the optical phonon at $\Gamma$ has frequency $13.23\ \mathrm{THz}$. Can it decay into two acoustic phonons with opposite wavevectors without violating energy conservation? Above which mass ratio does energy conservation forbid this? Now reflect the chain through a light atom. Does the cubic interaction allow this decay?
 3. The bubble shift of a mode is negative. At fixed cell volume, must its frequency fall as the temperature rises?
 
 <details>
@@ -249,7 +259,7 @@ The two results differ most when normal collisions are frequent and the others r
 
 **Symmetry.** Reflection reverses the $\Gamma$ optical displacement. It exchanges the two acoustic waves. Reflecting twice restores each wave, so any phase factors acquired in the exchange multiply to one. The product of the two acoustic amplitudes is even. Multiplying by the odd optical amplitude makes the whole cubic term odd. Its coefficient must vanish. **This decay is forbidden in the chain**, even when the energies match.
 
-Why did chapter 0 find a nonzero cubic derivative? Its two zone-boundary patterns belong to *different* branches, one light and one heavy. Their product is odd, which is exactly what the optical pattern needs.
+Chapter 0 nevertheless found a nonzero cubic derivative. Its two zone-boundary patterns belong to *different* branches, one light and one heavy. Their product is odd, which is exactly what the optical pattern needs.
 
 **3.** No. The parameter $\gamma$ describes the effect of a change in volume, which is excluded at fixed volume. What remains is the shift by bubble, tadpole and loop, and the loop can be positive.
 

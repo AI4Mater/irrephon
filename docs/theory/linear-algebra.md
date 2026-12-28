@@ -56,18 +56,18 @@ $$
 
 **Patterns with different eigenvalues of a symmetry operation do not couple.** In quantum mechanics the same argument shows that a Hamiltonian with inversion symmetry has no matrix element between even and odd states. In the example above, exchanging the atoms leaves $p_+$ unchanged and reverses $p_-$. Their coupling is zero for any values of $K$ and $K_{\rm s}$.
 
-## What a block diagonal matrix buys
+## Block diagonal matrices
 
 Patterns with *equal* eigenvalues may still couple. Sorted by eigenvalue, $\Phi'$ has square blocks $\phi^{(1)},\phi^{(2)},\ldots$ on the diagonal and zeros elsewhere. Such a matrix is **block diagonal**, written $\Phi'=\phi^{(1)}\oplus\phi^{(2)}\oplus\cdots$.
 
 * Each block is a separate eigenvalue problem. The eigenvalues of $\Phi'$ are those of all its blocks.
 * A symmetric block of size $m$ contains $m(m+1)/2$ independent numbers. A full $6\times6$ matrix has 21, and three blocks of size 2 have $3\cdot3=9$.
 
-The second point is the reason for this manual: *a zero that follows from symmetry need not be calculated.*
+The second point reduces the number of force calculations: *a zero that follows from symmetry need not be calculated.*
 
 ## Symmetries that do not commute
 
-Matrices that do not commute have no complete set of common eigenvectors. A $120^\circ$ rotation and a mirror that contains its axis are an example. We need the next best thing.
+Matrices that do not commute have no complete set of common eigenvectors. A $120^\circ$ rotation and a mirror that contains its axis are an example. Invariant subspaces replace the eigenvectors.
 
 A subspace is **invariant** if every $\Gamma(g)$ maps its vectors to vectors of the same subspace. It is **irreducible** if it contains no smaller invariant subspace except zero. Choose an orthonormal basis $p_1,\ldots,p_\ell$ of an irreducible subspace of dimension $\ell$. Each operation then acts by an $\ell\times\ell$ matrix $\rho(g)$,
 
@@ -88,14 +88,14 @@ $$
 p_{\alpha i\mu}^T\,\Phi\;p_{\beta j\nu}=\delta_{\alpha\beta}\,\delta_{\mu\nu}\,\phi^{(\alpha)}_{ij} .
 $$
 
-This is the central result of the page. Different irreps do not couple, different partners do not couple, and the remaining number does not depend on the partner. One symmetric $m_\alpha\times m_\alpha$ matrix $\phi^{(\alpha)}$ is left per irrep, repeated $\ell_\alpha$ times:
+This is the central result of the page. Different irreps do not couple, and different partners do not couple. The coupling of equal partners is the same for every partner. One symmetric $m_\alpha\times m_\alpha$ matrix $\phi^{(\alpha)}$ is left per irrep, repeated $\ell_\alpha$ times:
 
 $$
 \Phi'=\bigoplus_\alpha\phi^{(\alpha)}\otimes\mathbf 1_{\ell_\alpha},\qquad
 \phi\otimes\mathbf 1_2=\begin{pmatrix}\phi_{11}\mathbf 1_2&\phi_{12}\mathbf 1_2\\\phi_{21}\mathbf 1_2&\phi_{22}\mathbf 1_2\end{pmatrix}\ \text{for }m_\alpha=\ell_\alpha=2 .
 $$
 
-The symbol $\otimes$ is the **Kronecker product**. Read three facts from the formula.
+The symbol $\otimes$ is the **Kronecker product**. The formula has three consequences.
 
 | Question | Answer |
 |---|---|
@@ -184,7 +184,7 @@ Interactive figure. Build the manual and open this page in a browser to use it.
 
 *The same matrices in five bases. The fifth consists of the eigenvectors of $\Phi$.*
 
-**Try it.** Go through the steps for each operation. Then set the springs towards the centre to zero in step 4 and watch the coupling in $\phi^{(E)}$ disappear.
+**Try it.** Go through the steps for each operation. Then set the springs towards the centre to zero in step 4. The coupling in $\phi^{(E)}$ vanishes.
 
 ## How the program finds the basis
 
@@ -206,7 +206,7 @@ projects any displacement onto the part that belongs to irrep $\alpha$. [Chapter
 
 ## From a supercell to small blocks
 
-In a crystal the translations come first. They commute with one another, so they have common eigenvectors. These are the waves $u_R=e^{2\pi i\,q\cdot R}\,u_0$. A translation by the lattice vector $L$ moves the displacement of cell $R-L$ to cell $R$:
+In a crystal we first use the translations. They commute with one another, so they have common eigenvectors. These are the waves $u_R=e^{2\pi i\,q\cdot R}\,u_0$. A translation by the lattice vector $L$ moves the displacement of cell $R-L$ to cell $R$:
 
 $$
 u_{R-L}=e^{-2\pi i\,q\cdot L}\,u_R .
@@ -244,7 +244,7 @@ $$
 C^TC\,d=C^Ty .
 $$
 
-How do errors in the forces affect $d$? Let $v_i$ be the orthonormal eigenvectors of $C^TC$ and $s_i^2$ its eigenvalues. The numbers $s_i\ge0$ are the **singular values** of $C$. Since $\|Cv_i\|=s_i$, they measure how much force the combination $v_i$ of unknowns produces. An error $\delta y$ changes the solution by
+The effect of errors in the forces on $d$ follows from the eigenvalues of $C^TC$. Let $v_i$ be the orthonormal eigenvectors of $C^TC$ and $s_i^2$ its eigenvalues. The numbers $s_i\ge0$ are the **singular values** of $C$. Since $\|Cv_i\|=s_i$, they measure how much force the combination $v_i$ of unknowns produces. An error $\delta y$ changes the solution by
 
 $$
 \delta d=\sum_i\frac{\hat y_i^T\,\delta y}{s_i}\,v_i,\qquad \hat y_i=\frac{Cv_i}{s_i}.

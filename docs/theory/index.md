@@ -14,24 +14,22 @@ linear-algebra
 nonsymmorphic
 ```
 
-How can a few force calculations predict the vibrations of a macroscopic crystal? Start with a chain you can solve by hand. By the end you should be able to turn a table of forces into a phonon dispersion, identify which measurements determine it and design an independent check.
+These chapters explain how a few force calculations determine the phonons of a crystal and the interactions between them. They start with a chain that can be solved by hand. At the end you can plan the calculations for a crystal, turn the forces into a phonon dispersion and test the result.
 
-**What you already know.** Start from a spring. A small change in length produces a restoring force. For many atoms the stiffness becomes a matrix, and a vibration is a pattern that repeats in time at a single frequency. Several courses introduce this same calculation under different names.
+**What you already know.** Lattice dynamics extends calculations that appear in many courses:
 
-| If you have studied | Start from this familiar object | What changes in a crystal |
+| Field | Familiar problem | What is new in a crystal |
 |---|---|---|
-| Mechanics | The stiffness and mass matrices of a structure | A wave fixes how neighbouring cells move relative to one another. We solve one small vibration problem per wavevector. |
+| Mechanics | The stiffness and mass matrices of a structure | A wave fixes how neighbouring cells move relative to one another. There is one small eigenvalue problem per wavevector. |
 | Chemistry | The Hessian, the matrix of second derivatives of molecular energy | A molecule has finitely many normal modes. In a crystal each mode extends into a branch as the wavevector varies. |
-| Physics | Coupled oscillators and plane waves | Several atoms can move differently inside each repeating cell. |
-| Materials science | Elasticity and stress under a change of shape | We resolve the relative motion of atoms inside the cell as well as the change of the lattice. |
+| Physics | Coupled oscillators and plane waves | Each cell contains several atoms, so there are several branches. |
+| Materials science | Elasticity and stress under a change of shape | The atoms inside the cell can also move relative to one another. |
 
-For chapters 0–5 you need derivatives, matrix multiplication, eigenvectors and complex exponentials. Chapter 6 uses the quantum harmonic oscillator. You can work through the force calculations before studying quantization.
-
-The chapters contain interactive figures, which work in the built manual. Move the sliders before you read the explanation, and try to predict what will happen.
+For chapters 0–5 you need derivatives, matrix multiplication, eigenvectors and complex exponentials. Chapters 1, 5 and 6 also use the quantum harmonic oscillator. The chapters contain interactive figures, which work in the built manual.
 
 ![The steps of a calculation](../_static/workflow.svg)
 
-*The steps of a calculation and the chapters that explain them. The electronic-structure code does only the orange step.*
+*The steps of a calculation and the chapters that explain them. The force calculator does only the orange step.*
 
 | Chapter | Question it answers |
 |---|---|

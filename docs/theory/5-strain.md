@@ -2,29 +2,29 @@
 
 **Why does a crystal expand when it is heated, and why does it become softer?**
 
-Both effects have one origin: the springs are not ideal. Stretch the crystal and its frequencies change. The vibrations can therefore lower their free energy by changing the shape of the crystal. This chapter first follows the frequencies under strain. Then it lets the crystal choose its own strain.
+Both effects are anharmonic: the phonon frequencies depend on the strain. The free energy of the phonons therefore also depends on the strain, and its minimum shifts with temperature. This chapter first calculates how the frequencies change with strain. Then it determines the strain at which the free energy is smallest.
 
 ## Strain
 
 A **strain** is a symmetric $3\times3$ matrix $\varepsilon$ that changes the lattice $A$ to $(1+\varepsilon)A$.
 
-| Strain | Example | What happens |
+| Strain | Example | Effect |
 |---|---|---|
 | Volume change | $\varepsilon_{xx}=\varepsilon_{yy}=\varepsilon_{zz}=0.01$ | Every length grows by $1\%$ and the volume by about $3\%$. |
 | Stretch of one axis | $\varepsilon_{zz}=0.01$ | Lengths along $z$ grow by $1\%$. |
 | Shear | $\varepsilon_{xy}=\varepsilon_{yx}=0.01$ | The angle between $x$ and $y$ shrinks by about $0.02$ radians. |
 
-The matrix is symmetric because an antisymmetric part would only turn the crystal, which costs no energy.
+The matrix is symmetric because an antisymmetric part would only rotate the crystal, which costs no energy.
 
-### Strain is a displacement
+### Strain as a displacement
 
-Under a strain, an atom at $r$ moves by $\varepsilon r$. A strain is therefore nothing new. It is a displacement that grows with the position. The cubic force constants tell how the harmonic ones respond to displacements, and so they also tell how these respond to strain. For $\varepsilon=sE$,
+Under a strain, an atom at $r$ moves by $\varepsilon r$. A strain is thus a displacement proportional to the position. Cubic force constants are the derivatives of the harmonic ones with respect to displacements, so they also give the derivative with respect to strain. For $\varepsilon=sE$ with a fixed symmetric matrix $E$ and an amplitude $s$,
 
 $$
 \frac{d\Phi_{1,2}}{ds}\bigg|_0=\sum_{3}\Phi_{1,2,3}\,v_3 ,\qquad v_{R\kappa}=E\,(r_{R\kappa}-r_1)+z_\kappa-z_1 .
 $$
 
-This is the chain rule. For one bond, the change of its stiffness is the third derivative of its energy times its change of length. The sum does the same for all atoms and directions. Positions are measured from atom 1, which the acoustic sum rule permits.
+This is the chain rule, with $v_3$ the derivative of the displacement of atom 3 with respect to $s$. Positions are measured from atom 1. The acoustic sum rule permits this choice.
 
 The vectors $z_\kappa$ describe **internal relaxation**. In a strained cell the atoms may no longer be in equilibrium, and they shift until the forces vanish:
 
@@ -40,7 +40,7 @@ Symmetry often makes $z=0$, for example under a volume change of rocksalt or dia
 
 *A chain with alternating stiff ($K_1$) and soft ($K_2$) springs. Top: the internal forces $F_{\mathrm{int}}$ in the strained chain. Bottom left: energy against the internal shift $z$. Bottom right: optical frequency for clamped (dashed) and relaxed atoms.*
 
-**Try it.** At $z=0$ both bonds stretch equally and a force remains on every atom. Click **Relax**. The stiff bond gives back part of its stretch, and the soft bond takes it over. The chain becomes softer, from the arithmetic mean $\frac12(K_1+K_2)$ to the harmonic mean $\frac{2K_1K_2}{K_1+K_2}$.
+**Try it.** At $z=0$ both bonds stretch equally and a force remains on every atom. Click **Relax**. The stiff bond becomes shorter and the soft bond longer, until both have the same tension. The stiffness of the chain decreases, from the arithmetic mean $\frac12(K_1+K_2)$ to the harmonic mean $\frac{2K_1K_2}{K_1+K_2}$.
 
 ### Grüneisen parameters
 
@@ -50,7 +50,7 @@ $$
 \frac{d\omega_j^2}{ds}=e_j^\dagger\,\frac{d\mathcal D}{ds}\,e_j .
 $$
 
-In a degenerate set, diagonalize the matrix $e_i^\dagger\mathcal D'e_j$ first. The **mode Grüneisen parameter** is the relative change of the frequency with the volume,
+In a degenerate set, diagonalize the matrix $e_i^\dagger\,(d\mathcal D/ds)\,e_j$ first. The **mode Grüneisen parameter** is the relative change of the frequency with the volume,
 
 $$
 \gamma_j=-\frac{d\ln\omega_j}{d\ln\Omega}.
@@ -64,17 +64,17 @@ If $\gamma_j=2$, a volume increase of $1\%$ lowers the frequency by about $2\%$.
 
 *The chain of chapter 0 with a period of $4\ \mathrm{Å}$. Left: the tension of a bond. The orange tangent is its stiffness. Right: the optical frequency at $\Gamma$. Dashed lines show a harmonic spring. In one dimension $\gamma$ refers to the length.*
 
-**Try it.** A stretch by $1\%$ lowers the stiffness from $5$ to $4.4\ \mathrm{eV/Å^2}$, and the frequency falls with its square root. Choose **Harmonic**, then reverse the sign of $g$. Which spring gets harder under tension?
+**Try it.** A stretch by $1\%$ lowers the stiffness from $5$ to $4.4\ \mathrm{eV/Å^2}$. The frequency is proportional to its square root. Choose **Harmonic**, then reverse the sign of $g$. Which spring becomes stiffer under tension?
 
 ## Elastic energy
 
-Strain the crystal while the atoms are at rest. The energy per cell of volume $\Omega$ grows as
+For atoms at rest in the strained crystal, the energy per cell of volume $\Omega$ is
 
 $$
 V(\varepsilon)=V_0+\frac{\Omega}{2}\sum_{ijkl}C_{ijkl}\,\varepsilon_{ij}\,\varepsilon_{kl}+\cdots
 $$
 
-The **elastic constants** $C$ are force constants for strain. Symmetry reduces them in the same way: sort the strains by irrep, then count the products that contain the identity. A cubic crystal has three types of strain, so three numbers remain.
+The **elastic constants** $C$ are second derivatives with respect to strain, as force constants are second derivatives with respect to displacements. Symmetry reduces them in the same way: classify the strains by irreps and count the products that contain the identity. The strains of a cubic crystal belong to three different irreps, so three independent constants remain.
 
 | Strain | Irrep | Stiffness for a strain of unit norm |
 |---|---|---|
@@ -92,7 +92,7 @@ $$
 F(T,\varepsilon)=V(\varepsilon)+\frac1{N_q}\sum_{qj}\left[\frac{hf_{qj}(\varepsilon)}2+k_BT\ln\left(1-e^{-hf_{qj}(\varepsilon)/k_BT}\right)\right].
 $$
 
-The first term keeps the crystal near its shape at rest. The second is lower where the frequencies are lower, and usually that means a larger crystal. The minimum of the sum lies in between and moves with temperature.
+The first term has its minimum at zero strain. The second is smaller for lower frequencies, and thus usually for a larger volume. The minimum of the sum is therefore at a strain that depends on temperature.
 
 <div class="lab" data-lab="expansion">
 <img src="../_static/expansion.svg" alt="Free energy of the chain against strain at three temperatures, with minima that move to larger strain, and the strain at the minimum against temperature.">
@@ -100,9 +100,9 @@ The first term keeps the crystal near its shape at rest. The second is lower whe
 
 *The chain of chapter 0 with $g=-15\ \mathrm{eV/Å^3}$. The minimum of the free energy moves to larger strain as the temperature rises.*
 
-**Try it.** Raise the temperature and follow the minimum. Set $T=0$: why is the strain not zero? Then set $g=0$. The vibrations still have a free energy, but it no longer depends on the strain, and the chain keeps its length at every temperature.
+**Try it.** Raise the temperature and follow the minimum. Set $T=0$: why is the strain not zero? Then set $g=0$. The free energy of the vibrations no longer depends on the strain, and the length of the chain does not change with temperature.
 
-The calculation takes a few lines. Every spring of the chain stretches by $sa/2$, and all frequencies follow the square root of its stiffness.
+The following code calculates the minimum. A strain $s$ stretches every spring of the chain by $sa/2$ and changes its stiffness to $K+g\,sa/2$. All frequencies are proportional to the square root of the stiffness.
 
 ```python
 import numpy as np
@@ -144,23 +144,23 @@ for t in (0, 100, 300, 600):
 600 K  length 4.0351 Å  stiffness 35.8 eV
 ```
 
-The numbers show the effects of this chapter. At $0\ \mathrm{K}$ the chain is already longer than $4\ \mathrm{Å}$, because of the zero-point motion. It expands when heated. And its stiffness falls below the $40\ \mathrm{eV}$ of the chain at rest.
+At $0\ \mathrm{K}$ the chain is already longer than $4\ \mathrm{Å}$, because of the zero-point motion. It expands when it is heated, and its stiffness decreases from the static value $Ka^2/2=40\ \mathrm{eV}$.
 
 ## Thermal expansion
 
-At the minimum the elastic force balances the push of the phonons. To first order in the strain,
+At the minimum the derivative of $F$ with respect to the strain is zero. To first order in the strain,
 
 $$
-\Omega\sum_{mn}C_{klmn}\,\varepsilon_{mn}=\frac1{N_q}\sum_{qj}E_{qj}\,\gamma_{qj,kl},\qquad E_{qj}=hf_{qj}\left(\bar n_{qj}+\tfrac12\right).
+\Omega\sum_{mn}C_{klmn}\,\varepsilon_{mn}=\frac1{N_q}\sum_{qj}hf_{qj}\left(\bar n_{qj}+\tfrac12\right)\gamma_{qj,kl}.
 $$
 
-Every mode pushes with its mean energy $E$ times its Grüneisen parameter. The derivative with respect to temperature turns the energy into the heat capacity $C_{qj}$ of the mode and the strain into the **thermal expansion** $\alpha_{mn}=\partial\varepsilon_{mn}/\partial T$:
+The left side is the elastic stress, multiplied by the cell volume. On the right, each mode contributes its mean energy times its Grüneisen parameter. The derivative with respect to temperature gives the **thermal expansion** $\alpha_{mn}=\partial\varepsilon_{mn}/\partial T$, with the heat capacity $C_{qj}$ of each mode:
 
 $$
 \Omega\sum_{mn}C_{klmn}\,\alpha_{mn}=\frac1{N_q}\sum_{qj}C_{qj}\,\gamma_{qj,kl}.
 $$
 
-In a cubic crystal only the volume can change, and one equation is left:
+In a cubic crystal only the volume changes, and the equations reduce to one:
 
 $$
 \alpha_V=\frac{1}{N_q\,\Omega\,B}\sum_{qj}C_{qj}\,\gamma_{qj}=\frac{\bar\gamma\,C_V}{\Omega B}.
@@ -183,15 +183,15 @@ for t in (50, 100, 200, 300):
 300 K  formula 10.9  from the minimum 11.9 per 10^6 K
 ```
 
-* **The expansion follows the heat capacity.** It vanishes at $T=0$ and levels off when all modes are excited.
-* **The formula is the first step only.** The expansion found from the minimum is larger, because the stretched chain is softer.
-* **Other crystals change their shape.** The elastic constants couple the axes, so a crystal such as graphite can shrink along one direction while it expands along another.
+* **The expansion is proportional to the heat capacity.** It vanishes at $T=0$ and becomes constant when all modes are excited.
+* **The formula is of first order.** The expansion found from the minimum is larger, because the stretched chain is softer.
+* **Crystals that are not cubic also change their shape.** The elastic constants couple the axes, so a crystal such as graphite can shrink along one direction while it expands along another.
 
-## Elastic constants of a warm crystal
+## Elastic constants at finite temperature
 
 The elastic constants at a temperature are the second derivatives of $F$, taken at the new equilibrium. They differ from the static ones for two reasons: the crystal has expanded, and the phonon part of $F$ has a curvature of its own.
 
-There are two kinds. Squeeze the crystal slowly and heat has time to flow. The temperature stays constant, and the stiffness is the **isothermal** one. In a sound wave there is no time for that. The temperature changes with the strain, and this makes the crystal stiffer. This is the **adiabatic** stiffness:
+There are two kinds. In a slow deformation the temperature stays constant, and the **isothermal** elastic constants apply. In a sound wave the deformation is too fast for heat to flow. The temperature then changes with the strain, and the **adiabatic** elastic constants apply. They are larger:
 
 $$
 C^{\rm ad}_{ijkl}=C^{\rm iso}_{ijkl}+\frac{T}{\Omega\,C_\varepsilon}\,b_{ij}\,b_{kl},\qquad b_{ij}=\frac1{N_q}\sum_{qj}C_{qj}\,\gamma_{qj,ij},
@@ -199,16 +199,16 @@ $$
 
 with the heat capacity $C_\varepsilon$ per cell at fixed strain. In a cubic crystal $b$ has only equal diagonal elements, so $C_{11}$ and $C_{12}$ grow by the same amount and $C_{44}$ stays the same. Compare calculated values with ultrasound measurements in the adiabatic form.
 
-The heat capacity has two kinds as well. At constant pressure, heating also does work against the elastic forces, so $C_p-C_V=T\,\Omega\,B\,\alpha_V^2$ is not negative.
+The heat capacity also has two kinds. At constant pressure the crystal expands when it is heated, which requires additional energy. In a cubic crystal $C_p-C_V=T\,\Omega\,B\,\alpha_V^2\ge0$.
 
 ## What has to be calculated
 
-Count displacements and strains together. Terms with more factors describe finer effects.
+The order of a term is the number of its displacements and strains together.
 
-| Term | Factors | Needed for |
+| Term | Order | Needed for |
 |---|---|---|
 | $\Phi$, $C$ | 2 | Phonons and static elastic constants |
-| $\partial\Phi/\partial\varepsilon$, third-order elastic terms | 3 | First steps of the expansion and of the softening |
+| $\partial\Phi/\partial\varepsilon$, third-order elastic terms | 3 | Expansion and softening to first order |
 | $\partial^2\Phi/\partial\varepsilon^2$, fourth-order elastic terms | 4 | Expansion and elastic constants at higher temperature |
 
 The strain derivatives of $\Phi$ can be found in two ways.
@@ -216,20 +216,20 @@ The strain derivatives of $\Phi$ can be found in two ways.
 * **From anharmonic force constants.** The first derivative follows from the cubic ones, as above. For atoms that do not relax, the second is $\Phi_4[v,v]$ and the third $\Phi_5[v,v,v]$. See [Grüneisen parameters](../GRUNEISEN.md) and [higher strain derivatives](../HIGHER_STRAIN.md).
 * **From strained cells.** Repeat the harmonic calculation at a few strains. Symmetry tells which ones are needed: seven cells for all derivatives up to the second in a cubic crystal. See [thermal expansion and elastic constants](../QUASIHARMONIC.md).
 
-Agreement between the two tests both.
+A comparison of the two results tests both calculations.
 
 If only the volume changes, a few volumes are enough. This gives the expansion of cubic crystals. Elastic constants, and the expansion of most other crystals, need more strains. The general form is due to Mathis, Khanolkar, Fu and coworkers, [Phys. Rev. B **106**, 014314 (2022)](https://doi.org/10.1103/PhysRevB.106.014314).
 
-## What it leaves out
+## Limits of the approximation
 
-Phonons change with temperature for two reasons: the crystal expands, and phonons collide. The quasiharmonic approximation contains the first and not the second. The collisions, the subject of [chapter 6](6-interactions-transport.md), matter more as the temperature rises. The approximation also fails when a mode is unstable at a strain that the crystal visits.
+Phonon frequencies change with temperature for two reasons: the crystal expands, and the phonons interact with one another. The quasiharmonic approximation contains only the first. The second, the subject of [chapter 6](6-interactions-transport.md), becomes more important as the temperature rises. The approximation also fails when a mode is unstable at one of the strains in question.
 
 ## Summary
 
-* A strain is a displacement that grows with position, so cubic force constants give the Grüneisen parameters.
-* Elastic constants are force constants for strain, and symmetry counts them in the same way.
-* The quasiharmonic crystal minimizes $V(\varepsilon)$ plus the free energy of phonons that depend on $\varepsilon$.
-* Every mode pushes with its energy times its Grüneisen parameter. The thermal expansion follows the heat capacity.
+* A strain is a displacement proportional to the position, so cubic force constants give the Grüneisen parameters.
+* Elastic constants are second derivatives of the energy with respect to strain. Symmetry reduces them as it reduces force constants.
+* In the quasiharmonic approximation the crystal minimizes $V(\varepsilon)$ plus the free energy of phonons that depend on $\varepsilon$.
+* Every mode contributes its energy times its Grüneisen parameter to the thermal stress, and its heat capacity times its Grüneisen parameter to the thermal expansion.
 * Sound waves measure the adiabatic elastic constants.
 
 ## Exercises

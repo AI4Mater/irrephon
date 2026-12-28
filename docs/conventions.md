@@ -1,6 +1,6 @@
 # Conventions
 
-Two correct phonon programs can print different matrices for the same crystal. Most of the time a row was taken for a column, or a phase sits in another place. This page collects the choices made in irrephon.
+Two correct phonon programs can print different matrices for the same crystal. The usual reasons are exchanged rows and columns, or a different definition of the phase. This page lists the conventions of irrephon.
 
 **In short.** Lattice vectors are columns. Wavevectors are fractions of the reciprocal vectors, without $2\pi$. The phase of a wave belongs to the cell, not to the atom.
 
@@ -14,9 +14,9 @@ Two correct phonon programs can print different matrices for the same crystal. M
 | Supercell $S$ | Integer matrix. The columns of $AS$ are the supercell vectors | `mesh`, `supercell` |
 | Symmetry operation | $x\to Wx+w$ on fractional positions | `op.rotation`, `op.translation` |
 
-Always use the **primitive** cell. The conventional cell of rocksalt holds four primitive cells and folds the branches of four wavevectors onto each other.
+Always use the **primitive** cell. The conventional cell of rocksalt contains four primitive cells, so each of its wavevectors combines the branches of four wavevectors of the primitive cell.
 
-Rows and columns are the most common trap. Fu, phonopy's Python interface, spgrep and VASP files list lattice vectors in rows. Transpose the lattice when you exchange it with them. `Crystal.from_poscar` does this for you.
+Rows and columns are the most common source of errors. Fu, phonopy's Python interface, spgrep and VASP files list lattice vectors in rows. Transpose the lattice when you exchange it with them. `Crystal.from_poscar` does this for you.
 
 ## Wavevectors and phases
 
@@ -29,7 +29,7 @@ $$
 
 * **Place of the phase.** Only the cell index $R$ enters. All atoms of one cell share the phase. Then $\Phi(q)$ and $\Phi(q+G)$ are the same matrix for a reciprocal lattice vector $G$. Phonopy uses the position $R+x_\kappa$ instead. The [conversion](theory/1-lattice-dynamics.md#comparing-eigenvectors-with-phonopy) multiplies each atom by a phase. The frequencies do not change.
 * **Sign of the phase.** The opposite sign exchanges $q$ and $-q$ and conjugates all matrices. The frequencies are again the same.
-* **Lattice translation.** Moving the wave by a lattice vector $T$ multiplies it by $e^{-2\pi i\,q\cdot T}$.
+* **Lattice translation.** A translation of the wave by the lattice vector $L$ multiplies it by $e^{-2\pi i\,q\cdot L}$.
 * **Points with fractions.** Write $\frac13$ as `1/3` and not as `0.333`. A rounded point has fewer symmetries, and the package warns about it.
 
 ## Order of the entries
@@ -38,7 +38,7 @@ The $3n_a$ components of a displacement run over the axes first and then over th
 
 A displacement of a supercell has the shape `(cells, atoms, 3)`. The cells follow `cells_in_supercell(S)`.
 
-This short check shows these rules at work:
+This example uses these rules:
 
 ```python
 import numpy as np
@@ -71,13 +71,13 @@ Units are listed in the [glossary](glossary.md#units). Four points deserve atten
 * $\Phi$ contains no masses. In the dynamical matrix $\mathcal D$ each entry is divided by $\sqrt{m_\kappa m_{\kappa'}}$.
 * Force constants are derivatives of the energy. The force has the opposite sign, $F=-\Phi u$.
 
-## What is arbitrary
+## Arbitrary choices
 
-Some results can differ between two correct programs, or between two versions of the same one. Do not compare them directly.
+Some results can differ between two correct programs, or between two versions of the same one. Compare the quantities in the right column instead.
 
-| Arbitrary | Compare instead |
+| Arbitrary | Independent of the choice |
 |---|---|
-| Names and order of irreps (`Λ1`, `Λ2`, …) | Dimension, number of copies and [characters](theory/nonsymmorphic.md#example-why-rutile-has-only-doublets-at-x) |
+| Names and order of irreps (`Λ1`, `Λ2`, …) | Dimension, number of copies and [characters](theory/nonsymmorphic.md#example-rutile) |
 | Phase or sign of an eigenvector | The projector $e\,e^\dagger$ |
 | Eigenvectors inside a degenerate set | The projector on the whole set, $\sum_j e_j e_j^\dagger$ |
 | Partners of a degenerate irrep, and with them the signs of some cubic derivatives | [Named coordinates](IRREDUCIBLE.md) |

@@ -26,9 +26,9 @@ A **reduced wavevector** $q$ has three components, one along each reciprocal lat
 
 To see this, take a step along the first column of $A$. The phase advances by $2\pi q_1$, and in Cartesian form by the dot product of $k$ with that column. The three columns together give $A^Tk=2\pi q$. For example, $q_1=\frac14$ advances the phase by $90^\circ$ in one step, whatever the angles between the primitive vectors.
 
-Adding a vector of integers $G$ to $q$ changes nothing, because $G\cdot R$ is an integer. Two wavevectors that differ by such a **reciprocal lattice vector** describe the same wave.
+A vector of integers $G$ is a **reciprocal lattice vector** in these units. The wavevectors $q$ and $q+G$ describe the same wave, because $G\cdot R$ is an integer.
 
-Special points carry letters. These are the ones used most in this manual, for a face-centred cubic crystal in its primitive basis:
+Special points of the Brillouin zone are denoted by letters. These are the ones used most in this manual, for a face-centred cubic crystal in its primitive basis:
 
 | Point | Reduced $q$ | Motion of the cells |
 |---|---|---|
@@ -64,7 +64,7 @@ The paper and the thesis describe the same object as a finite translation group.
 
 ## Energy expansion
 
-Hold the nuclei at given positions and let the electrons settle into their ground state. The total energy as a function of these positions is the potential energy $V$ of the nuclei. This is the **Born–Oppenheimer approximation**. A density functional theory (DFT) calculation returns $V$ and its slopes, the negatives of the atomic forces.
+In the **Born–Oppenheimer approximation** the electrons are in their ground state for every position of the nuclei. The total energy as a function of the nuclear positions is the potential energy $V$ in which the nuclei move. A density functional theory (DFT) calculation returns $V$ and the forces, which are the negative first derivatives of $V$.
 
 Let $u_{R\kappa\alpha}$ be the displacement of an atom along the Cartesian axis $\alpha$. We expand $V$ about the reference structure:
 
@@ -73,7 +73,7 @@ V=V_0+\sum_{N\ge1}\frac{1}{N!}\sum_{1\cdots N}\Phi_{1\cdots N}\,u_1\cdots u_N,\q
 \Phi_{1\cdots N}=\frac{\partial^N V}{\partial u_1\cdots\partial u_N}.
 $$
 
-This is a Taylor series in many variables. Each number under the sum stands for a triple $(R\kappa\alpha)$: which cell, which atom, which direction. The derivatives $\Phi$ are the **force constants** of order $N$, in $\mathrm{eV}/\mathrm{Å}^N$.
+This is a Taylor series in many variables. Each index $1,\ldots,N$ stands for a triple $(R\kappa\alpha)$ of cell, atom and direction. The derivatives $\Phi$ are the **force constants** of order $N$, in $\mathrm{eV}/\mathrm{Å}^N$.
 
 | Order | What it describes |
 |---|---|
@@ -98,7 +98,13 @@ The force need not point along $u$, as this spring shows:
 
 *Atom 2 moves to the right. The spring pulls atom 1 along the bond.*
 
-Let the spring have the stiffness $K=10\ \mathrm{eV/Å^2}$ and the direction $n=(0.8,0.6,0)$. A displacement $u=(0.1,0,0)\ \mathrm{Å}$ stretches it by $n\cdot u=0.08\ \mathrm{Å}$ to first order. The force on atom 1 is $K\,(n\cdot u)\,n=(0.64,0.48,0)\ \mathrm{eV/Å}$, so the block is $\Phi_{1,2}=-K\,n\,n^T$. Its first column is what we have just found: the forces on atom 1 for a displacement along $x$, with the sign reversed and divided by $0.1\ \mathrm{Å}$. This is also how force constants are measured in a DFT calculation: move an atom a little and read the forces on all others.
+Let the spring have the stiffness $K$ and the direction $\hat b$, a unit vector. A displacement $u$ stretches it by $\hat b\cdot u$ to first order. The force on atom 1 is $K\,(\hat b\cdot u)\,\hat b$, so the block is
+
+$$
+\Phi_{1,2}=-K\,\hat b\,\hat b^T .
+$$
+
+For $K=10\ \mathrm{eV/Å^2}$, $\hat b=(0.8,0.6,0)$ and $u=(0.1,0,0)\ \mathrm{Å}$ the force is $(0.64,0.48,0)\ \mathrm{eV/Å}$. Reversed in sign and divided by $0.1\ \mathrm{Å}$, it is the first column of the block. In the same way a DFT calculation gives force constants: displace one atom and read the forces on all others.
 
 Three rules restrict the force constants of any crystal, whatever its symmetry.
 
@@ -112,7 +118,7 @@ Interactive figure. Build the manual and open this page in a browser to use it.
 
 *Two atoms joined by one spring. $s$ moves both atoms together. A positive $r$ moves them apart.*
 
-**Try it.** Leave $r$ at zero and drag $s$. The spring does not change length, and both forces stay zero. Then set $s=0$ and drag $r$. The forces appear, equal and opposite, and their sum remains zero. A uniform translation is therefore an eigenvector of the force-constant matrix with eigenvalue zero.
+**Try it.** Leave $r$ at zero and drag $s$. The spring does not change length, and both forces stay zero: a uniform translation is an eigenvector of the force-constant matrix with eigenvalue zero. Then set $s=0$ and drag $r$. The two forces are equal and opposite.
 
 [Chapter 2](2-symmetry.md) adds the rules that follow from rotations and reflections.
 
@@ -125,9 +131,9 @@ u_{R\kappa\alpha}=\sum_q e^{2\pi i\,q\cdot R}\,u_{q\kappa\alpha},\qquad
 u_{q\kappa\alpha}=\frac1n\sum_R e^{-2\pi i\,q\cdot R}\,u_{R\kappa\alpha}.
 $$
 
-Two choices are hidden here. The phase depends on the *cell* $R$ and not on the position of the atom inside the cell. And the factor $\frac1n$ stands in the second formula only, so a wave of a given height has the same amplitude $u_q$ in every supercell. The displacements are real, which requires $u_{-q}=u_q^*$.
+This convention contains two choices. The phase depends on the *cell* $R$ and not on the position of the atom inside the cell. And the factor $\frac1n$ stands in the second formula only, so the amplitude $u_q$ of a given wave is the same in every supercell. The displacements are real, which requires $u_{-q}=u_q^*$.
 
-Insert this in the energy. Each leg contributes a phase $e^{2\pi iq\cdot R}$. Shifting a cluster of atoms by one cell multiplies its term by the phases of all legs together. In the sum over all cells these phases cancel, unless the wavevectors add up to a vector of integers. What remains is the change in energy per primitive cell
+Insert this in the energy. Each leg contributes a phase $e^{2\pi iq\cdot R}$. Shifting a cluster of atoms by the lattice vector $R$ multiplies its term by $e^{2\pi i(q_1+\cdots+q_N)\cdot R}$. The sum over all cells vanishes unless $q_1+\cdots+q_N$ is a vector of integers. The energy per primitive cell is therefore
 
 $$
 \frac {V-V_0}{n}=\sum_{N\ge 1}\frac1{N!}\sum_{q_1+\cdots+q_N\in\mathbb Z^3}
@@ -140,9 +146,9 @@ The bracket means: multiply each leg of the tensor $D$ by its amplitude and sum 
 <img src="../_static/phases.svg" alt="Six arrows point in the same direction when the three wavevectors add to one.">
 </div>
 
-**Why do the phases cancel?** Consider three waves on a ring of six cells. Each arrow represents the product of their three phase factors in one cell. Right means $1$, up means $i$, and left means $-1$. Multiplying phases adds their angles.
+*Three waves in a supercell of six cells. Each arrow is the product of their three phase factors in one cell, drawn in the complex plane.*
 
-**Try it.** Start with $\frac16$, $\frac26$ and $\frac36$. Each step advances the product by a full turn. Change just the last numerator to 2. The six arrows now form a regular hexagon when placed head to tail, so their sum is zero. Can you make the sum survive with three identical waves?
+**Try it.** The wavevectors $\frac16$, $\frac26$ and $\frac36$ add up to one, and all arrows point in the same direction. Change the last numerator to 2. The arrows now point in six different directions, and their sum is zero. Can you find three identical waves with a nonzero sum?
 
 The **dynamical tensor** $D$ is the Fourier transform of the force constants with the first leg in cell 0,
 
@@ -168,13 +174,13 @@ $$
 \mathcal D(q)\,e_j=\omega_j^2\,e_j .
 $$
 
-An infinite set of coupled equations has become one small matrix for each $q$. Its size is 6 for rocksalt, silicon or graphene.
+For each $q$ there is one matrix of size $3n_a$. For rocksalt, silicon and graphene this size is 6.
 
 **Branches.** Each $q$ has $3n_a$ solutions $j$, with frequency $\omega_j$ and eigenvector $e_j$. The eigenvector tells how the atoms move: atom $\kappa$ is displaced in proportion to $e_{j,\kappa}/\sqrt{m_\kappa}$. A plot of $\omega_j(q)$ along a path through the Brillouin zone is the **phonon dispersion**.
 
 **Acoustic and optical.** At $\Gamma$, three solutions are uniform translations along $x$, $y$ and $z$. The acoustic sum rule gives them zero frequency. In a stable bulk crystal their slopes near $\Gamma$ give the sound speeds in the chosen direction. A freely suspended sheet can also bend. Its out-of-plane acoustic branch is quadratic near $\Gamma$ in the absence of tension, as [shown below](#turning-the-crystal). The other $3n_a-3$ branches at $\Gamma$ are optical.
 
-**Unstable modes.** If an eigenvalue $\omega^2$ is negative, the energy *falls* along that displacement and the structure is unstable. The code reports such a frequency as a negative number.
+**Unstable modes.** If an eigenvalue $\omega^2$ is negative, the energy *decreases* along that displacement and the structure is unstable. The code returns $-\sqrt{|\omega^2|}/2\pi$ for such a mode.
 
 The code returns the cyclic frequency $f=\omega/2\pi$ in $\mathrm{THz}$. Multiply by $4.13567$ for $\mathrm{meV}$ and by $33.3564$ for $\mathrm{cm}^{-1}$.
 
@@ -206,29 +212,27 @@ True
 [25.517 25.517 32.943 32.943 38.978 38.978]
 ```
 
-The factor $15.633302$ converts $\sqrt{\mathrm{eV/(Å^2\,amu)}}$ to cyclic $\mathrm{THz}$. The frequencies come in pairs. This is no accident of the springs. [Symmetry forces it](nonsymmorphic.md) for any crystal with the diamond structure.
+The factor $15.633302$ converts $\sqrt{\mathrm{eV/(Å^2\,amu)}}$ to cyclic $\mathrm{THz}$. The frequencies come in pairs. [Symmetry requires this](nonsymmorphic.md) in every crystal with the diamond structure.
 
 ### Reading a dispersion plot
 
-Phonon frequencies depend on a wavevector with three components, but a page has only one horizontal axis. A dispersion plot therefore follows straight lines between special points. This is the plot for the diamond model:
+A dispersion plot shows the frequencies along straight lines between special points. This is the plot for the diamond model:
 
 ![Phonon branches of the diamond spring model along lines between special points, with the density of states](../_static/dispersion.svg)
 
 *Phonon branches of the spring model. The panel on the right counts the modes at each frequency.*
 
-Read it in this order.
-
-1. **Count.** Two atoms per cell give six modes at every $q$. Between $\Gamma$ and $X$ only four curves are visible, because two of them (thick) stand for two modes each.
-2. **Look at $\Gamma$.** Three branches start at zero. These are the sound waves. The other three are optical and meet at one frequency.
-3. **Look for lines that join.** Branches that coincide along a line or meet at a special point usually do so because of symmetry. Here all modes at $X$ come in pairs. [Chapter 2](2-symmetry.md) explains which ones have to.
-4. **Look for flat parts.** Many wavevectors then share nearly the same frequency, and the **density of states** on the right has a peak.
-5. **Look at the axis.** Each panel is a straight line in the Brillouin zone, and its width is proportional to the length of the line. The points $X$ in the first and second panel differ by a reciprocal lattice vector. This is why the path can leave $X$ in a new direction and pass through $K$ on its way back to $\Gamma$.
+1. **Count the branches.** Two atoms per cell give six modes at every $q$. Between $\Gamma$ and $X$ only four curves are visible, because two of them (thick) stand for two modes each.
+2. **Acoustic and optical branches.** Three branches start at zero at $\Gamma$. These are the sound waves. The other three are optical and meet at one frequency.
+3. **Degeneracy.** Branches that coincide along a line or meet at a special point usually do so because of symmetry. Here all modes at $X$ come in pairs. [Chapter 2](2-symmetry.md) explains which ones have to.
+4. **Flat parts.** Many wavevectors have nearly the same frequency there, and the **density of states** on the right has a peak.
+5. **Horizontal axis.** Each panel is a straight line in the Brillouin zone, and its width is proportional to the length of the line. The points $X$ in the first and second panel differ by a reciprocal lattice vector. This is why the path can leave $X$ in a new direction and pass through $K$ on its way back to $\Gamma$.
 
 Only a small part of all wavevectors lies on these lines. The highest frequency or an instability may be found elsewhere, so check the density of states on a full mesh too.
 
 ### The slope is the speed of sound
 
-Near $\Gamma$ all atoms of a cell move almost together. The cell then acts like a small piece of a continuous solid, and an acoustic phonon is a sound wave.
+Near $\Gamma$ the atoms of a cell move almost together. The crystal then behaves like a continuous elastic solid, and an acoustic phonon is a sound wave.
 
 **Why the branch is a straight line.** Expand the phase factor of $\Phi(q)$ for small $q$:
 
@@ -236,13 +240,13 @@ $$
 e^{2\pi i\,q\cdot R}=1+2\pi i\,(q\cdot R)-2\pi^2\,(q\cdot R)^2+\cdots
 $$
 
-The first term gives no force, because a uniform shift costs no energy (acoustic sum rule). The second gives none either, because a uniform rotation costs no energy. What remains is of second order, so $\omega^2\propto|k|^2$ and $\omega\propto|k|$. The slope depends only on the direction of the wave.
+The first term contributes no force to an acoustic wave because of the acoustic sum rule. The second contributes none because the terms for $R$ and $-R$ cancel. The leading term is of second order, so $\omega^2\propto|k|^2$ and $\omega\propto|k|$. The slope depends only on the direction of the wave.
 
-**Sound in any direction.** Elasticity theory gives the slopes from the mass density $\rho$ and the elastic constants $C$. For a wave along the unit vector $n$ with the displacement $u$,
+**Sound in any direction.** Elasticity theory gives the slopes from the mass density $\rho$ and the elastic constants $C$. For a wave along the unit vector $\hat k$ with the displacement $u$,
 
 $$
-\rho\,v^2\,u_i=\sum_l M_{il}(n)\,u_l,\qquad
-M_{il}(n)=\sum_{jm} C_{ijlm}\,n_j\,n_m .
+\rho\,v^2\,u_i=\sum_l M_{il}(\hat k)\,u_l,\qquad
+M_{il}(\hat k)=\sum_{jm} C_{ijlm}\,\hat k_j\,\hat k_m .
 $$
 
 This is the **Christoffel equation**. The symmetric $3\times3$ matrix $M$ has three perpendicular eigenvectors, the directions of motion of the three sound waves. Its eigenvalues are $\rho v^2$. In a cubic crystal they are
@@ -268,7 +272,7 @@ for name, direction in (("[100]", [1, 0, 0]), ("[110]", [1 / np.sqrt(2), 1 / np.
 
 Here $k/2\pi$ has the length $t/a$, so the speed is $v=fa/t$. The first line gives $C_{44}=718\ \mathrm{GPa}$ and $C_{11}=1556\ \mathrm{GPa}$. The slowest wave of the second line gives $\frac12(C_{11}-C_{12})=359\ \mathrm{GPa}$, hence $C_{12}=838\ \mathrm{GPa}$. The longitudinal wave along $[110]$ is then a check: $\frac12(1556+838+2\cdot718)=1915\ \mathrm{GPa}$, as found.
 
-These numbers belong to the two springs and not to real diamond. A wave gives the elastic constants with relaxed atoms, since the two atoms of the cell are free to shift against each other. [Chapter 5](5-strain.md#strain-is-a-displacement) treats that shift. In crystals without inversion symmetry, some directions also need a correction for the electric field that a strain creates.
+These numbers belong to the two springs and not to real diamond. A wave gives the elastic constants with relaxed atoms, since the two atoms of the cell are free to shift against each other. [Chapter 5](5-strain.md#strain-as-a-displacement) treats that shift. In crystals without inversion symmetry, some directions also need a correction for the electric field that a strain creates.
 
 The slopes are a useful test of force constants. If they disagree with elastic constants from a separate calculation, the supercell may be too small or the forces too noisy.
 
@@ -276,7 +280,7 @@ The slopes are a useful test of force constants. If they disagree with elastic c
 
 *This section can be skipped on first reading.*
 
-Shifting a crystal costs no energy, and this gave the acoustic sum rule. Turning it costs no energy either. If no force acts on the atoms, a small rotation must not create any. With the vector $r$ from atom $\kappa$ to atom $\kappa'$ in cell $R$, this requires for every atom
+The acoustic sum rule holds because a translation of the whole crystal costs no energy. A rotation of the whole crystal costs no energy either. If the forces on all atoms are zero, they must remain zero after a small rotation. With the vector $r$ from atom $\kappa$ to atom $\kappa'$ in cell $R$, this requires for every atom
 
 $$
 \sum_{\kappa'R}\left(\Phi_{\alpha\beta}\,r_\gamma-\Phi_{\alpha\gamma}\,r_\beta\right)=0 .
@@ -288,7 +292,7 @@ $$
 \sum_{\kappa\kappa'R}\left(\Phi_{\alpha\beta}\,r_\gamma r_\delta-\Phi_{\gamma\delta}\,r_\alpha r_\beta\right)=0 .
 $$
 
-The space group contains only certain large rotations and says nothing about small ones, so symmetric force constants can still break these rules. In a sheet the damage is visible. When a wave bends a free sheet, each small piece merely turns, and only the curvature costs energy. The bending branch must therefore start as $\omega\propto q^2$. The example couples the heights of neighbouring atoms by crude springs, which resist a tilt, and then repairs the model:
+The space group contains no infinitesimal rotations, so force constants with the full symmetry of the space group can still violate these rules. The effect is largest in a sheet. In a long bending wave each small piece of a free sheet only rotates, and only the curvature costs energy. The bending branch must therefore start as $\omega\propto q^2$. The example couples the heights of neighbouring atoms by springs that wrongly resist a rotation, and then corrects the force constants:
 
 ```python
 from irrephon import Crystal, enforce_invariance
@@ -313,45 +317,43 @@ crude [0.543 1.085 2.165]
 repaired [0.006 0.024 0.094]
 ```
 
-Doubling $q$ doubles the crude frequency and quadruples the repaired one. `enforce_invariance` makes the smallest change to the force constants that satisfies all the rules. The [guide](../HARMONIC.md#rotational-invariance) explains when to use it.
+When $q$ is doubled, the frequency of the crude model doubles and that of the repaired model grows by a factor of four. `enforce_invariance` makes the smallest change to the force constants that satisfies all the rules. The [guide](../HARMONIC.md#rotational-invariance) explains when to use it.
 
 ### From waves to phonons
 
-So far a mode is a pattern of motion with a frequency. How much of it is present? Any motion of the crystal is a sum of all patterns,
+Any displacement of the crystal is a sum over the modes,
 
 $$
-u_{R\kappa}=\frac1{\sqrt{N_q\,m_\kappa}}\sum_{qj}Q_{qj}\,e_{\kappa,qj}\,e^{2\pi i\,q\cdot R} ,
+u_{R\kappa}=\frac1{\sqrt{N_q\,m_\kappa}}\sum_{qj}\eta_{qj}\,e_{\kappa,qj}\,e^{2\pi i\,q\cdot R} ,
 $$
 
-for a crystal of $N_q$ cells. The number $Q_{qj}$ is the **normal coordinate** of the mode. It says how far the crystal is displaced along this one pattern. Because the eigenvectors are orthogonal, all mixed terms drop out of the energy:
+for a crystal of $N_q$ cells. The amplitude $\eta_{qj}$ is the **normal coordinate** of the mode. Because the eigenvectors are orthogonal, the harmonic energy contains no products of different modes:
 
 $$
-H=\frac12\sum_{qj}\left(|\dot Q_{qj}|^2+\omega_{qj}^2\,|Q_{qj}|^2\right).
+H=\frac12\sum_{qj}\left(|\dot\eta_{qj}|^2+\omega_{qj}^2\,|\eta_{qj}|^2\right).
 $$
 
-The atoms push on each other, but the normal coordinates do not. Each behaves like a single mass on a single spring.
-
-Quantum mechanics allows such an oscillator only the energies $(n+\frac12)\hbar\omega$ with $n=0,1,2,\ldots$
+Each normal coordinate is an independent harmonic oscillator. Its energy levels are $(n+\frac12)\hbar\omega$ with $n=0,1,2,\ldots$
 
 ![Energy levels of one mode and the probability of each level at a low and at a high temperature](../_static/ladder.svg)
 
 *Left: the energy levels of one mode are equally spaced. Middle and right: probability of finding the mode in each level when $k_BT$ is half or twice the spacing.*
 
-Since all steps are equal, we can count them as if they were particles. A mode in level $n$ is said to hold $n$ **phonons** of energy $\hbar\omega$. The lowest level holds none, and still has the energy $\frac12\hbar\omega$.
+The levels are equally spaced. A mode in level $n$ is said to contain $n$ **phonons**, each with the energy $\hbar\omega$. The lowest level contains none and has the zero-point energy $\frac12\hbar\omega$.
 
-Temperature decides how high the mode climbs. Each level is less likely than the one below by the factor $x=e^{-\hbar\omega/k_BT}$. The probabilities are $p_n=(1-x)\,x^n$, and their average gives the mean number of phonons used below. At $300\ \mathrm{K}$, a mode of $5\ \mathrm{THz}$ has $x=0.45$ and holds $0.82$ phonons on average. A mode of $40\ \mathrm{THz}$ has $x=0.002$ and is practically always in its lowest level. It is **frozen**.
+In thermal equilibrium each level is less likely than the one below by the Boltzmann factor $e^{-\hbar\omega/k_BT}$. At $300\ \mathrm{K}$ this factor is $0.45$ for a mode of $5\ \mathrm{THz}$, which contains $0.82$ phonons on average. For a mode of $40\ \mathrm{THz}$ the factor is $0.002$. Such a mode is almost always in its lowest level, and is called **frozen**.
 
-Independent oscillators are an approximation. The cubic terms of the energy couple them, and phonons then collide, see [chapter 6](6-interactions-transport.md).
+The cubic and higher terms of the energy couple the oscillators. [Chapter 6](6-interactions-transport.md) describes this coupling as collisions of phonons.
 
 ### Vibrations at a temperature
 
-At the temperature $T$ a mode holds on average
+The average of $n$ at the temperature $T$ is
 
 $$
 \bar n=\frac{1}{e^{\hbar\omega/k_BT}-1}
 $$
 
-phonons. Everything else at fixed volume follows by adding up modes. The free energy per cell is
+Thermal properties at fixed volume are sums over the modes. The free energy per cell is
 
 $$
 F=\frac1{N_q}\sum_{qj}\left[\frac{\hbar\omega_{qj}}2+k_BT\ln\left(1-e^{-\hbar\omega_{qj}/k_BT}\right)\right],
@@ -378,40 +380,40 @@ heat capacity (k_B per cell): [0.   1.52 5.89]
 rms displacement along x (Å): [0.04  0.042 0.095]
 ```
 
-At high temperature each mode holds $k_BT$, and the heat capacity approaches $3n_ak_B=6k_B$ per cell. This model is far below that limit at room temperature, because most of its quanta are larger than $k_BT$. The atoms move even at $T=0$. This is the **zero-point motion** of quantum mechanics, and here heating to $300\ \mathrm{K}$ adds only little to it.
+At high temperature the mean energy of each mode is $k_BT$, and the heat capacity approaches $3n_ak_B=6k_B$ per cell. This model is far below that limit at room temperature, because $\hbar\omega>k_BT$ for most modes. The atoms move even at $T=0$. This is the **zero-point motion**. Heating to $300\ \mathrm{K}$ adds only little to it here.
 
 ![Density of states and heat capacity of the diamond spring model compared with a Debye model](../_static/thermal.svg)
 
 *Left: density of states of the spring model and of the Debye model with the same sound speeds. Middle: their heat capacities. Right: the same at low temperature on logarithmic scales, with the Einstein model added. Its single frequency is the root mean square of all frequencies.*
 
-Two classic models explain the shape of the curve without knowing the branches.
+Two simple models explain the shape of the curve.
 
-The **Einstein model** gives all modes the same frequency, a fair picture of flat optical branches. When $k_BT$ falls below the quantum $\hbar\omega_E$, all modes freeze together. The heat capacity then drops much faster than in a real crystal, because the model has no sound waves with their small quanta.
+The **Einstein model** gives all modes the same frequency $\omega_E$, which describes flat optical branches well. When $k_BT$ falls below $\hbar\omega_E$, all modes freeze together. The heat capacity then decreases much faster than in a real crystal, because the model has no acoustic modes of low frequency.
 
-The **Debye model** replaces all branches by sound waves with constant speed, up to a frequency $f_D$ at which the number of modes is right. At low temperature only sound waves are excited, so the model is right there, and the heat capacity grows as $T^3$. At high temperature every model with the same number of modes agrees. In between, the real density of states matters.
+The **Debye model** replaces all branches by sound waves with constant speed, up to a frequency $f_D$ chosen to give the correct number of modes. At low temperature only sound waves are excited. The model is then exact, and the heat capacity grows as $T^3$. At high temperature all models with the same number of modes agree. In between, the actual density of states matters.
 
 ### Seeing phonons with neutrons
 
-A neutron that passes through a crystal can create or absorb a phonon. Its loss of energy is $\hbar\omega$ and its change of momentum is $\hbar Q$. Inelastic neutron scattering measures both and so maps the branches. Here $Q$ is the full wavevector, including the reciprocal lattice vector: $Q=q+G$. All values of $G$ give the same frequencies, but not the same brightness.
+A neutron that passes through a crystal can create or absorb a phonon. Its loss of energy is $\hbar\omega$ and its change of momentum is $\hbar Q$. Inelastic neutron scattering measures both and so maps the branches. Here $Q$ is the full wavevector, including the reciprocal lattice vector: $Q=q+G$. All values of $G$ give the same frequencies, but not the same intensity.
 
 Atom $\kappa$ scatters neutrons with the **scattering length** $b_\kappa$, a tabulated number that can be negative. The waves from all atoms of a cell add up to
 
 $$
-F_j(Q)=\sum_\kappa\frac{b_\kappa}{\sqrt{m_\kappa}}\;e^{-W_\kappa}\;(Q\cdot e_{\kappa j})\;e^{-iQ\cdot x_\kappa},
+\mathcal F_j(Q)=\sum_\kappa\frac{b_\kappa}{\sqrt{m_\kappa}}\;e^{-W_\kappa}\;(Q\cdot e_{\kappa j})\;e^{-iQ\cdot x_\kappa},
 \qquad W_\kappa=\tfrac12\sum_{\alpha\beta}Q_\alpha Q_\beta\langle u_{\kappa\alpha}u_{\kappa\beta}\rangle .
 $$
 
 Here $Q$ is Cartesian and includes the factor $2\pi$. The peak at $+\omega_j$, where a phonon is created, has the intensity
 
 $$
-S_j(Q)=\frac{\hbar}{2\omega_j}\,|F_j(Q)|^2\,(\bar n_j+1).
+I_j(Q)=\frac{\hbar}{2\omega_j}\,|\mathcal F_j(Q)|^2\,(\bar n_j+1).
 $$
 
-The peak at $-\omega_j$, where a phonon is absorbed, has $\bar n_j$ instead of $\bar n_j+1$. It vanishes in a cold crystal, which has no phonons to give. The formula contains three rules:
+The peak at $-\omega_j$, where a phonon is absorbed, has $\bar n_j$ instead of $\bar n_j+1$. It vanishes at low temperature, where no phonons are present. The formula leads to three rules:
 
 * The factor $Q\cdot e$ selects atoms that move along $Q$. A transverse wave is invisible when $Q$ is parallel to $q$.
-* The phases $e^{-iQ\cdot x}$ make the atoms interfere. Where the Bragg peak at $G$ is strong, all atoms scatter in step, and the acoustic modes nearby are bright. Where the Bragg peak is forbidden, only modes in which the atoms move against each other show up.
-* The **Debye–Waller factor** $e^{-W}$ dims the signal at large $Q$, because moving atoms blur the interference.
+* The phases $e^{-iQ\cdot x}$ describe interference between the atoms of a cell. Where the Bragg peak at $G$ is strong, all atoms scatter in phase, and the acoustic modes nearby are strong. Where the Bragg peak is forbidden, only modes in which the atoms move against each other are visible.
+* The **Debye–Waller factor** $e^{-W}$ reduces the intensity at large $Q$, because the thermal motion weakens the interference.
 
 We follow the longitudinal waves of the diamond model along $Q=(h,0,0)$, in units of $2\pi/a$ of the cubic cell:
 
@@ -438,7 +440,7 @@ All four points have the same six frequencies. Only one mode is visible at each 
 
 *Calculated intensity at $300\ \mathrm{K}$, blurred by $0.45\ \mathrm{THz}$. Dashed lines are the phonon branches. Left: only longitudinal modes appear. Right: the transverse branches dominate.*
 
-An experiment thus has to look in the right zone, and a calculation tells which one that is. In return, the brightness tests the eigenvectors, which frequencies alone do not. The [guide](../HARMONIC.md#neutron-intensities) lists the options.
+A calculation thus tells in which zone a mode can be measured. Conversely, measured intensities test the calculated eigenvectors, which the frequencies alone do not. The [guide](../HARMONIC.md#neutron-intensities) lists the options.
 
 ### Comparing eigenvectors with phonopy
 
@@ -462,7 +464,7 @@ The theory assumes that the electrons follow the nuclei without delay and that d
 * For each $q$, a matrix of size $3n_a$ has the squared frequencies as eigenvalues.
 * Normal coordinates turn the crystal into independent oscillators. The quanta of their energy are the phonons.
 * Acoustic slopes are sound speeds. Sums over all modes give the free energy, the heat capacity and the size of the atomic motion.
-* Neutron scattering sees a mode only in some zones. The brightness depends on its eigenvector.
+* A mode is visible to neutrons only in some zones. The intensity depends on its eigenvector.
 
 ## Exercises
 

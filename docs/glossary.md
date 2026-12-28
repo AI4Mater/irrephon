@@ -20,6 +20,7 @@
 | $m_\kappa$ | Mass of atom $\kappa$, $\mathrm{amu}$ | `crystal.masses` |
 | $\omega$, $f$ | Angular and cyclic frequency, $\omega=2\pi f$ | frequencies are $f$ in $\mathrm{THz}$ |
 | $e_j$ | Eigenvector of $\mathcal D(q)$ for branch $j$ | |
+| $\eta_{qj}$ | Normal coordinate of mode $qj$ | |
 | $\mathcal D(q)$ | Dynamical matrix, $\mathrm{eV}/(\mathrm{Å}^2\,\mathrm{amu})$ | `model.dynamical(q)` |
 | $D_{q_1\cdots q_N}$ | Dynamical tensor of order $N$, $\mathrm{eV}/\mathrm{Å}^N$ | `interpolator.tensor(points)` |
 | $d_i$ | Irreducible derivatives, $\mathrm{eV}/\mathrm{Å}^N$ | `fit.coefficients` |
@@ -29,7 +30,9 @@
 | $\{W\vert w\}$ | Space-group operation | `Operation.rotation`, `.translation` |
 | $Z_\kappa$ | Born effective charge, units of $e$ | `born` |
 | $\varepsilon$ | High-frequency dielectric tensor | `dielectric` |
-| $s$, $E$ | Strain amplitude and strain direction | `s`, `strain` |
+| $s$, $E$ | Strain amplitude and the symmetric matrix it multiplies, $\varepsilon=sE$ | `s`, `strain` |
+| $z_\kappa$ | Internal shift of atom $\kappa$ per unit of strain, $\mathrm{Å}$ | `internal` |
+| $N_q$ | Points of the integration mesh | |
 | $\gamma$ | Mode Grüneisen parameter | `modes.gamma` |
 | $\Gamma$ | Half width at half maximum, $\mathrm{THz}$. Also the zone centre | `widths.hwhm` |
 | $\Psi$ | Phonon interaction energy, $\mathrm{eV}$ | `SelfEnergy` |
@@ -57,11 +60,15 @@ Some letters have a second meaning in one part of the manual. The text says so w
 | Symbol | Second meaning | Where |
 |---|---|---|
 | $\alpha$, $\beta$ | Cartesian directions | Chapters 1, 4, 5 and 6 |
+| $V$ | Energy per primitive cell | Chapter 5, strain guides |
 | $M$ | Christoffel matrix, collision matrix | Chapters 1 and 6 |
-| $n$ | Number of phonons in a mode | Chapters 1 and 6 |
-| $h$ | Planck's constant | Chapters 5 and 6 |
+| $n$ | Number of phonons in a mode | Chapters 1, 5 and 6 |
+| $h$ | Planck's constant | Chapters 1, 5 and 6 |
 | $F$, $S$ | Free energy, entropy | Chapters 1 and 5 |
 | $G$ | Reciprocal lattice vector | Chapters 1 and 4 |
+| $W_\kappa$ | Exponent of the Debye–Waller factor | Chapter 1 |
+| $\rho$ | Mass density | Chapter 1 |
+| $L$ | Zero-point displacement of a mode | Chapter 6 |
 | $C$ | Elastic constants, heat capacity | Chapters 1, 5 and 6 |
 | $\varepsilon$ | Strain tensor | Chapter 5 |
 | $\kappa$ | Thermal conductivity | Chapter 6 |
@@ -84,21 +91,21 @@ A supercell displacement array has shape `(cells, atoms, 3)`. Cells follow `cell
 
 ## Terms
 
-**Acoustic branch.** A branch whose long-wavelength motion approaches a rigid translation. Its frequency vanishes at $\Gamma$. Ordinary sound waves have a linear dispersion near $\Gamma$. The bending mode of a free, tensionless sheet can have a quadratic dispersion.
+**Acoustic branch.** A branch whose long-wavelength motion approaches a rigid translation. Its frequency vanishes at $\Gamma$. The dispersion of sound waves is linear near $\Gamma$, that of the bending mode of a free sheet is quadratic.
 
 **Acoustic sum rule.** Force constants summed over all atoms on one leg vanish, because a uniform translation costs no energy. See [chapter 1](theory/1-lattice-dynamics.md#energy-expansion).
 
-**Adiabatic elastic constants.** Stiffness when no heat flows, as in a sound wave. At least as large as the isothermal ones. See [chapter 5](theory/5-strain.md#elastic-constants-of-a-warm-crystal).
+**Adiabatic elastic constants.** Stiffness when no heat flows, as in a sound wave. At least as large as the isothermal ones. See [chapter 5](theory/5-strain.md#elastic-constants-at-finite-temperature).
 
 **Anchor.** The first atom of a real-space force constant, from which images of the other atoms are measured.
 
 **Anharmonic.** Coming from the terms of the energy beyond second order.
 
-**Avoided crossing.** Two branches with the same irrep approach and turn away instead of crossing. Also called anticrossing. See [chapter 2](theory/2-symmetry.md#following-a-branch).
+**Avoided crossing.** Two branches with the same irrep approach each other and separate again without crossing. Also called anticrossing. See [chapter 2](theory/2-symmetry.md#following-a-branch).
 
 **Born effective charge.** Dipole moment created per unit displacement of an ion, as a tensor.
 
-**Born–Oppenheimer energy.** The electronic ground-state energy for fixed nuclear positions, including the repulsion between nuclei. Changing those positions traces out the energy surface on which the nuclei move.
+**Born–Oppenheimer energy.** The electronic ground-state energy for fixed nuclear positions, including the repulsion between nuclei. As a function of these positions it is the potential energy of the nuclei.
 
 **Branch.** One of the $3n_a$ phonon frequencies at each wavevector, followed through the Brillouin zone.
 
@@ -126,7 +133,7 @@ A supercell displacement array has shape `(cells, atoms, 3)`. Cells follow `cell
 
 **Dynamical tensor.** Fourier transform of the force constants for a tuple of wavevectors.
 
-**Einstein model.** All modes have the same frequency. A picture of flat optical branches. See [chapter 1](theory/1-lattice-dynamics.md#vibrations-at-a-temperature).
+**Einstein model.** All modes have the same frequency. A simple description of flat optical branches. See [chapter 1](theory/1-lattice-dynamics.md#vibrations-at-a-temperature).
 
 **Elastic constants.** Second derivatives of the energy with respect to strain, per volume. See [chapter 5](theory/5-strain.md#elastic-energy).
 
@@ -146,15 +153,15 @@ A supercell displacement array has shape `(cells, atoms, 3)`. Cells follow `cell
 
 **Irreducible derivative.** One of the independent real numbers that remain in the dynamical tensors after all symmetries are used. For the chain in [chapter 0](theory/0-chain.md#symmetry-removes-most-of-the-unknowns) there are three.
 
-**Irrep.** Irreducible representation, a type of behaviour under the operations of a group. Its partners are the smallest set of patterns that transform among themselves. The triangle in [chapter 2](theory/2-symmetry.md#part-i-a-triangle) shows examples.
+**Irrep.** Irreducible representation. A set of matrices, one for each operation of a group, that describes how a smallest set of patterns, the partners, transform among themselves. The triangle in [chapter 2](theory/2-symmetry.md#part-i-a-triangle) shows examples.
 
-**Isotropy subgroup.** The operations that a displacement pattern leaves intact. It is the space group of the distorted crystal. See [chapter 2](theory/2-symmetry.md#freezing-in-a-mode).
+**Isotropy subgroup.** The operations that leave a displacement pattern unchanged. They form the space group of the distorted crystal. See [chapter 2](theory/2-symmetry.md#freezing-in-a-mode).
 
 **LBTE.** Linearized Boltzmann transport equation. For a small temperature gradient, it relates the deviations of the phonon populations from equilibrium to the collisions that couple them.
 
 **Leg.** One index of a force constant or dynamical tensor, with its wavevector.
 
-**Little group.** The symmetry operations that leave a wavevector unchanged up to a reciprocal lattice vector. Extra symmetries can impose additional relations between force constants or require modes to share a frequency.
+**Little group.** The symmetry operations that leave a wavevector unchanged up to a reciprocal lattice vector.
 
 **Lone measurement (LID).** A displacement that probes as few irreducible derivatives as possible.
 
@@ -164,7 +171,7 @@ A supercell displacement array has shape `(cells, atoms, 3)`. Cells follow `cell
 
 **Measurement.** One estimate of a directional derivative, often assembled from several force calculations. For example, a central difference uses two calculations for one pattern at one step size. A calculation at the equilibrium geometry can be shared between several measurements.
 
-**Mesh.** The wavevectors that fit in a supercell. PRB speaks of the finite translation group (FTG) of $\hat S_{BZ}$.
+**Mesh.** The wavevectors that a supercell contains. PRB speaks of the finite translation group (FTG) of $\hat S_{BZ}$.
 
 **Multiplicity.** How often an irrep occurs in the displacements at a wavevector.
 
@@ -172,7 +179,7 @@ A supercell displacement array has shape `(cells, atoms, 3)`. Cells follow `cell
 
 **Nonsymmorphic.** A space group with fractional translations that no choice of origin removes.
 
-**Normal coordinate.** Amplitude of one phonon pattern in the motion of the crystal. In the harmonic approximation each one is an independent oscillator.
+**Normal coordinate.** Amplitude $\eta_{qj}$ of one phonon mode in the displacement of the crystal. In the harmonic approximation each one is an independent oscillator.
 
 **Normal process.** A collision whose wavevectors add up without a reciprocal lattice vector.
 
@@ -184,11 +191,11 @@ A supercell displacement array has shape `(cells, atoms, 3)`. Cells follow `cell
 
 **Projection operator.** Weighted sum over all operations of a group. It extracts from any displacement the part that belongs to one irrep. See [chapter 2](theory/2-symmetry.md#example-a-crystal-by-hand).
 
-**Quasiharmonic approximation.** Harmonic phonons at every strain, with frequencies that depend on the strain. The free energy then gives thermal expansion and warm elastic constants. See [chapter 5](theory/5-strain.md#the-quasiharmonic-approximation).
+**Quasiharmonic approximation.** Harmonic phonons at every strain, with frequencies that depend on the strain. The free energy then gives the thermal expansion and the elastic constants at any temperature. See [chapter 5](theory/5-strain.md#the-quasiharmonic-approximation).
 
 **Raman active.** A mode at $\Gamma$ whose symmetry allows a change of the polarizability, so that it can scatter light. A **silent** mode is neither Raman nor infrared active.
 
-**Rotational invariance.** Turning a crystal as a whole costs no energy. This restricts the force constants beyond the space group.
+**Rotational invariance.** A rotation of the whole crystal costs no energy. This restricts the force constants beyond the space group.
 
 **RTA.** Relaxation-time approximation. Each mode population returns to equilibrium at its own rate, independently of the deviations of the other populations.
 
@@ -204,6 +211,6 @@ A supercell displacement array has shape `(cells, atoms, 3)`. Cells follow `cell
 
 **Thermal expansion.** Change of the strain at the minimum of the free energy with temperature. See [chapter 5](theory/5-strain.md#thermal-expansion).
 
-**Time-reversal degeneracy.** Equal frequencies of two sets of modes that are exchanged when the motion runs backwards. See [Unfolding a screw axis](theory/nonsymmorphic.md#unfolding-a-screw-axis).
+**Time-reversal degeneracy.** Equal frequencies of two sets of modes that time reversal exchanges. See [Unfolding a screw axis](theory/nonsymmorphic.md#unfolding-a-screw-axis).
 
 **Umklapp.** A process whose wavevectors add up to a nonzero reciprocal vector.

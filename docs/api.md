@@ -9,8 +9,8 @@ Import the public classes and functions listed here from `irrephon`. Call method
 | Start from a phonopy calculation | [Recipe](recipes.md#start-from-a-phonopy-calculation) | [Conventions](conventions.md) |
 | Load a crystal | {py:meth}`Crystal.from_poscar <irrephon.Crystal.from_poscar>` | [Lattice dynamics](theory/1-lattice-dynamics.md) |
 | See the irreps at a wavevector | {py:func}`~irrephon.symmetry_report` | [Symmetry](theory/2-symmetry.md) |
-| Tell irreps of equal dimension apart | {py:func}`~irrephon.symmetry_report`, entries `operations` and `characters` | [Rutile](theory/nonsymmorphic.md#example-why-rutile-has-only-doublets-at-x) |
-| Find infrared and Raman active modes | {py:func}`~irrephon.symmetry_report` at $\Gamma$, entry `optical_modes` | [Optical modes](theory/2-symmetry.md#modes-that-light-can-see) |
+| Distinguish irreps of equal dimension | {py:func}`~irrephon.symmetry_report`, entries `operations` and `characters` | [Rutile](theory/nonsymmorphic.md#example-rutile) |
+| Find infrared and Raman active modes | {py:func}`~irrephon.symmetry_report` at $\Gamma$, entry `optical_modes` | [Optical modes](theory/2-symmetry.md#infrared-and-raman-activity) |
 | Count irreducible derivatives | {py:class}`~irrephon.OrderMesh`, {py:func}`~irrephon.invariant_counts` | [Any order](theory/2-symmetry.md#any-order) |
 | Compare derivatives with a published table | {py:class}`~irrephon.SymmetryCoordinates` | [Coordinates](theory/2-symmetry.md#choice-of-coordinates) |
 | Plan displaced supercells | {py:func}`~irrephon.design_order` | [Designs](theory/3-measurement.md#designs) |
@@ -36,7 +36,7 @@ The [tutorial](tutorial.md) builds two models from the same force calculator.
 
 ## Crystals and symmetry
 
-Describe the crystal, then ask what symmetry allows. `symmetry_report` answers for one wavevector at second order, and `OrderMesh` for a whole mesh at any order.
+`Crystal` describes the crystal. `symmetry_report` gives the irreps and the number of second-order derivatives at one wavevector, and `OrderMesh` the derivatives of any order on a mesh.
 
 ```{eval-rst}
 .. currentmodule:: irrephon
@@ -79,7 +79,7 @@ Describe the crystal, then ask what symmetry allows. `symmetry_report` answers f
 
 ## Force constants and phonons
 
-These objects take fitted force constants to any wavevector. `density_of_states` returns a {py:class}`~irrephon.harmonic.dos.DensityOfStates`, `thermal_properties` a {py:class}`~irrephon.harmonic.thermal.ThermalProperties`, `phonon_scattering` a {py:class}`~irrephon.harmonic.scattering.PhononScattering`, `band_structure` a list of {py:class}`~irrephon.harmonic.bands.BandSegment`, and `distortions` a list of {py:class}`~irrephon.harmonic.distortion.Distortion`. For a polar crystal pass a {py:class}`~irrephon.harmonic.nac.NonanalyticCorrection` to `HarmonicModel`.
+These functions calculate phonons and their properties from fitted force constants. `density_of_states` returns a {py:class}`~irrephon.harmonic.dos.DensityOfStates`, `thermal_properties` a {py:class}`~irrephon.harmonic.thermal.ThermalProperties`, `phonon_scattering` a {py:class}`~irrephon.harmonic.scattering.PhononScattering`, `band_structure` a list of {py:class}`~irrephon.harmonic.bands.BandSegment`, and `distortions` a list of {py:class}`~irrephon.harmonic.distortion.Distortion`. For a polar crystal pass a {py:class}`~irrephon.harmonic.nac.NonanalyticCorrection` to `HarmonicModel`.
 
 ```{eval-rst}
 .. currentmodule:: irrephon
@@ -109,7 +109,7 @@ These objects take fitted force constants to any wavevector. `density_of_states`
 
 ## Strain
 
-Two routes lead to strain derivatives. `StrainResponse` and `HigherStrainResponse` contract anharmonic force constants. `write_strain_inputs` and `read_strain` repeat the harmonic calculation at several strains. The method `StrainResponse.modes` returns {py:class}`~irrephon.anharmonic.gruneisen.ModeDerivatives`, and `HigherStrainResponse.modes` returns {py:class}`~irrephon.anharmonic.higher_strain.ModeStrain`.
+There are two ways to calculate strain derivatives. `StrainResponse` and `HigherStrainResponse` use anharmonic force constants. `write_strain_inputs` and `read_strain` repeat the harmonic calculation at several strains. The method `StrainResponse.modes` returns {py:class}`~irrephon.anharmonic.gruneisen.ModeDerivatives`, and `HigherStrainResponse.modes` returns {py:class}`~irrephon.anharmonic.higher_strain.ModeStrain`.
 
 ```{eval-rst}
 .. currentmodule:: irrephon

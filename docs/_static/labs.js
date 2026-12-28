@@ -2340,10 +2340,10 @@ if (typeof document !== "undefined") (() => {
   // Chapter 2: Crossing vs anticrossing and eigenvector exchange
   labs.crossing = (root) => {
     const lab = new Lab(root, "Crossing and avoided crossing", [720, 355]);
-    lab.slider("coupling", "Coupling \\(C\\) (\\(\\mathrm{THz}^2\\))", [0, 18, 0.5], 8.0, (v) => fixed(v, 1));
+    lab.slider("coupling", "Coupling \\(c\\) (\\(\\mathrm{THz}^2\\))", [0, 18, 0.5], 8.0, (v) => fixed(v, 1));
     lab.slider("q", "Wavevector cursor \\(q\\)", [0.02, 0.48, 0.01], 0.14, (v) => fixed(v, 2));
-    lab.button("Symmetry line (\\(C = 0\\))", () => { lab.setters.coupling(0); lab.update(); });
-    lab.button("Tilted path (\\(C = 8\\))", () => { lab.setters.coupling(8); lab.update(); });
+    lab.button("Symmetry line (\\(c = 0\\))", () => { lab.setters.coupling(0); lab.update(); });
+    lab.button("Tilted path (\\(c = 8\\))", () => { lab.setters.coupling(8); lab.update(); });
     lab.button("At crossing (\\(q = q^*\\))", () => { lab.setters.q(0.25); lab.update(); });
     const g = lab.layer();
     lab.update = () => {
@@ -2417,10 +2417,10 @@ if (typeof document !== "undefined") (() => {
       lab.renderTags();
       lab.eq(`\\(H(q) = \\begin{pmatrix} ${fixed(cur.A, 1)} & ${fixed(cur.C, 1)} \\\\ ${fixed(cur.C, 1)} & ${fixed(cur.B, 1)} \\end{pmatrix}\\ \\mathrm{THz}^2,\\qquad \\Delta f(q^*) = ${fixed(cur.gapAtStar, 2)}\\ \\mathrm{THz}\\)`);
       lab.say(coupling < 1e-6
-        ? "On the symmetry line (\\(C = 0\\)) the two branches belong to different irreps and cross cleanly at \\(q^* = 0.25\\) with zero mixing: each mode keeps pure longitudinal or transverse character."
+        ? "On the symmetry line (\\(c = 0\\)) the two branches belong to different irreps and cross cleanly at \\(q^* = 0.25\\) with zero mixing: each mode keeps pure longitudinal or transverse character."
         : Math.abs(q - cur.qStar) < 0.025
-        ? `At \\(q \\approx q^*\\), symmetry allows the two branches to mix (\\(C = ${fixed(coupling, 1)}\\)). A gap \\(\\Delta f = ${fixed(cur.gapAtStar, 2)}\\ \\mathrm{THz}\\) opens, and both eigenstates are 50/50 hybrids.`
-        : "With \\(C > 0\\) both modes share the same irrep and repel. Drag \\(q\\) from left to right across \\(q^*\\): the upper branch changes smoothly from orange (transverse) to blue (longitudinal).");
+        ? `At \\(q \\approx q^*\\), symmetry allows the two branches to mix (\\(c = ${fixed(coupling, 1)}\\)). A gap \\(\\Delta f = ${fixed(cur.gapAtStar, 2)}\\ \\mathrm{THz}\\) opens, and both eigenstates are 50/50 hybrids.`
+        : "With \\(c > 0\\) both modes share the same irrep and repel. Drag \\(q\\) from left to right across \\(q^*\\): the upper branch changes smoothly from orange (transverse) to blue (longitudinal).");
     };
     lab.update();
   };

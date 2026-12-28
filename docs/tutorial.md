@@ -1,8 +1,8 @@
 # Tutorial
 
-We calculate forces in a crystal whose energy we know. From these forces and the crystal symmetry alone we then recover its phonons, Grüneisen parameters, linewidths and thermal conductivity. The example uses a spring model, so you need no electronic-structure software.
+This tutorial calculates phonons, Grüneisen parameters, linewidths and the thermal conductivity of a crystal from forces. The forces come from a spring model, so you need no other software and can check the results against the known energy.
 
-**Before you start.** [Install irrephon](installation.md) and open a fresh Python session or notebook. Run the blocks in order and compare with the printed output. Each step links to the theory behind it. If words such as *irreducible derivative* or *supercell* are new to you, read [the method on a chain](theory/0-chain.md) first. It does the same calculation on a chain, by hand.
+**Before you start.** [Install irrephon](installation.md) and open a fresh Python session or notebook. Run the blocks in order and compare with the printed output. Each step links to the theory behind it. If words such as *irreducible derivative* or *supercell* are new to you, read [the method on a chain](theory/0-chain.md) first. It does the same calculation for a chain.
 
 ## 1. A crystal and its forces
 
@@ -41,9 +41,15 @@ print(len(bonds), "bond ends per cell")
 
 **Check the count.** Each atom has four first and twelve second neighbours, so two atoms give 32 bond ends. Every bond appears twice, once for the force on each of its atoms.
 
-A Morse spring with the well depth $D$ and the inverse range $a$, stretched by $\delta$, has the energy $D(1-z)^2$ with $z=e^{-a\delta}$, measured from the minimum. Its derivative with respect to the bond length is $2Da\,(1-z)\,z$. This is `pull` below. A stretched bond has $z<1$, so it pulls atom $i$ towards its neighbour. At the rest length $z=1$ and the force vanishes.
+A Morse spring with the well depth $D$ and the inverse range $\alpha$, stretched by $\delta$, has the energy
 
-The package asks for forces through a function `forces(S, u)`. `S` is the supercell matrix and `u` holds Cartesian displacements in $\mathrm{Å}$ with the shape (cells, atoms, 3). The cells follow the order of `cells_in_supercell(S)`. The function returns forces in $\mathrm{eV}/\mathrm{Å}$ with the same shape.
+$$
+D\,(1-z)^2,\qquad z=e^{-\alpha\delta}.
+$$
+
+Its derivative with respect to the bond length is $2D\alpha\,(1-z)\,z$. This is `pull` below. For a stretched bond $z<1$, and atom $i$ is pulled towards its neighbour. At the rest length $z=1$ and the force vanishes.
+
+irrephon obtains forces from a function `forces(S, u)`. `S` is the supercell matrix and `u` holds Cartesian displacements in $\mathrm{Å}$ with the shape (cells, atoms, 3). The cells follow the order of `cells_in_supercell(S)`. The function returns forces in $\mathrm{eV}/\mathrm{Å}$ with the same shape.
 
 A bond can cross the boundary of the supercell. The dictionary `index` then finds the stored copy of its far end.
 
@@ -76,7 +82,7 @@ True
 
 Theory: [symmetry](theory/2-symmetry.md).
 
-Choose a mesh and ask how many numbers symmetry leaves.
+For a given mesh of wavevectors, symmetry determines the number of independent force constants, the irreducible derivatives.
 
 ```python
 from irrephon import OrderMesh, symmetry_report
@@ -94,7 +100,7 @@ order 3 : 14 orbits, 561 derivatives
 at Γ: [(3, 1), (3, 1)]
 ```
 
-A $3\times3\times3$ supercell has 54 atoms and $162^3=4.25\times10^6$ cubic force constants. Symmetry reduces them to a few hundred.
+A $3\times3\times3$ supercell has 54 atoms and $162^3=4.25\times10^6$ cubic force constants. Symmetry reduces them to 561 irreducible derivatives. An **orbit** is a set of wavevector tuples that symmetry relates to one another. The last line lists (dimension, multiplicity) of the irreps at $\Gamma$.
 
 ## 3. Harmonic force constants
 
@@ -103,8 +109,7 @@ Theory: [measurement](theory/3-measurement.md) and [phonons](theory/1-lattice-dy
 Harmonic force constants are the derivatives of order 2. `design_order` chooses displacement patterns in the smallest supercells that hold their wavevectors. `measure` calls the force function for each pattern with both signs, takes the central difference and fits the derivatives.
 
 ```python
-from irrephon import HarmonicModel
-from irrephon import design_order
+from irrephon import HarmonicModel, design_order
 
 model = OrderMesh(crystal, mesh, 2)
 plan = design_order(model, "HS-BID")
@@ -142,6 +147,10 @@ True
 
 ## 4. Density of states
 
+Theory: [reading a dispersion plot](theory/1-lattice-dynamics.md#reading-a-dispersion-plot).
+
+The harmonic force constants give the frequencies at any wavevector. A sum over a dense mesh gives the density of states.
+
 ```python
 from irrephon import density_of_states
 
@@ -162,7 +171,7 @@ The integral equals the number of branches, $3n_a=6$.
 
 Theory: [finite differences](theory/3-measurement.md#finite-differences).
 
-At third order the forces are differentiated twice. `design_order` plans the patterns and `measure` calls the force function at every displaced structure. Four amplitudes let it extrapolate the quadratic error tail to zero.
+Cubic force constants are second derivatives of the forces. The two functions are the same as before. A finite difference has an error proportional to the square of the amplitude. With four amplitudes `measure` extrapolates the result to zero amplitude.
 
 ```python
 from irrephon import OrderInterpolator, design_order
@@ -182,13 +191,13 @@ condition number: 122
 relative residual below 1e-5: True
 ```
 
-The condition number says that relative errors in the forces may be amplified by up to two orders of magnitude. With DFT forces, reduce it with `extra_patterns` and `trials`, and pass the force error as `force_atol` to see the effect on the coefficients.
+The condition number is the largest factor by which the fit can amplify relative errors of the forces, here about 120. With DFT forces, reduce it with `extra_patterns` and `trials`, and pass the force error as `force_atol` to see the effect on the coefficients.
 
 ## 6. Grüneisen parameters, checked independently
 
 Theory: [strain](theory/5-strain.md#strain).
 
-The cubic tensor predicts how frequencies change with volume.
+The cubic force constants determine how the frequencies change with volume.
 
 ```python
 from irrephon import StrainResponse
@@ -203,7 +212,7 @@ print(predicted.round(2))
 [0.35 0.35 1.65 1.65 1.6  1.6 ]
 ```
 
-The model lets us compute the same quantity without any cubic force constants, from harmonic frequencies in slightly compressed and expanded crystals. The comparison needs small errors, so each displacement pattern now has two amplitudes, and the fit extrapolates to zero amplitude. With the single amplitude of section 3 the first value would be off by $0.013$.
+The same quantity follows without cubic force constants from the harmonic frequencies of slightly compressed and expanded crystals. This comparison needs small errors, so we use two amplitudes per pattern and extrapolate to zero amplitude. With the single amplitude of section 3 the first value would be wrong by $0.013$.
 
 ```python
 def frequencies_at(log_volume):
@@ -228,6 +237,8 @@ The two routes agree. With DFT forces the same comparison tests supercell size a
 
 Theory: [three-phonon collisions](theory/6-interactions-transport.md#three-phonon-collisions).
 
+The cubic terms give phonons a finite lifetime, and hence a linewidth. The third argument of `SelfEnergy` is the integration mesh.
+
 ```python
 from irrephon import SelfEnergy
 
@@ -242,11 +253,13 @@ for T in (100, 300, 600):
 600 K, full widths in THz: [0.019 0.019 0.085 0.033 0.085 0.085]
 ```
 
-The widths grow with temperature, in proportion to $T$ at the upper end. The mesh is far too coarse for a real study. Repeat such a calculation on finer meshes until the result is stable.
+The widths grow with temperature, in proportion to $T$ at the upper end. The mesh is much too coarse for a real study. Refine it until the result converges.
 
 ## 8. Thermal conductivity
 
 Theory: [thermal conductivity](theory/6-interactions-transport.md#thermal-conductivity).
+
+`Transport` solves the Boltzmann equation for phonons, in the relaxation-time approximation (RTA) and in full:
 
 ```python
 from irrephon import Transport
@@ -262,7 +275,7 @@ RTA  [55.2 55.2 55.2] W/(m K)
 full [62.5 62.5 62.5] W/(m K)
 ```
 
-The full solution of the Boltzmann equation is larger than the relaxation-time value here, because normal processes redistribute momentum instead of destroying it. The cubic symmetry of the crystal makes the three diagonal elements equal.
+The full solution is larger than the RTA value here, because normal processes redistribute the crystal momentum of the phonons without destroying it. The cubic symmetry of the crystal makes the three diagonal elements equal.
 
 ## Using a simulation program instead
 

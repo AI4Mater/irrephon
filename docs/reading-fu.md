@@ -1,19 +1,19 @@
 # Reading Fu's paper and thesis
 
-Why does a graphene supercell with six atoms need only **six harmonic and twelve cubic derivatives**? This page explains both counts and shows how to read an entry in Table I.
+This page helps you read the two works on which irrephon is based. It translates their terms and symbols into those of this manual. It then works through their graphene example, a supercell of six atoms with **six harmonic and twelve cubic derivatives**.
 
-Keep these references open alongside the [graphene example](#graphene-step-by-step).
+The page refers to two works.
 
 * **PRB** refers to Lyuwen Fu, Mordechai Kornbluth, Zhengqian Cheng and Chris A. Marianetti, [Group theoretical approach to computing phonons and their interactions](https://doi.org/10.1103/PhysRevB.100.014303), *Physical Review B* **100**, 014303 (2019). Its supplement has its own table numbers. Supplementary Table I is a glossary. Supplementary Table II gives displacement patterns.
 * **Thesis** refers to Lyuwen Fu, [Thermodynamics of Interacting Phonons](https://doi.org/10.7916/d8-wkbr-m336), Columbia University (2021). The page numbers below are the numbers printed on the thesis pages. The [coverage table](FU_COVERAGE.md) uses the same numbers.
 
-If a *pattern*, a *partner* or an *irreducible derivative* is unfamiliar, start with the [chain](theory/0-chain.md) and the [triangle](theory/2-symmetry.md#part-i-a-triangle). You can follow the counting argument below without running Python.
+The terms *displacement pattern*, *partner* and *irreducible derivative* are introduced with the [chain](theory/0-chain.md) and the [triangle](theory/2-symmetry.md#part-i-a-triangle).
 
 ## A reading plan
 
 | Question | PRB | Thesis | What to look for |
 |---|---|---|---|
-| What does symmetry save? | §§I B, I D–E | §§1.2–1.4 | Distinguish independent energy derivatives from the number of calculations needed to measure them. |
+| How far does symmetry reduce the number of derivatives? | §§I B, I D–E | §§1.2–1.4 | Distinguish independent energy derivatives from the number of calculations needed to measure them. |
 | Which waves fit? | §§II A–D | §§2.1–2.4, pp. 13–20 | Use Eq. (12) to list the three wavevectors, then form the nine ordered triples. |
 | Which products survive? | §§II E–G, Table I | §§2.5–2.7, pp. 20–26 | Compare the full table with the in-plane terms in Eq. (24). |
 | How are the derivatives measured? | §§III B–F, Fig. 4 | §§4.2–4.7, pp. 35–55 | Follow one displacement pattern through a pair of force calculations and the extrapolation to zero step. |
@@ -31,15 +31,15 @@ The last column uses the graphene supercell $\hat{\mathbf S}_K$ with three primi
 
 | Fu writes | In plain words | Example |
 |---|---|---|
-| Born–von Karman (BvK) supercell | A block of primitive cells. Every displacement pattern repeats from one block to the next. | $\hat{\mathbf S}_K$ contains three cells and six atoms. |
+| Born–von Karman (BvK) supercell | A block of primitive cells. The displacements repeat from one block to the next. | $\hat{\mathbf S}_K$ contains three cells and six atoms. |
 | Finite translation group (FTG) | The different ways to shift the crystal by whole primitive cells, when a shift by a whole supercell counts as no shift. There are as many as there are cells in the supercell. | Three shifts: $(0,0)$, $(1,0)$ and $(0,1)$. |
-| Irreducible representation of the translation group | A wave with one wavevector $q$. A shift by $t$ cells keeps the shape of the wave. It only multiplies the amplitude by a phase factor with the angle $2\pi\,t\cdot q$. | The waves at $\Gamma$, $K$ and $\bar K$. |
+| Irreducible representation of the translation group | A wave with one wavevector $q$. A shift by $t$ cells multiplies its amplitude by a phase factor with the angle $2\pi\,t\cdot q$. | The waves at $\Gamma$, $K$ and $\bar K$. |
 | Identity representation of the translation group | A product of waves that does not change when the whole crystal is shifted. The energy can contain only such products. The rule is that the wavevectors add up to integers. | $K+K+K=(2,1)$, so $[K,K,K]$ is allowed. |
-| Star | All wavevectors that rotations and reflections of the crystal turn into one another. | $K$ and $\bar K$ |
+| Star | All wavevectors that rotations and reflections of the crystal map onto one another. | $K$ and $\bar K$ |
 | Little group of $q$ | The rotations and reflections that leave the wave with its wavevector $q$, up to integers. | $D_{3h}$ at $K$ |
-| Irreducible representation $\alpha$ and its row $a$ | $\alpha$ names a type of vibration pattern. A type can consist of several patterns that symmetry mixes with each other. The row $a$ says which one is meant. This manual calls the rows *partners*. | $E_{2g}$ at $\Gamma$ has two rows, one for each in-plane axis. |
+| Irreducible representation $\alpha$ and its row $a$ | $\alpha$ labels a set of displacement patterns that symmetry operations transform among themselves. The row $a$ is one pattern of the set. This manual calls the rows *partners*. | $E_{2g}$ at $\Gamma$ has two rows, one for each in-plane axis. |
 | Symmetric direct product | All products of the patterns, where the order of the factors does not matter. One then looks for the combinations that symmetry leaves unchanged. | Three $E_{2g}$ factors give $x^3$, $x^2y$, $xy^2$ and $y^3$. Only $3x^2y-y^3$ is unchanged. |
-| Space group irreducible derivatives | The numbers that you still have to find after symmetry has been used. Every other derivative of the same order on this mesh follows from them. | Six numbers at second order, twelve at third. |
+| Space group irreducible derivatives | The derivatives that remain independent after symmetry has been used. Every other derivative of the same order on this mesh follows from them. | Six numbers at second order, twelve at third. |
 
 ### Measuring the derivatives
 
@@ -61,8 +61,8 @@ The last column uses the graphene supercell $\hat{\mathbf S}_K$ with three primi
 
 | Fu writes | In plain words | Example |
 |---|---|---|
-| Fourier interpolation | Turn the values on the mesh into springs between atoms. Then use the springs to calculate the values at any other wavevector. | The lines in PRB Fig. 3 |
-| Repacking into the Wigner–Seitz cell | A supercell calculation cannot tell an atom from its periodic copies. Attach each spring to the closest copy. If several copies are equally close, divide the spring equally among them. | PRB Fig. 2 |
+| Fourier interpolation | Transform the values on the mesh into force constants between atoms. Then calculate the values at any other wavevector from these. | The lines in PRB Fig. 3 |
+| Repacking into the Wigner–Seitz cell | A supercell calculation gives only the sum of the force constants over all periodic copies of an atom. Assign it to the closest copy. If several copies are equally close, divide it equally among them. | PRB Fig. 2 |
 | Identity strain $\epsilon_A$ | Stretch the crystal by the same fraction along every axis. $\epsilon_A$ is the sum of these fractions, not one of them. | $\epsilon_A=0.01$ stretches both axes of a sheet by $0.5\%$. |
 
 ## Dictionary of symbols
@@ -265,7 +265,7 @@ Choose the first two wavevectors freely. Momentum conservation fixes the third u
 
 The **second column counts arrangements of wavevectors**, the **last column independent energy coefficients**. Three distinct wavevectors have six orderings, but permutation symmetry relates their tensors.
 
-You can reconstruct the two middle columns from Table I. Reflection in the graphene plane reverses the out-of-plane patterns $B_{2g}$ and $E''$. An invariant product contains an even number of these factors. For the mixed triple, one term pairs $B_{2g}$ with $E'$ and $E''$, and another pairs $E_{2g}$ with two $E''$ factors. The other three terms are entirely in plane. The same test on the three-corner terms gives four in-plane and two mixed terms. Equation (24) keeps only the eight in-plane derivatives.
+The two middle columns follow from Table I. Reflection in the graphene plane reverses the out-of-plane patterns $B_{2g}$ and $E''$. An invariant product contains an even number of these factors. For the mixed triple, one term pairs $B_{2g}$ with $E'$ and $E''$, and another pairs $E_{2g}$ with two $E''$ factors. The other three terms are entirely in plane. The same test on the three-corner terms gives four in-plane and two mixed terms. Equation (24) keeps only the eight in-plane derivatives.
 
 ### Check the counts with irrephon
 
@@ -313,9 +313,9 @@ $$
 V_3(x,y)=\frac{d}{6}(3x^2y-y^3).
 $$
 
-Why does one coefficient multiply two monomials? The three orderings of $x,x,y$ give the same derivative, whereas $y,y,y$ has only one ordering. The Taylor factor is $1/3!$. Symmetry fixes the relative minus sign in this partner basis, just as in the [triangle](theory/2-symmetry.md#cubic-terms).
+One coefficient multiplies two monomials. The three orderings of $x,x,y$ give the same derivative, whereas $y,y,y$ has only one ordering. The Taylor factor is $1/3!$. Symmetry fixes the relative minus sign in this partner basis, as in the [triangle](theory/2-symmetry.md#cubic-terms).
 
-What would a force calculation measure? Take the negative derivative with respect to $y$ and set $y=0$. The cubic term gives a **mode force per cell**,
+The coefficient can be measured with forces. Take the negative derivative with respect to $y$ and set $y=0$. The cubic term gives a **mode force per cell**,
 
 $$
 F_y^{(3)}(x,0)=-\left.\frac{\partial V_3}{\partial y}\right|_{y=0}=-\frac{d}{2}x^2.
@@ -333,15 +333,15 @@ To use Cartesian forces, project them onto the normalized partner vector for $y$
 
 In the remaining terms, “c.c.” adds the complex conjugate. For a real displacement field this exchanges the two corners and makes the energy real.
 
-## Places where readers get stuck
+## Notes on difficult passages
 
 **Symmetric direct products of stars (Sec. II E).** Some operations exchange $K$ and $\bar K$. To represent all those operations, include both sets of patterns and count invariant products in the combined space. An individual product can contain $K$ three times. The corresponding $\bar K$ product then enters the real energy as its complex conjugate. An equivalent calculation starts with one unordered triple. Average over operations that preserve it, including the permutations they induce on the three factors. Then impose the reality condition. This is the approach in [chapter 2](theory/2-symmetry.md#any-order) and in irrephon.
 
-**The Smith normal form (Sec. III B).** Eqs. (31)–(36) solve a simple problem: find the smallest cell in which all given waves repeat. For one wave the multiplicity is the least common denominator of its reduced components. The matrices are needed for several waves. Appendix C of the paper works out an example.
+**The Smith normal form (Sec. III B).** Eqs. (31)–(36) find the smallest cell in which all given waves repeat. For one wave the multiplicity is the least common denominator of its reduced components. The matrices are needed for several waves. Appendix C of the paper works out an example.
 
 **Avoiding the full supercell (Eq. 37).** For a uniform three-dimensional mesh with $m$ divisions per axis, one harmonic pair needs at most $m$ primitive cells. One cubic triple needs at most $m^2$. The full mesh contains $m^3$ cells. Hierarchical supercell bundled irreducible derivatives (HS-BID) exploit this saving across many measurements.
 
-**Real and complex amplitudes (Eq. 41).** Atoms move by real amounts, while $u_q$ is complex. The cosine and sine combinations $u_{q^c}$ and $u_{q^s}$ are real waves that can be frozen into a supercell. For distinct $q$ and $-q$, each real standing wave combines both. Even a lone irreducible derivative (LID) measurement can therefore probe more than one coefficient.
+**Real and complex amplitudes (Eq. 41).** Atoms move by real amounts, while $u_q$ is complex. The cosine and sine combinations $u_{q^c}$ and $u_{q^s}$ are real waves, which a supercell can contain as displacements. For distinct $q$ and $-q$, each real standing wave combines both. Even a lone irreducible derivative (LID) measurement can therefore probe more than one coefficient.
 
 **One measurement for 33 derivatives.** For rocksalt with $\hat{\mathbf S}_{BZ}=2\hat{\mathbf 1}$ the paper states that a single measurement determines all 33 cubic derivatives. Sixteen atoms give 48 force components. Zero net force removes three, which leaves up to 45 equations, enough for 33 unknowns. Appendix A confirms that one pattern suffices in the full eight-cell supercell (SS-BID). It also shows that two measurements suffice in a four-cell supercell if the $[\Gamma,L,L]$ and $[L_a,L_b,X_z]$ derivatives are fitted together. [Chapter 3](theory/3-measurement.md#designs) shows a third choice, a hierarchical design with three patterns split between two cell sizes.
 
