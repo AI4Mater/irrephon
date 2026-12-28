@@ -161,12 +161,37 @@ print(f"300 K  a {s.lattice[0, 0]:.4f} Å  c {s.lattice[2, 2]:.4f} Å")
 
 Here `mesh` is the supercell of the harmonic calculations. Both routes give the same lattice, and their elastic constants differ by less than half a percent at $600\ \mathrm{K}$. If you only need thermal expansion and elastic constants, the list of models is enough. `at` does not check whether a strain lies inside the sampled range, whose size is `expansion.extent`. `expansion.residual` is the misfit relative to the change of the force constants with strain.
 
+## Interactions between phonons
+
+At high temperature the interactions between the phonons also change the free energy. Their leading contribution $F_{\rm anh}(T,\varepsilon)$ comes from cubic and quartic force constants, see [chapter 6](theory/6-interactions-transport.md#anharmonic-free-energy). `Quasiharmonic` adds it to $F(T,\varepsilon)$ if you calculate it in a few strained cells.
+
+For each cell, fit the cubic and quartic force constants as for any other crystal, and pass them to [`anharmonic_properties`](SELF_ENERGY.md#free-energy-entropy-and-heat-capacity). In the following function, `fit(strain)` stands for your own fits. It returns the `HarmonicModel` of the strained cell and its `OrderInterpolator` of third and fourth order.
+
+```python
+from irrephon import SelfEnergy, anharmonic_properties
+
+
+def with_interactions(fit, temperatures):
+    results = []
+    for strain in design_strains(crystal, order=2, amplitudes=(0.01,), source="energy"):
+        model, cubic, quartic = fit(strain)
+        engine = SelfEnergy(cubic, model, [8, 8, 8])
+        results.append(anharmonic_properties(engine, temperatures, quartic=quartic))
+    return Quasiharmonic(crystal, energy, phonons, mesh=(6, 6, 6), anharmonic=results)
+```
+
+The object is used as before, for example `with_interactions(fit, [0, 100, 300, 600]).state(300)`. All results of `state` then contain the interactions: lattice, thermal expansion, entropy, heat capacities and elastic constants.
+
+* **Temperatures.** `state` accepts the temperatures of the anharmonic results only. Choose them before you calculate the results.
+* **Number of cells.** The anharmonic part has its own polynomial in the strain, of the order `anharmonic_order`, by default $2$. It is a small correction, so it can use fewer and other cells than the phonons. For the thermal expansion alone, use `symmetric=True`. A cubic crystal then needs three volumes. With `anharmonic_order=1` the part contributes a stress that depends on temperature, but no curvature to the elastic constants.
+* **Atoms that can move.** The tadpole term contains the energy that the crystal gains when the atoms move from the minimum of $V$ to that of $F$ at a fixed cell, to leading order.
+
 ## Choice of the strained cells
 
 * **Only thermal expansion.** Pass `symmetric=True` to `design_strains`, `fit_strain_energy` and `Quasiharmonic`. The strains then keep the full symmetry of the crystal, and a cubic crystal needs just a few volumes. Elastic constants need the lower symmetry.
 * **Large strain.** A polynomial describes the sampled strains and is unreliable beyond them. `state` warns if the equilibrium leaves the sampled range. Add cells with larger amplitudes, and raise the order if the residual grows.
 * **Phonons from force constants.** If you have cubic and quartic force constants, `StrainedPhonons(response, t)` takes the place of a `HarmonicModel` at the strain $t$ along the strain of a [`StrainResponse`](GRUNEISEN.md) or [`HigherStrainResponse`](HIGHER_STRAIN.md). The first gives frequencies to first order in the strain only, which leaves out part of the temperature dependence of the elastic constants.
-* **Atoms that can move.** In many crystals a strain also shifts the atoms inside the cell. Relax them in every strained cell, and calculate the phonons at the relaxed positions. The atoms are then in equilibrium for $V$ and not for $F$, a common approximation at low and moderate temperature.
+* **Atoms that can move.** In many crystals a strain also shifts the atoms inside the cell. Relax them in every strained cell, and calculate the phonons at the relaxed positions. The atoms are then in equilibrium for $V$ and not for $F$, a common approximation at low and moderate temperature. The [interactions](#interactions-between-phonons) correct it.
 * **Polar crystals.** Give each strained cell a `HarmonicModel` with its own Born charges and dielectric tensor.
 
 All strained lattices must be $(1+\varepsilon)A$ with a symmetric $\varepsilon$, without an extra rotation. The code reads $\varepsilon$ from the lattice and refuses a rotated one.
@@ -190,6 +215,6 @@ For the phonons, build each strained cell, plan its harmonic calculation with `d
 
 ## Limits
 
-The phonons are harmonic at each strain. The method does not include the shifts and widths of the phonons due to their interactions, which grow with temperature. It needs real frequencies in every strained cell. It stops if any frequency, with imaginary ones counted as negative, is below $-$`cutoff`. Exactly three modes at $\Gamma$, the translations, and none elsewhere may lie at or below `cutoff`.
+Without `anharmonic` the phonons are harmonic at each strain. With it, the [interactions](#interactions-between-phonons) enter in the leading order of perturbation theory. Crystals in which they are strong need higher orders. The method needs real frequencies in every strained cell. It stops if any frequency, with imaginary ones counted as negative, is below $-$`cutoff`. Exactly three modes at $\Gamma$, the translations, and none elsewhere may lie at or below `cutoff`.
 
 `python -m benchmarks.reproduce_quasiharmonic` starts from the derivatives of $\mathrm{ThO_2}$ printed in the paper and calculates the lattice parameter and the adiabatic elastic constants at $0$ and $300\ \mathrm{K}$. For three density functionals the lattice parameters agree with the printed ones within $0.001\ \mathrm{Å}$ and the elastic constants within $1\ \mathrm{GPa}$.

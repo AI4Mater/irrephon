@@ -222,7 +222,7 @@ If only the volume changes, a few volumes are enough. This gives the expansion o
 
 ## Limits of the approximation
 
-Phonon frequencies change with temperature for two reasons: the crystal expands, and the phonons interact with one another. The quasiharmonic approximation contains only the first. The second, the subject of [chapter 6](6-interactions-transport.md), becomes more important as the temperature rises. It also [corrects the free energy](6-interactions-transport.md#anharmonic-free-energy) at a fixed cell. The approximation also fails when a mode is unstable at one of the strains in question.
+Phonon frequencies change with temperature for two reasons: the crystal expands, and the phonons interact with one another. The quasiharmonic approximation contains only the first. The second, the subject of [chapter 6](6-interactions-transport.md), becomes more important as the temperature rises. It also changes the free energy. If this [anharmonic free energy](6-interactions-transport.md#anharmonic-free-energy) is known at several strains, it can be added to $F(T,\varepsilon)$, and the minimum then contains both effects. The [guide](../QUASIHARMONIC.md#interactions-between-phonons) explains how. The approximation also fails when a mode is unstable at one of the strains in question.
 
 ## Summary
 

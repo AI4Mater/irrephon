@@ -191,6 +191,8 @@ At high temperature $n\approx k_BT/hf$, and all three terms grow as $T^2$. With 
 
 A single oscillator at zero temperature is again a check. The formulas give $F=3\Psi_4-11\Psi_3^2/(hf)$, the textbook result for the ground state. The bubble contributes $-2$ and the tadpole $-9$ to the factor $-11$. [Cowley (1963)](https://doi.org/10.1080/00018736300101333) derives the general theory. The function [`anharmonic_properties`](../SELF_ENERGY.md#free-energy-entropy-and-heat-capacity) evaluates these terms.
 
+The terms also depend on the strain of the cell. Added to the quasiharmonic free energy, they change the [thermal expansion and the elastic constants](../QUASIHARMONIC.md#interactions-between-phonons).
+
 ## Thermal conductivity
 
 ### Kinetic theory

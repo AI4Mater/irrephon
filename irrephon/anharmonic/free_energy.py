@@ -7,6 +7,7 @@ import numpy as np
 from ..harmonic.model import same_crystal
 from ..harmonic.modes import KB, H, bose, occupation
 from ..symmetry.operations import grid_symmetry
+from ..symmetry.structure import Crystal
 from .self_energy import vertex
 
 # Step of the temperature derivatives, relative to the temperature, and the
@@ -21,10 +22,13 @@ _SECOND = np.array([-1, 16, -30, 16, -1]) / 12
 class AnharmonicProperties:
     """Corrections to the harmonic properties per primitive cell, one entry per temperature.
 
-    Add them to the values of `thermal_properties` at the same temperatures.
+    Add them to the values of `thermal_properties` at the same temperatures, or
+    pass those of several strained cells to `Quasiharmonic`.
 
     Attributes
     ----------
+    crystal
+        Primitive cell of the force constants.
     temperatures
         Temperatures in K.
     bubble, tadpole
@@ -37,6 +41,7 @@ class AnharmonicProperties:
         The same for the heat capacity at constant volume in eV/K.
     """
 
+    crystal: Crystal
     temperatures: np.ndarray
     bubble: np.ndarray
     tadpole: np.ndarray
@@ -228,6 +233,7 @@ def anharmonic_properties(engine, temperatures, *, quartic=None, symmetry=True, 
         total = total - total[:, middle, None]
         entropy = -(total @ _FIRST) / step
         capacity = -temperatures * (total @ _SECOND) / step**2
+    loop = None if quartic is None else loop[:, middle]
     return AnharmonicProperties(
-        temperatures, bubble[:, middle], tadpole[:, middle], None if quartic is None else loop[:, middle], entropy, capacity
+        engine.crystal, temperatures, bubble[:, middle], tadpole[:, middle], loop, entropy, capacity
     )

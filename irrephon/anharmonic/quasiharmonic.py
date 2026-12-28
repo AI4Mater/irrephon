@@ -143,8 +143,8 @@ class Quasiharmonic:
     r"""Free energy of a crystal as a function of temperature and strain.
 
     The static energy and the phonons depend on the strain, and the phonons at
-    fixed strain are harmonic. The equilibrium strain follows from the balance
-    of the free energy with the applied stress.
+    fixed strain are harmonic unless `anharmonic` corrects them. The equilibrium
+    strain follows from the balance of the free energy with the applied stress.
 
     Parameters
     ----------
@@ -167,6 +167,12 @@ class Quasiharmonic:
     cutoff
         Frequency in THz below which a mode is left out. These must be the
         three acoustic modes at Γ.
+    anharmonic
+        `AnharmonicProperties` of several strained cells, which add the
+        interactions of the phonons. The strain is read from the crystal of
+        each. `state` then accepts only the temperatures of these results.
+    anharmonic_order
+        Order in the strain of the anharmonic free energy.
 
     Attributes
     ----------
@@ -179,10 +185,12 @@ class Quasiharmonic:
         \frac{h f_{qj}(\epsilon)}{2} + k_B T \ln\left(1 - e^{-h f_{qj}(\epsilon)/k_B T}\right) \right]
 
     At each temperature the vibrational part is fitted by the invariant
-    polynomials of the point group, the same ones that describe V.
+    polynomials of the point group, the same ones that describe V. The
+    anharmonic part gets its own polynomial.
     """
 
-    def __init__(self, crystal, energy, phonons, mesh, *, order=None, symmetric=False, cutoff=1e-2):
+    def __init__(self, crystal, energy, phonons, mesh, *, order=None, symmetric=False, cutoff=1e-2,
+                 anharmonic=None, anharmonic_order=2):
         if not np.allclose(energy.invariants.crystal.lattice, crystal.lattice, atol=1e-8, rtol=0):
             raise ValueError("the elastic energy belongs to another reference cell")
         if energy.invariants.symmetric and not symmetric:
@@ -209,6 +217,23 @@ class Quasiharmonic:
         self.modes = [self._modes(m, e, cutoff) for m, e in zip(phonons, self.strains, strict=True)]
         self.extent = float(np.max(np.linalg.norm(self.strains, axis=(1, 2))))
         self.residual = float(fit_invariants(self.invariants, self.strains, self._sample(0.0)[0])[1])
+        self._corrections = None
+        if anharmonic is not None:
+            self._corrections = self._correct(list(anharmonic), anharmonic_order, symmetric)
+
+    def _correct(self, results, order, symmetric):
+        """Temperatures, invariants and their coefficients for F, S and C of the anharmonic part."""
+        if not results or any(r.loop is None for r in results):
+            raise ValueError("the anharmonic part needs results with quartic force constants for several strained cells")
+        temperatures = results[0].temperatures
+        if any(not np.array_equal(r.temperatures, temperatures) for r in results):
+            raise ValueError("all anharmonic results must have the same temperatures")
+        invariants = StrainInvariants(self.crystal, order, symmetric)
+        strains = np.array([biot_strain(self.crystal, r.crystal) for r in results])
+        self.extent = min(self.extent, float(np.max(np.linalg.norm(strains, axis=(1, 2)))))
+        values = np.array([[r.free_energy, r.entropy, r.heat_capacity] for r in results])
+        x = fit_invariants(invariants, strains, values.reshape(len(results), -1))[0]
+        return temperatures, invariants, x.reshape(len(x), 3, -1)
 
     def _modes(self, model, strain, cutoff):
         grid = grid_symmetry(model.crystal, self.mesh)
@@ -238,16 +263,24 @@ class Quasiharmonic:
 
     def _expand(self, t):
         """Functions of the strain for free energy, entropy and heat capacity at one temperature."""
-        x = fit_invariants(self.invariants, self.strains, self._sample(t).T)[0]
+        parts = [(self.invariants, fit_invariants(self.invariants, self.strains, self._sample(t).T)[0])]
+        if self._corrections is not None:
+            temperatures, invariants, x = self._corrections
+            found = np.flatnonzero(np.isclose(temperatures, t, rtol=1e-9, atol=1e-9))
+            if not len(found):
+                raise ValueError(f"no anharmonic result at {t:g} K, only at {temperatures.tolist()} K")
+            parts.append((invariants, x[:, :, found[0]]))
         b = self.invariants.directions
 
         def at(strain):
             y = self.invariants.coordinates(strain)
-            f, s = (
-                [np.tensordot(self.invariants.rows(y, k)[0], x[:, i], (0, 0)) for k in range(3)] for i in range(2)
-            )
+
+            def total(i, k):
+                return sum(np.tensordot(inv.rows(y, k)[0], x[:, i], (0, 0)) for inv, x in parts)
+
+            f, s = ([total(i, k) for k in range(3)] for i in range(2))
             static = self.energy.expand(strain)
-            capacity = float(self.invariants.rows(y)[0] @ x[:, 2])
+            capacity = float(total(2, 0))
             return (
                 (static[0] + float(f[0]), static[1] + b @ f[1], static[2] + b @ f[2] @ b.T),
                 (float(s[0]), b @ s[1]),

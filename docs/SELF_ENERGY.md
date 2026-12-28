@@ -77,6 +77,7 @@ Here `model` is a `HarmonicModel`, and `cubic` and `quartic` are an `OrderInterp
 * **Mesh.** The harmonic values and the corrections can use different meshes. Increase both until the results converge. No broadening is needed.
 * **Symmetry.** The interactions are calculated at symmetry-distinct wavevectors only. The force constants must have the symmetry of the crystal, as for the [density of states](HARMONIC.md). `symmetry=False` uses all wavevectors.
 * **Heat capacity.** The result is $C_V$ at the cell of the force constants. [Thermal expansion](QUASIHARMONIC.md) adds the difference $C_p-C_V$.
+* **Thermal expansion.** The results of several strained cells can be passed to [`Quasiharmonic`](QUASIHARMONIC.md#interactions-between-phonons).
 
 ## Interpolation of the interactions
 
