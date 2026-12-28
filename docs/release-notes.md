@@ -15,7 +15,7 @@ This version adds thermal expansion and elastic constants, four-phonon scatterin
 
 ### Manual
 
-* A new chapter explains [strain and the quasiharmonic approximation](theory/5-strain.md). [Nonsymmorphic groups](theory/nonsymmorphic.md) are now in appendix B. All other pages have been revised, with terms defined before they are used and the same symbols everywhere.
+* A new chapter explains [strain and thermal expansion](theory/5-strain.md). [Nonsymmorphic groups](theory/nonsymmorphic.md) are now in appendix A2. All other pages have been revised, with terms defined before they are used and the same symbols everywhere.
 
 ### Better displacement patterns
 

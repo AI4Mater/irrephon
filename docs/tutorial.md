@@ -277,9 +277,9 @@ full [62.5 62.5 62.5] W/(m K)
 
 The full solution is larger than the RTA value here, because normal processes redistribute the crystal momentum of the phonons without destroying it. The cubic symmetry of the crystal makes the three diagonal elements equal.
 
-## Using a simulation program instead
+## 9. Forces from a simulation program
 
-Replace the function `forces` by files.
+To calculate a real material, replace the function `forces` by files that a simulation program reads and writes.
 
 | Step | In this tutorial | With files |
 |---|---|---|

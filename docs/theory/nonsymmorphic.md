@@ -1,4 +1,4 @@
-# B. Nonsymmorphic groups
+# A2. Nonsymmorphic groups
 
 **Why are all phonons of diamond doubly degenerate at $X$, although rocksalt has the same rotations and reflections?**
 

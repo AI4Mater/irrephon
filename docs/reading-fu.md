@@ -1,4 +1,4 @@
-# Reading Fu's paper and thesis
+# Companion to Fu's paper and thesis
 
 This page helps you read the two works on which irrephon is based. It translates their terms and symbols into those of this manual. It then works through their graphene example, a supercell of six atoms with **six harmonic and twelve cubic derivatives**.
 

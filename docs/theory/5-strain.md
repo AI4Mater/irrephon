@@ -1,4 +1,4 @@
-# 5. Strain and the quasiharmonic approximation
+# 5. Strain and thermal expansion
 
 **Why does a crystal expand when it is heated, and why does it become softer?**
 

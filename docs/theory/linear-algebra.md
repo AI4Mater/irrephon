@@ -1,4 +1,4 @@
-# A. Linear algebra toolbox
+# A1. Linear algebra toolbox
 
 **How does symmetry turn one large eigenvalue problem into several small ones?**
 

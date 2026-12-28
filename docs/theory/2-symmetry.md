@@ -10,7 +10,7 @@ The chapter has three parts.
 2. A **crystal**, which adds wavevectors. This part covers the phonons at one $q$.
 3. **Several waves together**: anharmonic terms of any order, and distortions of unstable crystals.
 
-Operations that contain fractions of a lattice vector are the subject of [appendix B](nonsymmorphic.md). It can wait until you need it.
+Operations that contain fractions of a lattice vector are the subject of [appendix A2](nonsymmorphic.md). It can wait until you need it.
 
 ## Part I: a triangle
 
@@ -53,7 +53,7 @@ The six displacements of the triangle split into four irreducible sets:
 
 *Breathing, rotation and the two partners of the $E$ vibration. The translations are not drawn. The mirror along the dotted line reverses the first partner and keeps the second.*
 
-In this basis every $\Gamma(g)$ is block diagonal with blocks of size 1, 1, 2 and 2. [Appendix A](linear-algebra.md#the-triangle-step-by-step) lists the patterns and shows the matrices.
+In this basis every $\Gamma(g)$ is block diagonal with blocks of size 1, 1, 2 and 2. [Appendix A1](linear-algebra.md#the-triangle-step-by-step) lists the patterns and shows the matrices.
 
 <div class="lab" data-lab="triangle">
 Interactive figure. Build the manual and open this page in a browser to use it.
