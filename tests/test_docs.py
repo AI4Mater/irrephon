@@ -147,7 +147,7 @@ class ManualTests(unittest.TestCase):
         text = (DOCS / name).read_text()
         fences = re.findall(r"^```(.*)$", text, re.MULTILINE)
         self.assertEqual(set(fences[1::2]), {""})
-        self.assertLessEqual(set(fences[::2]), {"python", "text", "bash"})
+        self.assertLessEqual(set(fences[::2]), {"python", "text", "bash", "{toctree}"})
         found = blocks(text)
         # Every example runs, and every printed output belongs to one.
         self.assertEqual(len(found), fences.count("python"))
@@ -486,7 +486,7 @@ class ManualTests(unittest.TestCase):
         self.assertEqual(count(design_order(cubic, "LID")), data["lone"])
 
 
-for page in ["../README.md", "installation.md", "tutorial.md", "conventions.md", "QUASIHARMONIC.md", "reading-fu.md", "theory/linear-algebra.md", "theory/nonsymmorphic.md", *sorted(f"theory/{p.name}" for p in (DOCS / "theory").glob("[0-9]*.md"))]:
+for page in ["../README.md", "index.md", "installation.md", "tutorial.md", "conventions.md", "QUASIHARMONIC.md", "reading-fu.md", "theory/linear-algebra.md", "theory/nonsymmorphic.md", *sorted(f"theory/{p.name}" for p in (DOCS / "theory").glob("[0-9]*.md"))]:
     name = re.sub(r"\W+", "_", page.removesuffix(".md")).strip("_")
     setattr(ManualTests, f"test_{name}", lambda self, page=page: self.check(page))
 

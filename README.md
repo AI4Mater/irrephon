@@ -7,7 +7,9 @@
 
 **[Manual](https://irrephon.readthedocs.io/en/latest/)** · **[Installation](https://irrephon.readthedocs.io/en/latest/installation.html)** · **[Tutorial](https://irrephon.readthedocs.io/en/latest/tutorial.html)** · **[Recipes](https://irrephon.readthedocs.io/en/latest/recipes.html)** · **[API](https://irrephon.readthedocs.io/en/latest/api.html)**
 
-irrephon is an open-source Python package for harmonic and anharmonic lattice dynamics. It extracts force constants of any order from finite displacements in terms of space-group irreducible derivatives, and calculates phonon properties from them.
+irrephon is an open-source Python package for harmonic and anharmonic lattice dynamics. It extracts force constants of any order from the forces in displaced supercells and calculates phonon properties from them.
+
+Its unknowns are the **space-group irreducible derivatives**, the independent numbers that remain after all symmetries have been applied to the force constants. This keeps the calculations few and small, and the symmetry exact.
 
 **Force constants**
 
@@ -25,8 +27,8 @@ irrephon is an open-source Python package for harmonic and anharmonic lattice dy
 
 **Anharmonic properties**
 
-- Phonon linewidths, lifetimes and frequency shifts, with three- and four-phonon scattering
-- Lattice thermal conductivity from the relaxation-time approximation or the full linearized Boltzmann equation
+- Phonon linewidths, lifetimes and frequency shifts
+- Lattice thermal conductivity from the relaxation-time approximation or the full linearized Boltzmann equation, with three- and four-phonon scattering
 - Mode Grüneisen parameters and strain derivatives through third order
 - Thermal expansion, elastic constants and sound velocities at any temperature and stress
 
@@ -37,11 +39,11 @@ irrephon is an open-source Python package for harmonic and anharmonic lattice dy
 
 ## Why use it?
 
-- **Few calculations.** One displaced supercell determines many force constants at once. Ten calculations give all cubic force constants of a 64-atom $\mathrm{NaCl}$ supercell.
+- **Few calculations.** Every displaced supercell determines many derivatives at once. Ten displaced structures give all cubic force constants of a 64-atom $\mathrm{NaCl}$ supercell.
 - **Small supercells.** Each set of wavevectors is calculated in its smallest commensurate supercell. Phonons of $\mathrm{NaCl}$ on a $4\times4\times4$ mesh need at most 8 atoms per calculation instead of 128, which brings hybrid functionals and other expensive methods within reach.
 - **Exact symmetry.** Space-group, translational and permutation symmetry hold by construction, even with noisy forces.
 - **Only independent parameters.** The 7 million cubic force constants of the 64-atom supercell reduce to 758 irreducible derivatives, which are easy to store, share and compare.
-- **Strain from the same data.** Grüneisen parameters and higher strain derivatives need no calculations at other volumes.
+- **Strain without strained cells.** Grüneisen parameters follow from the cubic force constants, without calculations at other volumes.
 
 You can also [start from an existing phonopy calculation](https://irrephon.readthedocs.io/en/latest/recipes.html#start-from-a-phonopy-calculation).
 
@@ -51,26 +53,26 @@ You can also [start from an existing phonopy calculation](https://irrephon.readt
 python -m pip install irrephon
 ```
 
-Plan the cubic force constants of $\mathrm{NaCl}$:
+Find the displaced structures for the cubic force constants of $\mathrm{NaCl}$:
 
 ```python
 import numpy as np
 from irrephon import Crystal, OrderMesh, design_order
 
-fcc = 2.83 * np.array([[0, 1, 1], [1, 0, 1], [1, 1, 0]])
+fcc = 2.83 * np.array([[0, 1, 1], [1, 0, 1], [1, 1, 0]])  # Å
 nacl = Crystal(fcc, ["Na", "Cl"], [[0, 0, 0], [0.5, 0.5, 0.5]], masses=[22.99, 35.45])
 supercell = 2 * np.array([[-1, 1, 1], [1, -1, 1], [1, 1, -1]])  # 64 atoms
 
 model = OrderMesh(nacl, supercell, order=3)
-plan = design_order(model, "SS-BID")
-print(plan.pattern_count, "displacement patterns, each with both signs")
+plan = design_order(model, "SS-BID")  # all patterns in this one supercell
+print(2 * plan.pattern_count, "displaced structures for", model.count, "derivatives")
 ```
 
 ```text
-5 displacement patterns, each with both signs
+10 displaced structures for 758 derivatives
 ```
 
-Then write the structures for VASP, LAMMPS or Quantum ESPRESSO with [`write_order_inputs`](https://irrephon.readthedocs.io/en/latest/ORDER.html#calculations-with-vasp-lammps-or-quantum-espresso), or pass your own force function to `plan.measure`. The [tutorial](https://irrephon.readthedocs.io/en/latest/tutorial.html) goes all the way to thermal conductivity and runs on a laptop in seconds.
+Next, [`write_order_inputs`](https://irrephon.readthedocs.io/en/latest/ORDER.html#calculations-with-vasp-lammps-or-quantum-espresso) writes these structures for VASP, LAMMPS or Quantum ESPRESSO, and `fit_order_manifest` reads the forces. With a Python force function, `plan.measure` does both steps. The [tutorial](https://irrephon.readthedocs.io/en/latest/tutorial.html) continues to the thermal conductivity and runs on a laptop in seconds.
 
 Python 3.11 or newer is required. The only dependencies are NumPy and spglib.
 

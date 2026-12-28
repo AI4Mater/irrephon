@@ -212,7 +212,7 @@ right.plot(dos.projected[0], dos.frequencies, label="Ca")
 right.plot(dos.projected[1] + dos.projected[2], dos.frequencies, label="F")
 right.set(xlabel="States per THz")
 right.legend()
-figure.savefig("bands.svg")
+figure.savefig("bands.svg", bbox_inches="tight")
 ```
 
 ![Bands coloured by irrep, and the density of states](_static/recipe_bands.svg)
