@@ -4,7 +4,7 @@ Consider a line of alternating light and heavy atoms joined by springs. We can s
 
 The direct route introduces the force constants and the dynamical matrix. The inverse problem introduces supercells, irreducible derivatives and the design matrix. Finally we ask what happens between measured wavevectors and what changes when the springs become anharmonic.
 
-**Try this first.** If you double every mass but keep all the springs, which changes — the force on a displaced atom, the frequency of a vibration, or both? Keep this question in mind when we divide by the masses below.
+**Try this first.** Double every mass and keep all the springs. What changes, the force on a displaced atom, the frequency of a vibration, or both?
 
 ## The model
 
@@ -59,13 +59,13 @@ $$
 \omega^2\begin{pmatrix}m_1u_1\\m_2u_2\end{pmatrix}=\Phi(q)\begin{pmatrix}u_1\\u_2\end{pmatrix}.
 $$
 
-**Where does the minus sign in the phase come from?** The neighbour to the left of atom 1 belongs to cell $-1$. Relative to cell 0 its wave carries the phase $e^{-2\pi iq}$ of a step backwards. The neighbour to the right belongs to cell 0 and carries the phase 1. Their sum gives the upper right entry, $-K(1+e^{-2\pi iq})$. Looking from atom 2 reverses the step, so the lower left entry is its complex conjugate.
+The phase $e^{-2\pi iq}$ belongs to the left neighbour of atom 1, which sits in cell $-1$, one step backwards. Seen from atom 2 the step goes forwards, so the lower left entry is the complex conjugate.
 
 To get an ordinary eigenvalue problem, divide each row and column by the square root of the mass. The result is the **dynamical matrix** $\mathcal D_{\kappa\kappa'}=\Phi_{\kappa\kappa'}/\sqrt{m_\kappa m_{\kappa'}}$. Its eigenvalues are $\omega^2$.
 
-Equivalently, multiply each displacement by the square root of its mass to form the new unknown. Doubling both masses leaves all forces at fixed displacement unchanged and halves the eigenvalues. Frequencies therefore fall by a factor of $\sqrt2$.
+This answers the question above. Doubling both masses leaves the forces unchanged and halves the eigenvalues, so the frequencies fall by a factor of $\sqrt2$.
 
-**Units.** One cycle is $2\pi$ radians. Take the square root of the eigenvalue, convert the energy, length and mass to joules, metres and kilograms, then divide by $2\pi$ and by $10^{12}$ to obtain cycles per picosecond ($\mathrm{THz}$). Here is the conversion for a unit eigenvalue.
+**Units.** The eigenvalues come in $\mathrm{eV/(Å^2\,amu)}$. Their square root times this factor is the frequency in $\mathrm{THz}$, cycles per picosecond:
 
 ```python
 from math import pi, sqrt
@@ -165,9 +165,7 @@ At second order the energy contains products of two patterns.
 * At $q=\frac12$ the product of the light and the heavy pattern is odd $\cdot$ even $=$ odd. It is forbidden. The two kinds of atom do not mix at $q=\frac12$. This is why one sublattice stands still in each of the last two rows of the figure.
 * At $q=0$ the uniform translation costs no energy, so only the optical pattern counts.
 
-**A coordinate and a vibration serve different purposes.** To measure a stiffness we may pull the two atoms equally far in opposite directions. That changes their separation without adding a uniform shift in our coordinate basis. In a free optical vibration, however, the centre of mass stays still. The lighter atom travels farther. With unequal masses the two patterns differ by a uniform translation after matching their relative displacement. This translation costs no spring energy.
-
-Three numbers remain. With the normalized optical pattern $(u_1,u_2)=(1,-1)\,x/\sqrt2$ the energy per cell is
+Three numbers remain. To measure the optical stiffness we may pull both atoms equally far apart. In a free vibration the lighter atom moves farther, but the two patterns differ only by a uniform translation, which costs no energy. With the normalized optical pattern $(u_1,u_2)=(1,-1)\,x/\sqrt2$ the energy per cell is
 
 $$
 \frac Vn=\tfrac12\,d_{\rm opt}\,x^2+\tfrac12\,d_{\rm light}\,y^2+\tfrac12\,d_{\rm heavy}\,z^2 ,
@@ -183,9 +181,7 @@ Call one choice of displacement pattern a **measurement**. We will calculate for
 
 There is a cheaper plan. One calculation returns the force on *every* atom, so it can carry information about several unknowns at the same time. Displace the atoms by an irregular pattern that contains all three waves, and untangle the result with linear algebra. This is a **bundled** measurement, BID.
 
-Read the four entries of a pattern in cell order, light atom first. The light atoms in the example below move by $1.0$ and $-0.2$ in units of the step. Their alternating amplitude is half the difference, $0.6$. The heavy atoms give $0.45$. The remaining cell averages are $0.4$ and $-0.15$. Only their difference stretches the springs at zero wavevector.
-
-To extract any one amplitude, take the dot product with its pattern and divide by the pattern's squared length. This works because the patterns are mutually perpendicular. Differentiating the two-cell energy with respect to the four displacements then gives one column of the design matrix for each unknown stiffness.
+Each wave takes part in the pattern with an amplitude: the dot product with the wave, divided by the wave's squared length. In the example below the light atoms move by $1.0$ and $-0.2$ steps, so their alternating amplitude is half the difference, $0.6$. The amplitudes give one column of a matrix $C$ for each unknown.
 
 ```python
 def spring_forces(u, cubic=0.0):
@@ -227,7 +223,7 @@ One bundled measurement (two force calculations) gave an optical stiffness of $2
 
 We now know $\Phi$ at $q=0$ and $q=\frac12$ and want it everywhere. The idea is to go back to force constants between atoms, assume that distant atoms do not interact, and sum the waves again for any $q$. This is **Fourier interpolation**. For springs between neighbours it is exact, already with two cells.
 
-You can reconstruct the upper right entry by hand. Its two sampled values are $-2K$ and 0. Half their sum gives the spring in the same cell, $-K$. Half their difference gives the spring in the other cell, also $-K$. The nearest copy of that second atom is in cell $-1$. Putting its phase back gives exactly the entry we derived from Newton's law. The two samples alone cannot distinguish cell $-1$ from cell $+1$. The choice of nearest neighbour supplied that information.
+Try it by hand for the upper right entry. Its two values are $-2K$ and 0. Half their sum gives the spring in the same cell, $-K$. Half their difference gives the spring to the other cell, also $-K$. The samples cannot tell whether that cell is $-1$ or $+1$. We choose the nearer copy, in cell $-1$, and recover the entry derived from Newton's law.
 
 Real forces reach further. The next figure uses a chain with springs up to three and a half cells long.
 
@@ -279,36 +275,9 @@ $$
 \gamma=-\frac{d\ln\omega}{ds}=-\frac{g\,a}{4K}.
 $$
 
-With $g<0$ it is positive: the chain softens when it expands. This is the origin of thermal expansion.
+With $g<0$ it is positive: the chain softens when it expands. This is the origin of thermal expansion, the subject of [chapter 5](5-strain.md).
 
-**Which waves can exchange energy?** The mixed cubic term means that moving two patterns together can exert a force along a third. For a decay to occur, the frequencies must also match. On our two-cell mesh the three frequencies are 13.23, 10.31 and $8.30\ \mathrm{THz}$. No one of them equals the sum of the other two. In [chapter 5, exercise 2](5-interactions-transport.md#exercises) we will find the converse in the infinite chain, where the frequencies match but symmetry forbids the coupling.
-
-**Check both conditions in Python.** Find the acoustic wave whose frequency is half the optical frequency at $\Gamma$. The acoustic frequency rises from the zone centre to the boundary, so we can repeatedly bisect that interval. Then compare the stretches of the two bonds in one cell.
-
-```python
-target = frequencies(phi(0))[1] / 2
-lo, hi = 0.0, 0.5
-for _ in range(45):
-    q = (lo + hi) / 2
-    if frequencies(phi(q))[0] < target:
-        lo = q
-    else:
-        hi = q
-
-_, vectors = np.linalg.eigh(phi(q) / np.sqrt(np.outer(masses, masses)))
-light, heavy = vectors[:, 0] / np.sqrt(masses)  # acoustic displacements
-inside = heavy - light
-across = np.exp(2j * np.pi * q) * light - heavy
-print("q, acoustic THz:", round(q, 5), round(target, 3))
-print("equal squared stretches:", bool(np.isclose(abs(inside)**2, abs(across)**2)))
-```
-
-```text
-q, acoustic THz: 0.34687 6.616
-equal squared stretches: True
-```
-
-Why compare squared stretches? The acoustic waves with opposite wavevectors have complex conjugate stretches. Their product on each bond is the squared magnitude tested above. The optical wave at $\Gamma$ lengthens one bond by exactly as much as it shortens the other. In the cubic energy each bond contributes the product of the three stretches times the same coefficient. The two contributions cancel.
+**Waves exchange energy.** The mixed cubic term means that moving two patterns together exerts a force along a third. One wave can decay into two others if, in addition, its frequency is the sum of theirs. On our two-cell mesh the three frequencies are 13.23, 10.31 and $8.30\ \mathrm{THz}$, and no decay is possible. [Chapter 6, exercise 2](6-interactions-transport.md#exercises) finds the converse in the infinite chain: the frequencies match, but symmetry forbids the coupling.
 
 ## What changes in a real crystal
 
@@ -317,8 +286,8 @@ Why compare squared stretches? The acoustic waves with opposite wavevectors have
 | $q$ is one number | $q$ has three components, supercells are matrices | [1](1-lattice-dynamics.md) |
 | One mirror, patterns are even or odd | Up to 48 rotations and reflections, patterns form irreducible representations | [2](2-symmetry.md) |
 | Three unknowns, one pattern | Hundreds of unknowns, planned patterns in several supercells | [3](3-measurement.md) |
-| Shortest path around a ring | Shortest images in a supercell, and electric fields in ionic crystals | [4](4-interpolation-strain.md) |
-| One cubic number | All three-phonon collisions, linewidths and conductivity | [5](5-interactions-transport.md) |
+| Shortest path around a ring | Shortest images in a supercell, and electric fields in ionic crystals | [4](4-interpolation.md) |
+| One cubic number | All three-phonon collisions, linewidths and conductivity | [6](6-interactions-transport.md) |
 
 The logic stays the same: *find the numbers that symmetry leaves free, measure them in small supercells, and build everything else from them.*
 

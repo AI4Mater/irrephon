@@ -4,12 +4,13 @@
 
 In the [chain](0-chain.md), a mirror took each of our patterns into itself or its negative. Only even products survived in the energy. A rotation can instead turn one pattern into a mixture of several. To use symmetry in that case, we need to identify which patterns transform together.
 
-The chapter has four parts.
+The chapter has three parts.
 
 1. A **triangle** of three atoms, where every step can be drawn.
 2. A **crystal**, which adds wavevectors. This part covers the phonons at one $q$.
 3. **Several waves together**: anharmonic terms of any order, and distortions of unstable crystals.
-4. **Nonsymmorphic groups**, whose operations contain fractions of a lattice vector.
+
+Operations that contain fractions of a lattice vector have a page of their own, [Nonsymmorphic groups](nonsymmorphic.md). It can wait until you need it.
 
 ## Part I: a triangle
 
@@ -67,9 +68,7 @@ The last row is quick to find. An atom that moves to another corner contributes 
 | Rotation by $120^\circ$ | $a+b-c=0$ | The pair occurs twice as often as either singlet. |
 | Identity | $a+b+2c=6$ | There is one copy of each singlet and two copies of the pair. |
 
-There is a shortcut. Multiply two rows of the character table entry by entry, weight the columns by 1, 2 and 3 (the numbers of operations), then divide the sum by six. Different irrep rows give zero. A row paired with itself gives one. For instance the squared length of the $E$ row is $(1\cdot 2^2+2\cdot(-1)^2+3\cdot 0)/6=1$. Taking this inner product with the displacement row therefore extracts just the desired coefficient. For complex characters we conjugate the first row, as in a complex vector inner product.
-
-The number of times that irrep $\alpha$ occurs, its **multiplicity** $m_\alpha$, is an average over the group:
+There is a shortcut. Averaged over the group, the product of two different irrep rows is zero, and that of a row with itself is one. The rows are orthonormal vectors, so an inner product with the displacement row extracts one coefficient at a time. This is the **multiplicity** $m_\alpha$, the number of times that irrep $\alpha$ occurs:
 
 $$
 m_\alpha=\frac1{|G|}\sum_g\chi_\alpha(g)^*\,\mathrm{Tr}\,\Gamma(g).
@@ -175,7 +174,7 @@ print(cube, "average", sum(cube) / 6)
 [10.0, 1.0, 1.0, 2.0, 2.0, 2.0] average 3.0
 ```
 
-The numbers $\omega^2_{A_1}$, $\omega_E^2$, $d_1$, $d_2$, $d_3$ (the first two up to the mass) are the **irreducible derivatives** of the triangle up to third order. The recipe was: *sort the patterns by irrep, then count the products that contain the identity irrep.* The recipe for a crystal is the same.
+The five numbers $\omega^2_{A_1}$, $\omega_E^2$ (up to the mass), $d_1$, $d_2$ and $d_3$ are the **irreducible derivatives** of the triangle up to third order. The recipe was: *sort the patterns by irrep, then count the products that contain the identity irrep.* The recipe for a crystal is the same.
 
 ## Part II: a crystal
 
@@ -203,7 +202,7 @@ with zeros in all other atom blocks. The phase is the only new ingredient. It ap
 
 *A quarter turn about the corner of the cell. The blue atom lands in cell $(-1,0)$. Its image is a copy of the dashed atom of cell $(0,0)$. The arrow is turned as well.*
 
-In the figure the atom at $x_\kappa=(0.8,0.3)$ goes to $Wx_\kappa=(-0.3,0.8)$. This is the atom at $x_{g\kappa}=(0.7,0.8)$, shifted by $L_\kappa=(-1,0)$. The matrix is indexed by the atoms of cell 0, so we have to ask what the wave does there. One cell to the right it has advanced by $e^{2\pi i\,q_1}$, and this is the factor $e^{-2\pi i\,q\cdot L_\kappa}$. At $\Gamma$ all cells move alike and the factor is one.
+In the figure the atom at $(0.8,0.3)$ goes to $(-0.3,0.8)$. This is the atom at $(0.7,0.8)$, shifted by $L_\kappa=(-1,0)$. The matrix is indexed by the atoms of cell 0. One cell to the right the wave has advanced by $e^{2\pi i\,q_1}$, and this is the factor $e^{-2\pi i\,q\cdot L_\kappa}$. At $\Gamma$ all cells move alike and the factor is one.
 
 The force constants follow. In real space the operation moves a pair of atoms to another pair, and the $3\times3$ block turns with it:
 
@@ -272,7 +271,7 @@ exactly as in the triangle. The number of points in the star times the number of
 <img src="../_static/star.svg" alt="Eight operations send a general point to eight distinct points of a square Brillouin zone.">
 </div>
 
-**Count the images yourself.** For this example switch from graphene to a square lattice in two dimensions. The table shows the transformed coordinates before folding. The dots count distinct wavevectors after folding. A point on the right edge and the corresponding point on the left differ by one reciprocal lattice vector.
+*A square lattice in two dimensions. The table shows the transformed coordinates before folding, and the dots count distinct wavevectors after folding.*
 
 **Try it.** Go from a general point to the diagonal, then to $X$ and $M$. At $X$ a half-turn takes $(\frac12,0)$ to $(-\frac12,0)$. Why does that row still count as the same wave? At $M$ all four corners represent a single wavevector. Check that the number of arms times the number of highlighted operations stays at eight.
 
@@ -282,13 +281,11 @@ $$
 \omega_j(gq)=\omega_j(q),\qquad \omega_j(-q)=\omega_j(q).
 $$
 
-The second relation holds in every crystal, even without a centre of inversion. The force constants are real, so changing the sign of $q$ turns $\Phi(q)$ into its complex conjugate. The eigenvalues of a Hermitian matrix are real and stay the same.
+The second relation holds in every crystal, even without a centre of inversion. The force constants are real, so $\Phi(-q)=\Phi(q)^*$, and a Hermitian matrix has the same eigenvalues as its conjugate.
 
 ![A sheet with a threefold axis and the sixfold frequency contours of one of its branches](../_static/surface.svg)
 
 *Left: a sheet of two kinds of atoms. A turn by $60^\circ$ would exchange them, so the axis is only threefold. Right: contours of its highest acoustic branch in the Brillouin zone. The relation between $q$ and $-q$ makes them sixfold.*
-
-Seeing equal frequencies at $q$ and $-q$ is therefore no sign of a centre of inversion.
 
 ### Irreps at a wavevector
 
@@ -300,7 +297,7 @@ m_\alpha=\frac1{|G_q|}\sum_{g\in G_q}\chi_\alpha(g)^*\,\mathrm{Tr}\,\Gamma_q(g),
 \sum_\alpha m_\alpha d_\alpha=3n_a .
 $$
 
-The first formula says "block diagonal, with $m_\alpha$ copies of irrep $\alpha$". The last one counts the displacement components. The operator $\frac{d_\alpha}{|G_q|}\sum_g\chi_\alpha(g)^*\Gamma_q(g)$ projects any displacement onto the copies of $\alpha$.
+The first formula says "block diagonal, with $m_\alpha$ copies of irrep $\alpha$". The last one counts the displacement components.
 
 By [Schur's lemma](linear-algebra.md#symmetries-that-do-not-commute), the force-constant matrix in a symmetry-adapted basis is
 
@@ -314,7 +311,7 @@ with one Hermitian block $\phi^{(\alpha)}$ of size $m_\alpha\times m_\alpha$ per
 * If $m_\alpha=1$, symmetry alone fixes the displacement pattern. No calculation of forces is needed to know how the atoms move.
 * If $m_\alpha>1$, patterns of the same type mix, and the forces decide how. The entries of the block are the second-order irreducible derivatives.
 
-**Time reversal.** A film of the vibrating crystal can be run backwards. This maps $q$ to $-q$ and conjugates the amplitudes. When combined with a spatial operation that returns $-q$ to $q$, it can make the block $\phi^{(\alpha)}$ real. The block then has $m_\alpha(m_\alpha+1)/2$ parameters instead of the $m_\alpha^2$ of a complex Hermitian matrix. Time reversal can also join two irreps into one degenerate set, as in the [screw axis below](#unfolding-a-screw-axis). The code handles these cases.
+**Time reversal.** A film of the vibrating crystal can be run backwards. This maps $q$ to $-q$ and conjugates the amplitudes. When combined with a spatial operation that returns $-q$ to $q$, it can make the block $\phi^{(\alpha)}$ real. The block then has $m_\alpha(m_\alpha+1)/2$ parameters instead of the $m_\alpha^2$ of a complex Hermitian matrix. Time reversal can also join two irreps into one degenerate set, as in the [screw axis](nonsymmorphic.md#unfolding-a-screw-axis). The code handles these cases.
 
 <details>
 <summary>How time reversal acts, in more detail (can be skipped on first reading)</summary>
@@ -389,13 +386,13 @@ A $2\times2\times2$ mesh of rocksalt therefore needs $1+4+6=11$ numbers at secon
 
 *Left: the $6\times 6$ Cartesian force-constant matrix $\Phi(q)$ of rocksalt. Middle: the same matrix in the symmetry-adapted basis $U^\dagger\Phi(q)U = \bigoplus_\alpha \phi^{(\alpha)}\otimes\mathbf{1}_{d_\alpha}$. Right: frequencies and $\mathrm{Na}/\mathrm{Cl}$ eigenvector shares.*
 
-**Try it.** Switch between $\Gamma$, $L$ and $X$. At $L$, every irrep has multiplicity $m_\alpha=1$: changing $d_1$ or $d_2$ shifts the frequencies without ever changing the $\mathrm{Na}/\mathrm{Cl}$ motion patterns. At $X$, both irreps have multiplicity $m_\alpha=2$: drag the off-diagonal coupling $d_{12}$ and watch $\mathrm{Na}$ and $\mathrm{Cl}$ mix inside the longitudinal block while the two teal transverse partner blocks remain identical and strictly degenerate.
+**Try it.** At $L$ every multiplicity is one. Changing $d_1$ or $d_2$ shifts the frequencies and never the patterns. At $X$ the multiplicities are two. Drag the coupling $d_{12}$ and watch Na and Cl mix in the longitudinal block, while the two transverse blocks (teal) stay identical.
 
 ### Example: real forces for NaCl
 
-So far the matrices came from springs, which obey the symmetry by construction. Forces from an electronic-structure code obey it only within numerical errors. NaCl shows how close they come.
+Springs obey the symmetry by construction. Forces from an electronic-structure code obey it only within numerical errors. How close do they come?
 
-The numbers below are from our own DFT calculation (VASP, PBE, $a=5.66\ \mathrm{Å}$). The supercell holds two primitive cells, so it contains the waves at $\Gamma$ and at one arm of $X$, $q=(0,\frac12,\frac12)$, which points along the Cartesian $x$ axis. We moved all four atoms by a pattern without any symmetry and calculated the forces, once with $+h$ and once with $-h$. A second pattern was treated in the same way. `response` is the difference of the two forces divided by $2h$, in $\mathrm{eV/Å^2}$. Both arrays are ordered as (pattern, cell, atom, axis):
+The numbers below are from a DFT calculation (VASP, PBE, $a=5.66\ \mathrm{Å}$). The supercell holds two primitive cells, so it contains the waves at $\Gamma$ and at one arm of $X$, $q=(0,\frac12,\frac12)$, which points along the Cartesian $x$ axis. We moved all four atoms by a pattern without any symmetry and calculated the forces, once with $+h$ and once with $-h$. A second pattern was treated in the same way. `response` is the difference of the two forces divided by $2h$, in $\mathrm{eV/Å^2}$. Both arrays are ordered as (pattern, cell, atom, axis):
 
 ```python
 u = np.array([
@@ -427,7 +424,7 @@ y [[1.45, 0.98], [0.99, 2.11]]
 z [[1.45, 0.98], [0.96, 2.13]]
 ```
 
-We never told the calculation that these matrices are symmetric, nor that $y$ and $z$ are equivalent. Both come out, to about $0.03\ \mathrm{eV/Å^2}$. The matrix for $z$ is the least accurate, because the two patterns are nearly parallel along $z$, which magnifies small errors.
+Nothing in the solution required these matrices to be symmetric, or $y$ and $z$ to be equivalent. Both come out, to about $0.03\ \mathrm{eV/Å^2}$.
 
 Now impose the symmetry. Six numbers must describe all twelve force components at $X$:
 
@@ -453,7 +450,7 @@ misfit below 0.3 %: True
 
 The six numbers reproduce the forces to a fraction of a percent. The rest is numerical noise and the small effect of higher-order terms. The frequencies, in $\mathrm{THz}$, contain two exact doublets, the transverse modes.
 
-This is the idea of the whole method. Symmetry reduces the unknowns, so a few forces suffice. The forces left over test the calculation. A large misfit points to unconverged forces, too large a displacement or a wrong structure. [Chapter 3](3-measurement.md) turns this into a systematic procedure.
+This is the idea of the whole method. Symmetry reduces the unknowns, so a few forces suffice, and the forces left over test the calculation. [Chapter 3](3-measurement.md) turns this into a systematic procedure.
 
 ### Example: a crystal by hand
 
@@ -568,9 +565,9 @@ They meet only if $A=B$ and $C=0$ hold at once. Moving along a line changes only
 
 *Upper three branches of a rocksalt spring model without electric fields. Left: on the line $\Gamma$–$X$ the longitudinal and transverse branches have different irreps. Right: a path tilted away from the line, inside a mirror plane. Only this mirror remains. It sorts the modes into even ones, with motion inside the plane, and odd ones, with motion across it.*
 
-On the tilted path the longitudinal mode and one transverse mode are both even, and a gap opens between them. The other transverse mode is odd and still crosses the lower even branch. So whether two lines on a plot should be joined through a crossing is a question about irreps and not about how smooth the curves look.
+On the tilted path the longitudinal mode and one transverse mode are both even, and a gap opens between them. The other transverse mode is odd and still crosses. Irreps decide how to join the lines of a plot, not the smoothness of the curves.
 
-The next figure shows the $2\times2$ matrix itself. Its coupling $C$ measures how far the path is tilted.
+In the next figure the coupling $C$ measures how far the path is tilted.
 
 <div class="lab" data-lab="crossing">
 Interactive figure. Build the manual and open this page in a browser to use it.
@@ -611,14 +608,14 @@ The second column is the longitudinal optical branch. It starts below the transv
 The wavelength of infrared or visible light is hundreds to thousands of times larger than a unit cell, so in the simplest process light meets only phonons close to $\Gamma$. Symmetry decides which ones.
 
 * **Infrared absorption.** The electric field pulls on an electric dipole. A mode can absorb light if its pattern may create a dipole, which is a vector. Its irrep must occur in the representation of the vector $(x,y,z)$, whose character $\chi_v(g)$ is the trace of the $3\times3$ rotation matrix.
-* **Raman scattering.** Light comes in and leaves with another frequency. The mode must change the polarizability, a symmetric tensor. Its irrep must occur among the products $xx,xy,\ldots,zz$, with the character $\frac12[\chi_v(g)^2+\chi_v(g^2)]$.
+* **Raman scattering.** Light comes in and leaves with another frequency. The mode must change the polarizability, a symmetric tensor. Its irrep must occur among the products $xx,xy,\ldots,zz$, with the character $\chi_T(g)=\frac12[\chi_v(g)^2+\chi_v(g^2)]$.
 * **Silent modes** do neither.
 
 ![The optical mode of rocksalt creates a dipole and absorbs light, that of diamond changes the polarizability and scatters it](../_static/light.svg)
 
 *The same motion in two crystals. Left: ions of opposite charge create a dipole, and the light loses intensity. Right: equal atoms create no dipole, but they modulate the response of the crystal. Some light leaves with its frequency lowered or raised by that of the phonon.*
 
-The test uses the same counting formula as before, with the character $\chi_v$ of a vector or $\chi_T(g)=\frac12[\chi_v(g)^2+\chi_v(g^2)]$ of a symmetric tensor in place of the displacements. For the $P4mm$ crystal this can be done by hand:
+The counting formula does the test, with these characters in place of that of the displacements. For the $P4mm$ crystal:
 
 | $4mm$ | identity | 2 quarter turns | half turn | 2 mirrors $\perp x,y$ | 2 diagonal mirrors | decomposition |
 |---|---|---|---|---|---|---|
@@ -645,7 +642,7 @@ The last line agrees with the count by hand. The multiplicities were $5,3,3,3,8$
 
 Rocksalt absorbs infrared light: the two ions carry opposite charges and move against each other. The same motion in diamond involves two equal atoms and creates no dipole, but it changes the polarizability. In a crystal with a centre of inversion a vector is odd and a symmetric tensor is even, so no mode can be both infrared and Raman active. The cubic perovskite has three infrared modes and one silent mode.
 
-Symmetry gives permission and says nothing about strength. An allowed line can be too weak to see. In a polar crystal, the infrared modes also split into transverse and longitudinal ones, see [chapter 4](4-interpolation-strain.md#polar-crystals).
+Symmetry gives permission and says nothing about strength. An allowed line can be too weak to see. In a polar crystal, the infrared modes also split into transverse and longitudinal ones, see [chapter 4](4-interpolation.md#polar-crystals).
 
 ## Part III: several waves together
 
@@ -757,193 +754,6 @@ The first three lines are the special directions of the figure. The number of va
 
 **Several wavevectors.** A mode at $q$ has equal partners at all points of its star, and they can freeze in together. `distortions` includes them unless `star=False`. Different modes can also be combined by listing them. The tilts at $R$ and those at $M=(\frac12,\frac12,0)$, where neighbouring layers tilt alike, together give the structure $Pnma$ of many real perovskites, with a tilt of the second kind about one axis and of the first kind about the other two.
 
-## Part IV: nonsymmorphic groups
-
-*This part can be skipped on first reading.*
-
-A space group is **symmorphic** if, for some choice of origin, every translation $w$ is a lattice vector. In a nonsymmorphic group some operations contain a fractional translation that no choice of origin removes, as in a screw axis or a glide plane. Rocksalt is symmorphic and diamond is not.
-
-Do a glide twice. The reflections cancel, but the two half steps add up to a full lattice vector $T$. For a wave at $q$ this is not the identity but the phase $e^{-2\pi iq\cdot T}$. In general
-
-$$
-\Gamma_q(g)\,\Gamma_q(h)=e^{-2\pi iq\cdot T(g,h)}\,\Gamma_q(gh) .
-$$
-
-The matrices multiply like the operations only up to a phase. Such a representation is called **projective**. Books on lattice dynamics often say **multiplier representation** or ray representation, and call the phase the **multiplier**.
-
-The phases can force degeneracies. Suppose that two operations of the little group commute except for a lattice translation with the phase $-1$. Then
-
-$$
-\Gamma_q(g)\,\Gamma_q(h)=-\Gamma_q(h)\,\Gamma_q(g).
-$$
-
-Two ordinary numbers other than zero cannot satisfy $ab=-ba$, so no irrep of dimension one exists. Every level is at least doubly degenerate. This happens at $X$ in diamond:
-
-```python
-x = np.array([0.5, 0.5, 0])
-little = []
-for g in operations:
-    difference = np.linalg.inv(g.rotation).T @ x - x
-    if np.allclose(difference, difference.round()):
-        little.append(mechanical_matrix(crystal, g, x, translation_phase="cell"))
-anticommute = any(np.allclose(m @ n, -n @ m) for m in little for n in little)
-print(len(little), "operations, some anticommute:", anticommute)
-
-report = symmetry_report(crystal, x)
-print([(d, m) for _, d, m in report["irreps"]], report["n_irreducible_derivatives"])
-print(model.frequencies(x).round(3))
-```
-
-```text
-16 operations, some anticommute: True
-[(2, 1), (2, 1), (2, 1)] 3
-[25.517 25.517 32.943 32.943 38.978 38.978]
-```
-
-All irreps are two-dimensional and every branch is doubly degenerate, as seen in [chapter 1](1-lattice-dynamics.md#example-diamond-with-springs). Rocksalt has the same rotations and reflections, but its irreps at $X$ include one-dimensional ones.
-
-### Seeing the sign change
-
-<div class="lab" data-lab="nonsymmorphic">
-<img src="../_static/nonsymmorphic.svg" alt="Glide-protected band sticking at the zone boundary versus a gap opened when glide symmetry is broken, alongside the complex phase circle of glide eigenvalues.">
-</div>
-
-*A zigzag chain with the glide $g=\{m_y\mid\frac12\}$, which reflects the chain in the dashed line and shifts it by half a cell. Top: a wave on the chain. Grey arrows show the wave before the glide, coloured arrows after it, and the ring follows one atom. Bottom left: the two branches. Bottom right: the factors of the wave in the complex plane.*
-
-**Try it.**
-
-1. Set $q=0$ and apply the glide once, then twice. The lower branch does not change at all.
-2. Set $q=\frac12$ and apply the glide twice. The ring has moved by one cell, to an equivalent atom, and every arrow points the other way. This is the factor $e^{-2\pi i q}=-1$. A single glide gives $-i$ or $+i$, a shift by a quarter of a period.
-3. Look at the two branches at $q=\frac12$. They touch, because the glide and the inversion about the middle of a bond anticommute there.
-4. Raise $\Delta K$. Strong and weak bonds now alternate, and the glide exchanges them. It is no longer a symmetry, and the branches separate.
-
-The commutation relation, Schur's lemma and the counting still hold for nonsymmorphic groups, provided that the atom-dependent vectors $L_\kappa$ are kept on every leg.
-
-### Example: why rutile has only doublets at $X$
-
-Rutile ($\mathrm{TiO_2}$) has six atoms and the space group $P4_2/mnm$. Eight operations keep $X=(\frac12,0,0)$. Without their translations they form the point group $mmm$. Its operations commute, so all its irreps are one-dimensional. Yet every phonon at $X$ is doubly degenerate. The translations are the reason, and two operations are enough to see it:
-
-* the inversion $\mathcal I$, which takes $(x,y,z)$ to $(-x,-y,-z)$,
-* the glide $g$, which takes $(x,y,z)$ to $(-x+\frac12,\,y+\frac12,\,z+\frac12)$.
-
-Do both, in either order:
-
-![Inversion and glide of rutile applied in the two possible orders end one cell diagonal apart](../_static/rutile_orders.svg)
-
-*Rutile seen along $z$. The same atom is moved by the inversion and the glide. The two orders end at equivalent atoms that differ by the lattice vector $T=(1,1,1)$.*
-
-First $\mathcal I$, then $g$ gives $(x+\frac12,\,-y+\frac12,\,-z+\frac12)$. The other order gives $(x-\frac12,\,-y-\frac12,\,-z-\frac12)$. The difference is $T=(1,1,1)$, and a wave at $X$ changes by $e^{-2\pi i\,X\cdot T}=-1$ over this distance. The two matrices anticommute, and by the argument above no irrep of dimension one exists. At $\Gamma$ the phase is $+1$ and one-dimensional irreps are allowed.
-
-How many different doublets are there? The mirror $m_z$ has no translation here and commutes with all eight operations at $X$. By Schur's lemma it is $+1$ or $-1$ on a whole irrep. All atoms lie on mirror planes, at $z=0$ or $z=\frac12$. Motion in the plane is therefore even, and motion along $z$ is odd:
-
-$$
-\underbrace{6\times2}_{\text{in the plane}}=12=6\ \text{doublets},\qquad
-\underbrace{6\times1}_{\text{along }z}=6=3\ \text{doublets}.
-$$
-
-`symmetry_report` finds the same. Its entry `characters` tells the two doublets apart. A character is listed for each operation in `operations`:
-
-```python
-u = 0.305
-rutile = Crystal(
-    lattice=np.diag([4.594, 4.594, 2.959]),
-    species=["Ti", "Ti", "O", "O", "O", "O"],
-    frac=[[0, 0, 0], [0.5, 0.5, 0.5], [u, u, 0], [-u, -u, 0],
-          [0.5 - u, 0.5 + u, 0.5], [0.5 + u, 0.5 - u, 0.5]],
-    masses=[47.87, 47.87, 16.0, 16.0, 16.0, 16.0],
-)
-report = symmetry_report(rutile, [0.5, 0, 0])
-for op in report["operations"]:
-    print(np.diag(op.rotation), op.translation.round(2))
-for label, dimension, copies in report["irreps"]:
-    characters = report["characters"][label].real.round().astype(int)
-    print("dimension", dimension, "copies", copies, "characters", characters)
-```
-
-```text
-[1 1 1] [0. 0. 0.]
-[-1 -1 -1] [0. 0. 0.]
-[-1 -1  1] [0. 0. 0.]
-[ 1  1 -1] [0. 0. 0.]
-[ 1 -1 -1] [0.5 0.5 0.5]
-[-1  1  1] [0.5 0.5 0.5]
-[-1  1 -1] [0.5 0.5 0.5]
-[ 1 -1  1] [0.5 0.5 0.5]
-dimension 2 copies 6 characters [2 0 0 2 0 0 0 0]
-dimension 2 copies 3 characters [ 2  0  0 -2  0  0  0  0]
-```
-
-Each line of the first part shows the signs of $x$, $y$ and $z$ and the translation. The fourth operation is $m_z$. Its character is $+2$ for the in-plane doublets and $-2$ for the others. All operations that anticommute with another one have the character $0$.
-
-This also saves calculations. In-plane motion and motion along $z$ never mix at $X$. The force constants consist of a $6\times6$ block with 21 numbers and a $3\times3$ block with 6.
-
-### Unfolding a screw axis
-
-A threefold screw axis turns the crystal by $120^\circ$ and moves it by $c/3$ along the axis. Tellurium has such chains. A cell holds three atoms, but they are copies of one another under the screw. Seen from the screw, the repeating unit is one atom and its period is $c/3$, not $c$. A period three times shorter means a Brillouin zone three times longer.
-
-![Nine branches along a screw axis unfold into three smooth curves in a zone three times as long](../_static/screw.svg)
-
-*Springs between the atoms of threefold helices. Wavevectors lie along the axis, with $\Gamma=0$ and $A=\frac12$. Left: the ordinary zone. Colours mark the three irreps. Right: the same branches drawn one irrep after the other.*
-
-Along the axis there are three one-dimensional irreps, one for each of the three phases that the screw can give. Drawn one behind the other they join into *three* smooth curves instead of nine. This is an **extended zone scheme**. It is the easiest way to see which branches belong together, and it explains two features of the left panel.
-
-* **At $A$ the blue and orange branches meet,** with slopes that are not zero. In the unfolded picture nothing happens there. A single curve passes through, and the meeting point is only the place where we chose to fold it.
-* **At $\Gamma$ the orange and green branches meet.** They have the characters $1,\varepsilon,\varepsilon^*$ and $1,\varepsilon^*,\varepsilon$ with $\varepsilon=e^{2\pi i/3}$. One is the complex conjugate of the other: one pattern turns clockwise along the helix, the other anticlockwise. No operation of this crystal turns one into the other. Running the film backwards does, because it exchanges the irreps and maps $\Gamma$ onto itself. This is **time-reversal degeneracy**. Away from $\Gamma$ time reversal also changes $q$ to $-q$, and the two branches separate.
-
-The same idea explains the neutron intensities of [chapter 1](1-lattice-dynamics.md#seeing-phonons-with-neutrons). Along $(h,0,0)$, diamond scatters as if its zone were twice as long.
-
-### Multiplier representations and corepresentations
-
-*This section connects the chapter to the older literature. It can be skipped on first reading.*
-
-Maradudin and Vosko, Warren and Worlton, and Eckold describe nonsymmorphic crystals with **irreducible multiplier representations**. This is the same theory as ours. Only one phase is placed differently. Their matrix of an operation $g=\{W\vert w\}$ contains the fractional translation $w$ in an additional factor. In our notation it is
-
-$$
-T_q(g)=e^{2\pi i\,q\cdot w}\,\Gamma_q(g),\qquad
-T_q(g)\,T_q(h)=e^{2\pi i\,(q-W_g^{\mathsf T}q)\cdot w_h}\;T_q(gh) .
-$$
-
-The factor in the second equation is the multiplier. It is one in two cases. In a symmorphic group all $w$ vanish for a suitable origin. And for $q$ *inside* the Brillouin zone every operation of the little group returns exactly $q$, so $q-W_g^{\mathsf T}q=0$. Only on the zone boundary can this difference be a reciprocal lattice vector. The result is a useful rule: **multipliers matter only for nonsymmorphic groups on the zone boundary.** Elsewhere the irreps are those of an ordinary point group, times the factor $e^{-2\pi i\,q\cdot w}$.
-
-`mechanical_matrix` returns $T_q(g)$ by default and $\Gamma_q(g)$ with `translation_phase="cell"`. We can collect all multipliers of diamond, first inside the zone and then at $X$:
-
-```python
-def multipliers(q):
-    """Size of the little group and all phases in T(g) T(h) = phase * T(gh)."""
-    little = []
-    for g in operations:
-        difference = g.rotation.T @ q - q
-        if np.allclose(difference, difference.round()):
-            little.append(g)
-    matrix = {g.rotation.tobytes(): mechanical_matrix(crystal, g, q) for g in little}
-    phases = set()
-    for g in little:
-        for h in little:
-            product = matrix[g.rotation.tobytes()] @ matrix[h.rotation.tobytes()]
-            combined = matrix[(g.rotation @ h.rotation).tobytes()]
-            phases.add(round((np.trace(product @ combined.conj().T) / len(product)).real))
-    return len(little), sorted(phases)
-
-
-print("inside:", multipliers(np.array([0.2, 0.2, 0])))
-print("at X:", multipliers(np.array([0.5, 0.5, 0])))
-```
-
-```text
-inside: (8, [1])
-at X: (16, [-1, 1])
-```
-
-**Corepresentations.** Time reversal adds operations that take $-q$ to $q$ and conjugate the amplitudes. The little group together with them has a **multiplier corepresentation**. For the degeneracies one question about each irrep is enough: how is it related to its time-reversed partner? The literature distinguishes three kinds. They are the three cases of [Herring's criterion](#irreps-at-a-wavevector):
-
-| Kind | Herring sum | Consequence |
-|---|---|---|
-| First | $+1$ | No additional degeneracy. The block can be made real. |
-| Second | $-1$ | The irrep is paired with a copy of itself. The degeneracy doubles. |
-| Third | $0$ | Two different irreps share one frequency. |
-
-**What differs in practice.** The classical programs first determine the irreducible multiplier representations of the group and then project displacements onto them. irrephon starts from the matrices of the displacements and splits these numerically. It therefore finds only irreps that occur in the crystal, and it gives them serial numbers instead of the names in published tables. The subspaces are the same. A [comparison with spgrep](../recipes.md#compare-irreps-with-spgrep), which also determines the irreps first, agrees for all 230 space groups.
-
 ## Summary
 
 * Patterns of atomic motion are sorted by irreps. Patterns of different type do not mix, and partners share one frequency.
@@ -952,15 +762,14 @@ at X: (16, [-1, 1])
 * The frequencies at $q$, at $-q$ and at all points of the star are equal.
 * Irreducible derivatives are the coefficients of the products that symmetry allows. Characters count them.
 * Freezing in a mode lowers the symmetry. For a degenerate mode the remaining space group depends on the direction chosen among the partners.
-* In a nonsymmorphic group, fractional translations can force degeneracies on the zone boundary.
+* In a [nonsymmorphic group](nonsymmorphic.md), fractional translations can force degeneracies on the zone boundary.
 
 ## Exercises
 
 1. Three equal atoms at the corners of an equilateral triangle may also move *out of the plane*. Find the irreps of these three displacements under $C_{3v}$. How many of them are vibrations?
 2. A two-dimensional irrep occurs three times at some $q$. How many second-order irreducible derivatives belong to it if its block is real, and how many if it is complex? How many different frequencies does it give?
 3. In the triangle, why is there no cubic term $b\,xy$?
-4. Show that $ab=-ba$ for invertible matrices $a,b$ requires an even dimension.
-5. The five irreps of the point group $4mm$ have the dimensions $1,1,1,1,2$. On the line $\Gamma$–$X$ of a square lattice only the mirror that contains the line survives, besides the identity. Into what does the two-dimensional irrep, with the character $0$ for this mirror, split?
+4. The five irreps of the point group $4mm$ have the dimensions $1,1,1,1,2$. On the line $\Gamma$–$X$ of a square lattice only the mirror that contains the line survives, besides the identity. Into what does the two-dimensional irrep, with the character $0$ for this mirror, split?
 
 <details>
 <summary>Solutions</summary>
@@ -971,10 +780,8 @@ at X: (16, [-1, 1])
 
 **3.** The mirror reverses $x$ and keeps $b$ and $y$, so $b\,xy$ changes sign.
 
-**4.** Take determinants: $\det a\det b=(-1)^d\det b\det a$. This requires $(-1)^d=1$, so $d$ is even.
-
-**5.** The two irreps of the line are even ($+1$) and odd ($-1$) under the mirror. The counting gives $c_\pm=\frac12(1\cdot2\pm1\cdot0)=1$, so the pair splits into one even and one odd branch.
+**4.** The two irreps of the line are even ($+1$) and odd ($-1$) under the mirror. The counting gives $c_\pm=\frac12(1\cdot2\pm1\cdot0)=1$, so the pair splits into one even and one odd branch.
 
 </details>
 
-**Further reading.** G. Eckold, *Phonons*, International Tables for Crystallography Vol. D, chapter 2.1 (2013), [doi:10.1107/97809553602060000911](https://doi.org/10.1107/97809553602060000911), Sec. 2.1.3, applies the same tools to phonons. It continues the $P4mm$ example to explicit symmetry coordinates and shows an extended zone scheme with measured branches of $\mathrm{KLiSO_4}$. In its figure 2.1.3.10 the labels $\tau^+$ and $\tau^-$ of the two uppermost curves are exchanged. J. L. Birman, *Theory of Crystal Space Groups and Lattice Dynamics* (Springer, 1984), is the comprehensive source: Secs. 27–51 for irreps of space groups, Sec. 109 for invariants of any order, and Appendix C for the X point of diamond. M. S. Dresselhaus, G. Dresselhaus and A. Jorio, *Group Theory* (Springer, 2008), is a good first course. C. J. Howard and H. T. Stokes, Acta Cryst. B **54**, 782 (1998), work out all combinations of octahedral tilts in perovskites. The program ISODISTORT finds the distortions of a parent structure for any irrep.
+**Further reading.** G. Eckold, *Phonons*, International Tables for Crystallography Vol. D, chapter 2.1 (2013), [doi:10.1107/97809553602060000911](https://doi.org/10.1107/97809553602060000911), Sec. 2.1.3, applies the same tools to phonons. It continues the $P4mm$ example to explicit symmetry coordinates. J. L. Birman, *Theory of Crystal Space Groups and Lattice Dynamics* (Springer, 1984), is the comprehensive source. M. S. Dresselhaus, G. Dresselhaus and A. Jorio, *Group Theory* (Springer, 2008), is a good first course. C. J. Howard and H. T. Stokes, Acta Cryst. B **54**, 782 (1998), work out all combinations of octahedral tilts in perovskites. The program ISODISTORT finds the distortions of a parent structure for any irrep.

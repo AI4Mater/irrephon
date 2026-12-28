@@ -9,7 +9,7 @@ Import the public classes and functions listed here from `irrephon`. Call method
 | Start from a phonopy calculation | [Recipe](recipes.md#start-from-a-phonopy-calculation) | [Conventions](conventions.md) |
 | Load a crystal | {py:meth}`Crystal.from_poscar <irrephon.Crystal.from_poscar>` | [Lattice dynamics](theory/1-lattice-dynamics.md) |
 | See the irreps at a wavevector | {py:func}`~irrephon.symmetry_report` | [Symmetry](theory/2-symmetry.md) |
-| Tell irreps of equal dimension apart | {py:func}`~irrephon.symmetry_report`, entries `operations` and `characters` | [Rutile](theory/2-symmetry.md#example-why-rutile-has-only-doublets-at-x) |
+| Tell irreps of equal dimension apart | {py:func}`~irrephon.symmetry_report`, entries `operations` and `characters` | [Rutile](theory/nonsymmorphic.md#example-why-rutile-has-only-doublets-at-x) |
 | Find infrared and Raman active modes | {py:func}`~irrephon.symmetry_report` at $\Gamma$, entry `optical_modes` | [Optical modes](theory/2-symmetry.md#modes-that-light-can-see) |
 | Count irreducible derivatives | {py:class}`~irrephon.OrderMesh`, {py:func}`~irrephon.invariant_counts` | [Any order](theory/2-symmetry.md#any-order) |
 | Compare derivatives with a published table | {py:class}`~irrephon.SymmetryCoordinates` | [Coordinates](theory/2-symmetry.md#choice-of-coordinates) |
@@ -19,14 +19,14 @@ Import the public classes and functions listed here from `irrephon`. Call method
 | Follow branches along a path | {py:func}`~irrephon.band_structure` | [Branches](theory/2-symmetry.md#following-a-branch) |
 | Find the structures that an unstable mode can lead to | {py:func}`~irrephon.mode_patterns`, then {py:func}`~irrephon.distortions` | [Freezing in](theory/2-symmetry.md#freezing-in-a-mode) |
 | Check or restore rotational invariance | {py:func}`~irrephon.invariance_residual`, {py:func}`~irrephon.enforce_invariance` | [Rotations](theory/1-lattice-dynamics.md#turning-the-crystal) |
-| Include LO–TO splitting | {py:meth}`HarmonicModel.from_full <irrephon.HarmonicModel.from_full>` | [Polar crystals](theory/4-interpolation-strain.md#polar-crystals) |
+| Include LO–TO splitting | {py:meth}`HarmonicModel.from_full <irrephon.HarmonicModel.from_full>` | [Polar crystals](theory/4-interpolation.md#polar-crystals) |
 | Compute a density of states | {py:func}`~irrephon.density_of_states` | [Phonons](theory/1-lattice-dynamics.md#harmonic-phonons) |
 | Get free energy, heat capacity and atomic displacements | {py:func}`~irrephon.thermal_properties` | [Temperature](theory/1-lattice-dynamics.md#vibrations-at-a-temperature) |
 | Get thermal expansion, elastic constants and sound velocities | {py:class}`~irrephon.Quasiharmonic` | [Guide](QUASIHARMONIC.md) |
-| Get Grüneisen parameters | {py:class}`~irrephon.StrainResponse` | [Strain](theory/4-interpolation-strain.md#strain) |
-| Get linewidths and lifetimes | {py:meth}`SelfEnergy.linewidth <irrephon.SelfEnergy.linewidth>`, then `.hwhm` and `.lifetime_ps` for one temperature | [Linewidth](theory/5-interactions-transport.md#linewidth) |
+| Get Grüneisen parameters | {py:class}`~irrephon.StrainResponse` | [Strain](theory/5-strain.md#strain) |
+| Get linewidths and lifetimes | {py:meth}`SelfEnergy.linewidth <irrephon.SelfEnergy.linewidth>`, then `.hwhm` and `.lifetime_ps` for one temperature | [Linewidth](theory/6-interactions-transport.md#linewidth) |
 | Predict neutron intensities | {py:func}`~irrephon.phonon_scattering` | [Neutrons](theory/1-lattice-dynamics.md#seeing-phonons-with-neutrons) |
-| Get thermal conductivity | {py:meth}`Transport.solve <irrephon.Transport.solve>` | [Conductivity](theory/5-interactions-transport.md#thermal-conductivity) |
+| Get thermal conductivity | {py:meth}`Transport.solve <irrephon.Transport.solve>` | [Conductivity](theory/6-interactions-transport.md#thermal-conductivity) |
 
 The [tutorial](tutorial.md) builds two models from the same force calculator.
 

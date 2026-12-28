@@ -2,7 +2,7 @@
 
 Start with the force constants, include the macroscopic electric field for a polar insulator, then use the phonon frequencies to count the modes in each frequency interval.
 
-**Before you start.** [Harmonic phonons](theory/1-lattice-dynamics.md#harmonic-phonons) defines the dynamical matrix. For insulators with charged ions read [Polar crystals](theory/4-interpolation-strain.md#polar-crystals) as well.
+**Before you start.** [Harmonic phonons](theory/1-lattice-dynamics.md#harmonic-phonons) defines the dynamical matrix. For insulators with charged ions read [Polar crystals](theory/4-interpolation.md#polar-crystals) as well.
 
 **In short.** Use `HarmonicModel(crystal, pairs)` for a nonpolar crystal or a metal, and `HarmonicModel.from_full(...)` with Born charges and the dielectric tensor for a polar insulator. Call `frequencies(q)` for the phonons. Negative values stand for imaginary frequencies.
 

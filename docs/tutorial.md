@@ -1,10 +1,8 @@
 # Tutorial
 
-We will calculate forces in a crystal whose energy we know, then use only those forces and the crystal symmetry to recover its vibrations. We can then compare the frequencies predicted from cubic derivatives under strain with frequencies calculated directly in the strained crystal. The example uses a spring model and runs without electronic-structure software. With DFT you would supply calculated forces, check their numerical convergence and repeat the calculation on larger supercells before interpreting the results.
+We calculate forces in a crystal whose energy we know. From these forces and the crystal symmetry alone we then recover its phonons, Grüneisen parameters, linewidths and thermal conductivity. The example uses a spring model, so you need no electronic-structure software.
 
-**Before you start.** [Install irrephon](installation.md). Open a fresh Python session or notebook in that environment. Run each block once, in order. The blocks marked as output show what to expect.
-
-The code blocks run in order. Each step links to the theory behind it. If words such as *irreducible derivative* or *supercell* are new to you, read [the method on a chain](theory/0-chain.md) first. It does the same calculation on a chain, by hand.
+**Before you start.** [Install irrephon](installation.md) and open a fresh Python session or notebook. Run the blocks in order and compare with the printed output. Each step links to the theory behind it. If words such as *irreducible derivative* or *supercell* are new to you, read [the method on a chain](theory/0-chain.md) first. It does the same calculation on a chain, by hand.
 
 ## 1. A crystal and its forces
 
@@ -41,13 +39,13 @@ print(len(bonds), "bond ends per cell")
 32 bond ends per cell
 ```
 
-**Check the count.** Each atom has four first neighbours and twelve second neighbours. Two atoms give 32 directed bond ends. We visit each physical bond from both ends because each pass adds the force only to the atom at the starting end. An energy sum over the same list would need a factor of $\frac12$.
+**Check the count.** Each atom has four first and twelve second neighbours, so two atoms give 32 bond ends. Every bond appears twice, once for the force on each of its atoms.
 
 A Morse spring with the well depth $D$ and the inverse range $a$, stretched by $\delta$, has the energy $D(1-z)^2$ with $z=e^{-a\delta}$, measured from the minimum. Its derivative with respect to the bond length is $2Da\,(1-z)\,z$. This is `pull` below. A stretched bond has $z<1$, so it pulls atom $i$ towards its neighbour. At the rest length $z=1$ and the force vanishes.
 
 The package asks for forces through a function `forces(S, u)`. `S` is the supercell matrix and `u` holds Cartesian displacements in $\mathrm{Å}$ with the shape (cells, atoms, 3). The cells follow the order of `cells_in_supercell(S)`. The function returns forces in $\mathrm{eV}/\mathrm{Å}$ with the same shape.
 
-**Periodic neighbours.** A bond can cross the supercell boundary. The dictionary `index` finds the stored copy of its far end. In supercell coordinates, equivalent cells differ by integers. Multiplying by the cell count `n` makes the coordinates integers, and taking the remainder modulo `n` gives equivalent cells the same key. We wrap the index used to fetch a displacement while retaining the original bond vector for its direction and length.
+A bond can cross the boundary of the supercell. The dictionary `index` then finds the stored copy of its far end.
 
 ```python
 def forces(S, u, crystal=crystal):
@@ -184,11 +182,11 @@ condition number: 122
 relative residual below 1e-5: True
 ```
 
-The condition number says that relative errors in the forces may be amplified by up to two orders of magnitude. The forces here are exact to rounding. With DFT forces, reduce it with `extra_patterns` and `trials`, and pass the force error as `force_atol` to see the effect on the coefficients.
+The condition number says that relative errors in the forces may be amplified by up to two orders of magnitude. With DFT forces, reduce it with `extra_patterns` and `trials`, and pass the force error as `force_atol` to see the effect on the coefficients.
 
 ## 6. Grüneisen parameters, checked independently
 
-Theory: [strain](theory/4-interpolation-strain.md#strain).
+Theory: [strain](theory/5-strain.md#strain).
 
 The cubic tensor predicts how frequencies change with volume.
 
@@ -228,7 +226,7 @@ The two routes agree. With DFT forces the same comparison tests supercell size a
 
 ## 7. Linewidths
 
-Theory: [three-phonon collisions](theory/5-interactions-transport.md#three-phonon-collisions).
+Theory: [three-phonon collisions](theory/6-interactions-transport.md#three-phonon-collisions).
 
 ```python
 from irrephon import SelfEnergy
@@ -248,7 +246,7 @@ The widths grow with temperature, in proportion to $T$ at the upper end. The mes
 
 ## 8. Thermal conductivity
 
-Theory: [thermal conductivity](theory/5-interactions-transport.md#thermal-conductivity).
+Theory: [thermal conductivity](theory/6-interactions-transport.md#thermal-conductivity).
 
 ```python
 from irrephon import Transport

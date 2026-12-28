@@ -1,6 +1,6 @@
 # Reading Fu's paper and thesis
 
-Why does a graphene supercell with six atoms need only **six harmonic and twelve cubic derivatives**? By the end of this page you should be able to explain both counts, read an entry in Table I and recognise the same derivative in the energy expansion.
+Why does a graphene supercell with six atoms need only **six harmonic and twelve cubic derivatives**? This page explains both counts and shows how to read an entry in Table I.
 
 Keep these references open alongside the [graphene example](#graphene-step-by-step).
 
@@ -263,13 +263,13 @@ Choose the first two wavevectors freely. Momentum conservation fixes the third u
 | $[K,K,K]$ and its conjugate | 2 | 4 | 2 | 6 |
 | **Total** | **9** | **8** | **4** | **12** |
 
-The **second column counts arrangements of wavevectors**. The **last column counts independent energy coefficients**. They answer different questions. For example, three distinct wavevectors have six orderings, but permutation symmetry relates their tensors. The five independent coefficients come from the allowed products of displacement patterns.
+The **second column counts arrangements of wavevectors**, the **last column independent energy coefficients**. Three distinct wavevectors have six orderings, but permutation symmetry relates their tensors.
 
 You can reconstruct the two middle columns from Table I. Reflection in the graphene plane reverses the out-of-plane patterns $B_{2g}$ and $E''$. An invariant product contains an even number of these factors. For the mixed triple, one term pairs $B_{2g}$ with $E'$ and $E''$, and another pairs $E_{2g}$ with two $E''$ factors. The other three terms are entirely in plane. The same test on the three-corner terms gives four in-plane and two mixed terms. Equation (24) keeps only the eight in-plane derivatives.
 
 ### Check the counts with irrephon
 
-Run this example after [installing the package](../README.md#installation). It needs the structure and symmetry alone. No force data enter the count.
+The count needs the structure alone, no forces.
 
 ```python
 import numpy as np
@@ -343,20 +343,20 @@ In the remaining terms, “c.c.” adds the complex conjugate. For a real displa
 
 **Real and complex amplitudes (Eq. 41).** Atoms move by real amounts, while $u_q$ is complex. The cosine and sine combinations $u_{q^c}$ and $u_{q^s}$ are real waves that can be frozen into a supercell. For distinct $q$ and $-q$, each real standing wave combines both. Even a lone irreducible derivative (LID) measurement can therefore probe more than one coefficient.
 
-**One measurement for 33 derivatives.** For rocksalt with $\hat{\mathbf S}_{BZ}=2\hat{\mathbf 1}$ the paper states that a single measurement determines all 33 cubic derivatives. Sixteen atoms give 48 force components. Zero net force removes three, leaving at most 45 independent equations. That upper bound makes one measurement plausible. Appendix A confirms that one pattern suffices in the full eight-cell supercell (SS-BID). It also shows that two measurements suffice in a four-cell supercell if the $[\Gamma,L,L]$ and $[L_a,L_b,X_z]$ derivatives are fitted together. [Chapter 3](theory/3-measurement.md#designs) shows a third choice, a hierarchical design with three patterns split between two cell sizes.
+**One measurement for 33 derivatives.** For rocksalt with $\hat{\mathbf S}_{BZ}=2\hat{\mathbf 1}$ the paper states that a single measurement determines all 33 cubic derivatives. Sixteen atoms give 48 force components. Zero net force removes three, which leaves up to 45 equations, enough for 33 unknowns. Appendix A confirms that one pattern suffices in the full eight-cell supercell (SS-BID). It also shows that two measurements suffice in a four-cell supercell if the $[\Gamma,L,L]$ and $[L_a,L_b,X_z]$ derivatives are fitted together. [Chapter 3](theory/3-measurement.md#designs) shows a third choice, a hierarchical design with three patterns split between two cell sizes.
 
 **Where the acoustic sum rule enters (Sec. II F).** The uniform translations at $\Gamma$ are left out of the list of patterns. No derivative with respect to them ever appears.
 
-**Data points and lines (Fig. 3).** The dots are frequencies computed on the mesh. The curves interpolate between them. Agreement at the dots tests the transform but cannot establish accuracy between them. The label $12\hat{\mathbf 1}$ means 12 divisions along each in-plane direction, giving 144 wavevectors. Compare the [figure in chapter 4](theory/4-interpolation-strain.md#from-the-mesh-to-real-space).
+**Data points and lines (Fig. 3).** The dots are frequencies computed on the mesh. The curves interpolate between them. Agreement at the dots tests the transform but cannot establish accuracy between them. The label $12\hat{\mathbf 1}$ means 12 divisions along each in-plane direction, giving 144 wavevectors. Compare the [figure in chapter 4](theory/4-interpolation.md#from-the-mesh-to-real-space).
 
 ## Conventions and known differences
 
 * **Transposed matrices.** Transpose a nonsymmetric $\hat{\mathbf S}$ from the paper before you use it in the package.
 * **Fourier phases.** PRB Eq. (10) reconstructs a displacement with a positive phase. Differentiating with respect to its wave amplitude gives the same positive phase in the transform from real-space force constants to the dynamical tensor. The package uses that sign and a negative sign for the inverse. As printed, Eq. (26) uses a positive sign for the inverse and Eq. (30) a negative sign for the forward transform. Reversing every wavevector relates the two conventions. For real Cartesian force constants this conjugates the Fourier tensor and leaves the harmonic frequencies unchanged.
 * **Partner conventions.** Changing a partner's sign changes any derivative in which that partner occurs an odd number of times. A rotation among degenerate partners can mix components. Align the basis and the coupling coefficients before comparing signed entries. The [named derivatives guide](IRREDUCIBLE.md) documents two sign rules inferred from the graphene comparison.
-* **Interaction energies.** For $N_q$ integration points, the cubic prefactor in thesis Eq. (5.3) is $1/\sqrt{N_q}$. At quartic order the package uses $1/N_q$. The [derivation](theory/5-interactions-transport.md#phonon-operators) counts one factor from the cell sum and one inverse square root per phonon.
+* **Interaction energies.** For $N_q$ integration points, the cubic prefactor in thesis Eq. (5.3) is $1/\sqrt{N_q}$. At quartic order the package uses $1/N_q$. The [derivation](theory/6-interactions-transport.md#phonon-operators) counts one factor from the cell sum and one inverse square root per phonon.
 * **Frequency shifts.** The loop in thesis Eq. (5.5) prints $2\bar n-1$. The package uses $2\bar n+1$, which includes zero-point motion. The [self-energy guide](SELF_ENERGY.md#real-part-and-differences-from-printed-eq-55) gives the bubble denominators and signs used in the code and the single-oscillator check.
-* **Lifetimes.** Thesis Eq. (5.7) writes $\tau=1/\Gamma$. In irrephon, $\Gamma$ is the half width in cyclic $\mathrm{THz}$. Convert to angular frequency and double the amplitude decay rate to obtain the [population lifetime](theory/5-interactions-transport.md#factors-of-two) in picoseconds, $\tau=1/(4\pi\Gamma)$.
-* **Symmorphic groups.** Graphene, rocksalt and cubic $\mathrm{ZrO_2}$, the three materials of the paper, have symmorphic groups. The package also handles [nonsymmorphic ones](theory/2-symmetry.md#part-iv-nonsymmorphic-groups).
+* **Lifetimes.** Thesis Eq. (5.7) writes $\tau=1/\Gamma$. In irrephon, $\Gamma$ is the half width in cyclic $\mathrm{THz}$. Convert to angular frequency and double the amplitude decay rate to obtain the [population lifetime](theory/6-interactions-transport.md#factors-of-two) in picoseconds, $\tau=1/(4\pi\Gamma)$.
+* **Symmorphic groups.** Graphene, rocksalt and cubic $\mathrm{ZrO_2}$, the three materials of the paper, have symmorphic groups. The package also handles [nonsymmorphic ones](theory/nonsymmorphic.md).
 
 The [coverage table](FU_COVERAGE.md) lists every figure and table of both works and how far the package reproduces it.

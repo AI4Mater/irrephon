@@ -172,6 +172,26 @@ const physics = (() => {
     return { extension, stiffness, frequency, gamma: -g / K };
   }
 
+  // Chapter 5: the chain in the quasiharmonic approximation. Energies in eV per cell, strain s, period 4 Å.
+  const REST = Array.from({ length: 50 }, (_, i) => chain((i + 0.5) / 50).map((m) => m.frequency)).flat();
+  function quasiharmonic(temperature, g) {
+    const h = 4.135667696e-3, kT = 8.617333e-5 * temperature;
+    const still = (s) => 4 * K * s * s + 8 * g * s ** 3 / 3;
+    const scale = (s) => Math.sqrt(1 + 2 * g * s / K);
+    const phonons = (s) => REST.reduce((sum, f) => {
+      const e = h * f * scale(s);
+      return sum + e / 2 + (kT ? kT * Math.log(1 - Math.exp(-e / kT)) : 0);
+    }, 0) / 50;
+    const slope = (s) => 8 * K * s + 8 * g * s * s + g / (K + 2 * g * s) * REST.reduce((sum, f) => {
+      const e = h * f * scale(s);
+      return sum + e * (0.5 + (kT ? 1 / Math.expm1(e / kT) : 0));
+    }, 0) / 50;
+    let a = -0.02, b = 0.03;                   // the slope changes sign once in this range
+    for (let k = 0; k < 40; k++) { const m = (a + b) / 2; if (slope(m) < 0) a = m; else b = m; }
+    const strain = (a + b) / 2, d = 1e-5;
+    return { still, phonons, strain, stiffness: (slope(strain + d) - slope(strain - d)) / (2 * d) };
+  }
+
   // 1D RTA weight C v² τ in units of k_B nm²/ps. For period a, v = a df/dq.
   function heat(q, branch, temperature, lifetime) {
     const f = (p) => chain(p)[branch].frequency;
@@ -393,7 +413,7 @@ const physics = (() => {
     return { kind, n, A, S, toCart, copies, shortest, minDist, poly, shared, single, q };
   }
 
-  // Chapter 4: Internal atomic relaxation under strain on a dimerized chain (K1 != K2).
+  // Chapter 5: Internal atomic relaxation under strain on a dimerized chain (K1 != K2).
   function relaxation(strainPct, ratio, z) {
     const s = strainPct / 100, k2 = 4.0, k1 = k2 * ratio, m = 20.0;
     const g1 = -6 * k1, g2 = -6 * k2; // proportional cubic anharmonicity: gamma_clamped = 6
@@ -437,7 +457,7 @@ const physics = (() => {
     };
   }
 
-  // Chapter 5: Self-energy diagrams (bubble, tadpole, loop) and Lorentzian spectral peak.
+  // Chapter 6: Self-energy diagrams (bubble, tadpole, loop) and Lorentzian spectral peak.
   const H_THZ = 4.135667696e-3, KB_EV = 8.617333262e-5;
   function bose(freq, temp) {
     if (temp <= 1e-6) return 0;
@@ -462,7 +482,7 @@ const physics = (() => {
     return { f0, gamma, fwhm: 2 * gamma, bubble, tadpole, loop, total, shifted: f0 + total, spectral };
   }
 
-  // Chapter 5: Exact two-channel Chaput LBTE vs RTA with Normal (gammaN) and Umklapp (gammaU) rates.
+  // Chapter 6: Exact two-channel Chaput LBTE vs RTA with Normal (gammaN) and Umklapp (gammaU) rates.
   function lbte(gammaN, gammaU, vRatio = 0.4) {
     const v1 = 1.0, v2 = vRatio;
     const diagRate = gammaU + 0.5 * gammaN;
@@ -631,7 +651,7 @@ const physics = (() => {
     return { gamma: turnInto(gamma), phi: turnInto(phi) };
   }
 
-  return { triangleBlocks, phases, star, cells, repeating, strained, heat, LIGHT, HEAVY, K, chain, fold, amplitudes, coupling, decays, size, turn, mul, morseForce, morseStiffness,
+  return { triangleBlocks, phases, star, cells, repeating, strained, quasiharmonic, heat, LIGHT, HEAVY, K, chain, fold, amplitudes, coupling, decays, size, turn, mul, morseForce, morseStiffness,
     stiffness, longitudinal, CORNERS, PATTERNS, ray, matrix, act, operate, expand,
     schur, nonsymmorphic, glided, hierarchy, wignerseitz, relaxation, selfenergy, lbte,
     P4MM_POS, P4MM_OPS, P4MM_IRREPS, projectP4mm, crossing,
@@ -699,7 +719,7 @@ if (typeof document !== "undefined") (() => {
 
   // LaTeX in the figures. Changes are collected per frame, and wait until MathJax has loaded.
   const typesetQueue = new Set();
-  let typesetTimer = null, typesetChain = Promise.resolve(), typesetTries = 0;
+  let typesetTimer = null, typesetChain = Promise.resolve(), typesetTries = 0, pageDone = null;
   function flushTypeset() {
     typesetTimer = null;
     const mj = window.MathJax;
@@ -710,7 +730,8 @@ if (typeof document !== "undefined") (() => {
     const batch = [...typesetQueue];
     typesetQueue.clear();
     typesetChain = typesetChain
-      .then(() => mj.startup && mj.startup.promise)
+      // Let the page finish first. MathJax 4.1 can leave this promise pending for good, so do not wait longer than a second.
+      .then(() => pageDone ||= Promise.race([mj.startup && mj.startup.promise, new Promise((done) => setTimeout(done, 1000))]))
       .then(() => {
         const live = batch.filter((el) => el.isConnected);
         if (!live.length) return undefined;
@@ -1203,7 +1224,7 @@ if (typeof document !== "undefined") (() => {
     lab.update();
   };
 
-  // Chapter 5: energy, momentum and symmetry in a decay
+  // Chapter 6: energy, momentum and symmetry in a decay
 
   labs.decay = (root) => {
     const lab = new Lab(root, "Can this optical phonon decay into two acoustic ones?", [720, 340]);
@@ -1246,7 +1267,7 @@ if (typeof document !== "undefined") (() => {
     lab.update();
   };
 
-  // Chapter 5: normal and Umklapp processes
+  // Chapter 6: normal and Umklapp processes
 
   labs.umklapp = (root) => {
     const lab = new Lab(root, "Add two wavevectors", [720, 400]);
@@ -1413,7 +1434,7 @@ if (typeof document !== "undefined") (() => {
     lab.update();
   };
 
-  // Chapter 4: the slope of tension gives the stiffness at the current length.
+  // Chapter 5: the slope of tension gives the stiffness at the current length.
   labs.strain = (root) => {
     const lab = new Lab(root, "How does stretching a bond change its vibration?", [700, 302]);
     lab.slider("strain", "Length change \\(s\\)", [-3,3,0.1], 1, v => fixed(v,1)+"%");
@@ -1445,7 +1466,41 @@ if (typeof document !== "undefined") (() => {
     lab.update();
   };
 
-  // Chapter 5: compare the velocity with the mode's contribution to heat flow.
+  // Chapter 5: the free energy chooses the length of the chain
+  labs.expansion = (root) => {
+    const lab = new Lab(root, "Which length does the warm chain choose?", [720, 335]);
+    lab.slider("temp", "Temperature \\(T\\) (\\(\\mathrm{K}\\))", [0, 800, 20], 400, String);
+    lab.slider("cubic", "Cubic coefficient \\(g\\) (\\(\\mathrm{eV/Å^3}\\))", [-15, 15, 5], -15, String);
+    const g = lab.layer();
+    lab.update = () => {
+      clear(g);
+      const { temp, cubic } = lab.values, now = P.quasiharmonic(temp, cubic);
+      const { still, phonons, strain, stiffness } = now;
+      const [x, y] = axes(g, [60, 66, 270, 205], { x: [-1.5, 1.5], y: [-6, 10],
+        xticks: ticks(-1, 0, 1), yticks: ticks(-5, 0, 5, 10), xlabel: "strain (%)", ylabel: "energy − energy at s = 0 (meV)" });
+      const [X, Y] = axes(g, [430, 66, 260, 205], { x: [0, 800], y: [-1.5, 1.5],
+        xticks: ticks(0, 400, 800), yticks: ticks(-1, 0, 1), xlabel: "temperature (K)", ylabel: "strain at the minimum (%)" });
+      const grid = Array.from({ length: 61 }, (_, i) => (i - 30) / 2000), start = phonons(0);
+      const shown = (f) => grid.map((s) => [s, 1000 * f(s)]).filter(([, e]) => e <= 10 && e >= -6).map(([s, e]) => [x(100 * s), y(e)]);
+      curve(g, shown(still), GREY);
+      curve(g, shown((s) => phonons(s) - start), AQUA);
+      curve(g, shown((s) => still(s) + phonons(s) - start), BLUE, { "stroke-width": 3 });
+      line(g, X(0), Y(0), X(800), Y(0), PALE);
+      curve(g, Array.from({ length: 21 }, (_, i) => [X(40 * i), Y(100 * P.quasiharmonic(40 * i, cubic).strain)]), BLUE);
+      const spots = [[x(100 * strain), y(1000 * (still(strain) + phonons(strain) - start))], [X(temp), Y(100 * strain)]];
+      for (const [cx, cy] of spots) draw(g, "circle", { cx, cy, r: 6, fill: ORANGE, stroke: INK });
+      label(g, 60, 20, "crystal at rest", { fill: GREY });
+      label(g, 175, 20, "phonons", { fill: AQUA });
+      label(g, 250, 20, "sum", { fill: BLUE, "font-weight": 700 });
+      label(g, 430, 20, "Length " + fixed(4 * (1 + strain), 4) + " Å   ·   stiffness " + fixed(stiffness, 1) + " eV", { "font-weight": 700 });
+      lab.say(cubic === 0 ? "Ideal springs. The phonon part is flat, and the chain keeps its length at every temperature."
+        : temp === 0 ? "Even at \\(T=0\\) the zero-point motion pushes. The minimum is not at zero strain."
+          : cubic < 0 ? "The phonons gain free energy when the chain is longer. The minimum lies where this gain balances the springs."
+            : "These springs get stiffer when stretched. The chain shrinks when it is heated.");
+    };
+    lab.update();
+  };
+  // Chapter 6: compare the velocity with the mode's contribution to heat flow.
   labs.heat = (root) => {
     const lab = new Lab(root, "Which modes carry heat?", [700, 310]);
     lab.choice("branch","Branch",["acoustic","optical"],"acoustic");
@@ -1882,7 +1937,7 @@ if (typeof document !== "undefined") (() => {
     lab.update();
   };
 
-  // Chapter 4: Internal atomic relaxation under strain (dimerized chain K1 != K2)
+  // Chapter 5: Internal atomic relaxation under strain (dimerized chain K1 != K2)
   labs.relaxation = (root) => {
     const lab = new Lab(root, "Internal relaxation under strain", [720, 360]);
     lab.slider("strain", "Strain \\(s\\)", [-3, 3, 0.2], 2.0, (v) => fixed(v, 1) + "%");
@@ -1951,7 +2006,7 @@ if (typeof document !== "undefined") (() => {
     lab.update();
   };
 
-  // Chapter 5: Self-energy diagrams (bubble, tadpole, loop) and spectral peak
+  // Chapter 6: Self-energy diagrams (bubble, tadpole, loop) and spectral peak
   labs.selfenergy = (root) => {
     const lab = new Lab(root, "Self-energy diagrams, bubble–loop cancellation and the spectral line", [720, 355]);
     lab.slider("temp", "Temperature \\(T\\) (\\(\\mathrm{K}\\))", [0, 800, 20], 300, String);
@@ -2037,7 +2092,7 @@ if (typeof document !== "undefined") (() => {
     lab.update();
   };
 
-  // Chapter 5: RTA vs full LBTE collective phonon flow
+  // Chapter 6: RTA vs full LBTE collective phonon flow
   labs.lbte = (root) => {
     const lab = new Lab(root, "Normal and Umklapp collisions", [720, 345]);
     lab.slider("gn", "Normal rate \\(\\gamma_N\\) (\\(\\mathrm{ps}^{-1}\\))", [0, 12, 0.2], 4.0, (v) => fixed(v, 1));
@@ -2370,7 +2425,7 @@ if (typeof document !== "undefined") (() => {
     lab.update();
   };
 
-  // Chapter 5: half width, amplitude and population
+  // Chapter 6: half width, amplitude and population
 
   labs.widths = (root) => {
     const lab = new Lab(root, "Half width and the population lifetime", [720, 320]);

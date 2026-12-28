@@ -77,7 +77,7 @@ Some results can differ between two correct programs, or between two versions of
 
 | Arbitrary | Compare instead |
 |---|---|
-| Names and order of irreps (`Λ1`, `Λ2`, …) | Dimension, number of copies and [characters](theory/2-symmetry.md#example-why-rutile-has-only-doublets-at-x) |
+| Names and order of irreps (`Λ1`, `Λ2`, …) | Dimension, number of copies and [characters](theory/nonsymmorphic.md#example-why-rutile-has-only-doublets-at-x) |
 | Phase or sign of an eigenvector | The projector $e\,e^\dagger$ |
 | Eigenvectors inside a degenerate set | The projector on the whole set, $\sum_j e_j e_j^\dagger$ |
 | Partners of a degenerate irrep, and with them the signs of some cubic derivatives | [Named coordinates](IRREDUCIBLE.md) |

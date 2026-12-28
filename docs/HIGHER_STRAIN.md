@@ -2,7 +2,7 @@
 
 The volume Grüneisen parameter $\gamma=-\partial\ln\omega/\partial\ln V$ measures the fractional change in a mode frequency $\omega$ as the volume $V$ changes. How quickly does that slope change? This guide computes derivatives of $\omega$ and $\omega^2$ through third order and shows how to specify the strain path.
 
-**Before you start.** Read [Strain](theory/4-interpolation-strain.md#strain) and the guide on [Grüneisen parameters](GRUNEISEN.md). The $r$-th strain derivative needs the energy derivatives up to order $r+2$: cubic terms for the first, quartic for the second, quintic for the third.
+**Before you start.** Read [Strain](theory/5-strain.md#strain) and the guide on [Grüneisen parameters](GRUNEISEN.md). The $r$-th strain derivative needs the energy derivatives up to order $r+2$: cubic terms for the first, quartic for the second, quintic for the third.
 
 **In short.** An *identity strain* stretches the crystal equally in all directions. Two questions have to be settled before numbers can be compared: which strain variable is used (`"trace"` or `"log"`), and whether the atoms relax inside the strained cell. The first section answers the first question, and [contraction and relaxation](#contraction-and-relaxation) the second.
 

@@ -291,13 +291,46 @@ def scattering_figure():
     save(figure, "scattering")
 
 
+def expansion_figure():
+    """Quasiharmonic chain of chapter 5: free energy against strain, and the minimum against temperature."""
+    h, boltzmann, cubic = 4.135667696e-3, 8.617333e-5, -15.0
+    rest = np.array([chain((n + 0.5) / 100) for n in range(100)])
+    s = np.linspace(-0.006, 0.022, 1401)
+    static = 4 * K * s**2 + 8 * cubic * s**3 / 3
+
+    def free(t):
+        f = rest[..., None] * np.sqrt(1 + 2 * cubic * s / K)
+        thermal = boltzmann * t * np.log(1 - np.exp(-h * f / (boltzmann * t))) if t else 0
+        return static + (h * f / 2 + thermal).sum(axis=(0, 1)) / len(rest)
+
+    def minimum(t):
+        return np.interp(0, np.gradient(free(t), s), s)
+
+    figure, (left, right) = plt.subplots(1, 2, figsize=(9, 3.6))
+    left.plot(100 * s, 1000 * static, color=GREY, ls="--", lw=1.5)
+    left.text(1.72, 7.6, "at rest", color=GREY, ha="right")
+    for t, color in ((0, AQUA), (400, BLUE), (800, ORANGE)):
+        energy, best = free(t), minimum(t)
+        start = np.interp(0, s, energy)
+        left.plot(100 * s, 1000 * (energy - start), color=color)
+        left.plot(100 * best, 1000 * (np.interp(best, s, energy) - start), "o", color=color)
+        left.text(2.22, 1000 * (energy[-1] - start), f"{t} K", color=color, va="center")
+        right.plot(t, 100 * best, "o", color=color, zorder=3)
+    grid = np.linspace(0, 800, 41)
+    right.plot(grid, [100 * minimum(t) for t in grid], color=INK)
+    left.set(xlabel="strain (%)", ylabel="$F(T,s)-F(T,0)$ (meV per cell)", xlim=(-0.6, 2.2), ylim=(-4, 9))
+    right.set(xlabel="temperature (K)", ylabel="strain at the minimum (%)", xlim=(0, 820), ylim=(0, 1.3))
+    figure.tight_layout()
+    save(figure, "expansion")
+
+
 def workflow_figure():
     figure, axis = plt.subplots(figsize=(10, 3.3))
     boxes = {
         "crystal": (0, 1, "crystal\n+ mesh"), "count": (2.1, 1, "count the\nindependent\nnumbers"),
         "design": (4.2, 1, "choose\ndisplaced\nsupercells"), "forces": (6.3, 1, "forces\nfrom DFT"),
         "fit": (8.4, 1, "fit and\ncheck"), "phonons": (4.2, -1, "phonons,\nDOS"),
-        "strain": (6.3, -1, "Grüneisen\nparameters"), "transport": (8.4, -1, "linewidths,\nconductivity"),
+        "strain": (6.3, -1, "strain,\nexpansion"), "transport": (8.4, -1, "linewidths,\nconductivity"),
     }
     for name, (x, y, text) in boxes.items():
         color = ORANGE if name == "forces" else BLUE if y > 0 else AQUA
@@ -309,7 +342,7 @@ def workflow_figure():
     axis.plot([4.2, 8.4], [0, 0], color=GREY, lw=1.5)
     for x in (4.2, 6.3):
         arrow(axis, (x, 0), (x, -0.35), GREY, 1.5)
-    for x, y, text in ((2.1, 1.72, "Chapters 1 and 2"), (5.25, 1.72, "Chapter 3"), (2.95, -1, "Chapters 4 and 5")):
+    for x, y, text in ((2.1, 1.72, "Chapters 1 and 2"), (5.25, 1.72, "Chapter 3"), (2.95, -1, "Chapters 4 to 6")):
         axis.text(x, y, text, ha="center" if y > 0 else "right", va="center", color=GREY)
     axis.set(xlim=(-0.9, 9.3), ylim=(-1.7, 1.95))
     bare(axis)
@@ -1386,7 +1419,7 @@ if __name__ == "__main__":
     for draw in (blocks_figure, two_steps_figure, ellipse_figure, tilt_figure, rutile_orders_figure, position_vectors_figure, bond_symmetry_figure, projection_figure, compatibility_figure,
                  spring_block_figure, dispersion_figure, ladder_figure, cell_phase_figure, surface_figure, by_hand_figure,
                  screw_figure, light_figure, neutron_figure, crossing_figure, thermal_figure, chain_figure, waves_figure, triangle_figure, star_figure, error_figure, tail_figure,
-                 folding_figure, loto_figure, scattering_figure, workflow_figure,
+                 folding_figure, loto_figure, expansion_figure, scattering_figure, workflow_figure,
                  schur_figure, nonsymmorphic_figure, hierarchy_figure, wignerseitz_figure,
                  relaxation_figure, selfenergy_figure, lbte_figure):
         draw()

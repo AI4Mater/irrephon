@@ -79,7 +79,7 @@ print(model.frequencies([0.13, 0.21, 0.34]).round(3))
 
 `model` now works with every function of the [API](api.md#force-constants-and-phonons) that takes a harmonic model.
 
-* **Polar crystals.** Load the force constants with `is_nac=False` as shown. Then add the charges: `HarmonicModel.from_full(crystal, pairs, supercell, born, dielectric)`, where `pairs` is the result of `pairs_from_mesh`. See [Polar crystals](theory/4-interpolation-strain.md#polar-crystals).
+* **Polar crystals.** Load the force constants with `is_nac=False` as shown. Then add the charges: `HarmonicModel.from_full(crystal, pairs, supercell, born, dielectric)`, where `pairs` is the result of `pairs_from_mesh`. See [Polar crystals](theory/4-interpolation.md#polar-crystals).
 * **Broken symmetry.** Some functions refuse force constants that lack the symmetry of the crystal. Average them with `symmetrize_force_constants` from `irrephon.harmonic.realspace`.
 
 ## Compare with phonopy

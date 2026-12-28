@@ -109,6 +109,9 @@ class ManualTests(unittest.TestCase):
               cells: Object.keys(p.cells).map(name => [false,true].map(pair => p.repeating(name,pair))),
               strain: [-1e-5,0,1e-5].map(s => p.strained(s,-30)),
               heat: [0.25,-0.25,0.5].map(q => p.heat(q,0,300,2)),
+              warm: [[0,-15],[300,-15],[600,-15],[600,0]].map(([t,g]) => {
+                const s = p.quasiharmonic(t,g); return [s.strain, s.stiffness];
+              }),
             }));"""
         path = str(DOCS / "_static/labs.js")
         data = json.loads(subprocess.check_output(["node", "-e", script, path], text=True, timeout=30))
@@ -122,6 +125,9 @@ class ManualTests(unittest.TestCase):
         minus, ref, plus = data["strain"]
         self.assertAlmostEqual(ref["gamma"], 6)
         self.assertAlmostEqual((minus["frequency"] - plus["frequency"]) / (2e-5 * ref["frequency"]), 6)
+        # Lengths and stiffnesses printed in chapter 5.
+        np.testing.assert_allclose([4 * (1 + s) for s, _ in data["warm"]], [4.0106, 4.0190, 4.0351, 4], atol=1e-4)
+        np.testing.assert_allclose([c for _, c in data["warm"]], [39.0, 37.9, 35.8, 40], atol=0.06)
         forward, backward, edge = data["heat"]
         # Differentiate the analytic acoustic eigenvalue at q = 1/4.
         a, b = 5 / 23, 5 / 35.5
@@ -395,7 +401,7 @@ class ManualTests(unittest.TestCase):
         self.assertEqual(count(design_order(cubic, "LID")), data["lone"])
 
 
-for page in ["../README.md", "installation.md", "tutorial.md", "recipes.md", "conventions.md", "QUASIHARMONIC.md", "reading-fu.md", "theory/linear-algebra.md", *sorted(f"theory/{p.name}" for p in (DOCS / "theory").glob("[0-9]*.md"))]:
+for page in ["../README.md", "installation.md", "tutorial.md", "recipes.md", "conventions.md", "QUASIHARMONIC.md", "reading-fu.md", "theory/linear-algebra.md", "theory/nonsymmorphic.md", *sorted(f"theory/{p.name}" for p in (DOCS / "theory").glob("[0-9]*.md"))]:
     name = re.sub(r"\W+", "_", page.removesuffix(".md")).strip("_")
     setattr(ManualTests, f"test_{name}", lambda self, page=page: self.check(page))
 

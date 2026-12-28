@@ -13,6 +13,10 @@ This version adds thermal expansion and elastic constants, four-phonon scatterin
 * **Sensitive derivatives.** `design_lone` measures chosen irreducible derivatives again from energies, and `OrderPlan.replace` puts them into a [complete fit](ORDER.md#measuring-sensitive-derivatives-again).
 * **Plans from folders.** `read_order_plan` recovers a design from the folder of its calculations.
 
+### Manual
+
+* A new chapter explains [strain and the quasiharmonic approximation](theory/5-strain.md). [Nonsymmorphic groups](theory/nonsymmorphic.md) have their own page, and the other theory chapters are shorter.
+
 ### Better displacement patterns
 
 * Harmonic patterns give every irrep the same weight by default where this lowers the condition number. On the larger test meshes it falls from between $7$ and $12$ to between $2$ and $3$, so errors in the forces matter less.

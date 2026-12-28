@@ -49,6 +49,8 @@ A supercell displacement array has shape `(cells, atoms, 3)`. Cells follow `cell
 
 **Acoustic sum rule.** Force constants summed over all atoms on one leg vanish, because a uniform translation costs no energy. See [chapter 1](theory/1-lattice-dynamics.md#energy-expansion).
 
+**Adiabatic elastic constants.** Stiffness when no heat flows, as in a sound wave. At least as large as the isothermal ones. See [chapter 5](theory/5-strain.md#elastic-constants-of-a-warm-crystal).
+
 **Anchor.** The first atom of a real-space force constant, from which images of the other atoms are measured.
 
 **Anharmonic.** Coming from the terms of the energy beyond second order.
@@ -73,7 +75,7 @@ A supercell displacement array has shape `(cells, atoms, 3)`. Cells follow `cell
 
 **Condition number.** Ratio of the largest to the smallest singular value of the design matrix. It limits how much relative errors can grow in the fit.
 
-**Corepresentation.** Representation of a group that also contains operations which conjugate the amplitudes, such as time reversal. See [chapter 2](theory/2-symmetry.md#multiplier-representations-and-corepresentations).
+**Corepresentation.** Representation of a group that also contains operations which conjugate the amplitudes, such as time reversal. See [Multiplier representations](theory/nonsymmorphic.md#multiplier-representations-and-corepresentations).
 
 **Debye model.** All branches are replaced by sound waves of constant speed, cut off at the frequency $f_D$ that gives $3n_a$ modes per cell. The Debye temperature is $hf_D/k_B$.
 
@@ -87,9 +89,11 @@ A supercell displacement array has shape `(cells, atoms, 3)`. Cells follow `cell
 
 **Einstein model.** All modes have the same frequency. A picture of flat optical branches. See [chapter 1](theory/1-lattice-dynamics.md#vibrations-at-a-temperature).
 
+**Elastic constants.** Second derivatives of the energy with respect to strain, per volume. See [chapter 5](theory/5-strain.md#elastic-energy).
+
 **Error tail.** Dependence of a finite-difference result on the amplitude, quadratic for central differences.
 
-**Extended zone scheme.** Branches drawn over several zones, so that pieces joined by a screw axis or a glide plane form one curve. See [chapter 2](theory/2-symmetry.md#unfolding-a-screw-axis).
+**Extended zone scheme.** Branches drawn over several zones, so that pieces joined by a screw axis or a glide plane form one curve. See [Unfolding a screw axis](theory/nonsymmorphic.md#unfolding-a-screw-axis).
 
 **Force constant.** A derivative of the energy with respect to atomic displacements. If $F_i$ is a force component, the harmonic force constant $\Phi_{ij}=-\partial F_i/\partial u_j$ tells how that force changes when component $j$ moves.
 
@@ -125,7 +129,7 @@ A supercell displacement array has shape `(cells, atoms, 3)`. Cells follow `cell
 
 **Multiplicity.** How often an irrep occurs in the displacements at a wavevector.
 
-**Multiplier representation.** Matrices that multiply like the operations up to a phase, the multiplier. Also called projective or ray representation. Needed on the zone boundary of nonsymmorphic crystals. See [chapter 2](theory/2-symmetry.md#multiplier-representations-and-corepresentations).
+**Multiplier representation.** Matrices that multiply like the operations up to a phase, the multiplier. Also called projective or ray representation. Needed on the zone boundary of nonsymmorphic crystals. See [Multiplier representations](theory/nonsymmorphic.md#multiplier-representations-and-corepresentations).
 
 **Nonsymmorphic.** A space group with fractional translations that no choice of origin removes.
 
@@ -140,6 +144,8 @@ A supercell displacement array has shape `(cells, atoms, 3)`. Cells follow `cell
 **Partner.** One of the basis patterns of an irreducible representation. A two-dimensional irrep has two partners that symmetry operations can mix.
 
 **Projection operator.** Weighted sum over all operations of a group. It extracts from any displacement the part that belongs to one irrep. See [chapter 2](theory/2-symmetry.md#example-a-crystal-by-hand).
+
+**Quasiharmonic approximation.** Harmonic phonons at every strain, with frequencies that depend on the strain. The free energy then gives thermal expansion and warm elastic constants. See [chapter 5](theory/5-strain.md#the-quasiharmonic-approximation).
 
 **Raman active.** A mode at $\Gamma$ whose symmetry allows a change of the polarizability, so that it can scatter light. A **silent** mode is neither Raman nor infrared active.
 
@@ -157,6 +163,8 @@ A supercell displacement array has shape `(cells, atoms, 3)`. Cells follow `cell
 
 **Symmetry coordinates.** Orthonormal displacement patterns, each belonging to one partner of one irrep. In these coordinates the force-constant matrix has one block per irrep. See [chapter 2](theory/2-symmetry.md#example-a-crystal-by-hand).
 
-**Time-reversal degeneracy.** Equal frequencies of two sets of modes that are exchanged when the motion runs backwards. See [chapter 2](theory/2-symmetry.md#unfolding-a-screw-axis).
+**Thermal expansion.** Change of the strain at the minimum of the free energy with temperature. See [chapter 5](theory/5-strain.md#thermal-expansion).
+
+**Time-reversal degeneracy.** Equal frequencies of two sets of modes that are exchanged when the motion runs backwards. See [Unfolding a screw axis](theory/nonsymmorphic.md#unfolding-a-screw-axis).
 
 **Umklapp.** A process whose wavevectors add up to a nonzero reciprocal vector.

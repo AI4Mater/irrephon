@@ -1,6 +1,6 @@
-# 4. Interpolation and strain
+# 4. Interpolation
 
-**What can measurements at a few wavevectors tell us about the waves in between? How do their frequencies change when we stretch the crystal?**
+**What can measurements at a few wavevectors tell us about the waves in between?**
 
 ## From the mesh to real space
 
@@ -161,111 +161,15 @@ $$
 * The sum must contain *every* $K$ below its cutoff. In strongly elongated cells phonopy before version 4.15 left some out, so compare such crystals with a newer version.
 * At $\Gamma$ the user supplies the direction. Without one, the term $K=0$ is left out, which describes zero macroscopic field.
 
-## Strain
-
-Most crystals expand when heated, and their phonons usually soften. Both facts have the same origin: the springs are not ideal. For the chain we found $\gamma=-ga/4K$, a ratio of cubic to harmonic constants. The same connection holds in any crystal.
-
-### Strain is a displacement
-
-A homogeneous deformation $F=\mathbf 1+sE$ with a symmetric tensor $E$ changes the lattice to $FA$. If the fractional coordinates stay fixed, an atom at $r$ moves by $sEr$. A strain is therefore nothing new. It is a displacement of all atoms that grows linearly with position, and the cubic force constants tell how the harmonic ones change:
-
-$$
-\frac{d\Phi_{1,2}}{ds}\bigg|_0=\sum_{3}\Phi_{1,2,3}\,v_3 ,\qquad v_{R\kappa}=E\,(r_{R\kappa}-r_1)+z_\kappa-z_1 .
-$$
-
-To see the chain rule, imagine changing just one bond length. The harmonic stiffness is the second derivative of its energy with respect to length. Its change per unit strain is the third derivative times the change of length per unit strain. In the chain, a bond spans half a cell, so stretching the cell by $1\%$ stretches the bond by $1\%$ of half the cell length. The sum above does the same calculation for every atom and Cartesian direction.
-
-The position is measured from the first atom, which the acoustic sum rule permits.
-
-The vectors $z_\kappa$ describe **internal relaxation**. In a strained cell the atoms are generally no longer in equilibrium at the old fractional coordinates, and they shift until the forces vanish. Force balance at $\Gamma$ gives the shift per unit strain,
-
-$$
-\sum_{2}\Phi_{1,2}\,v_2=0 \quad\text{for every atom 1}.
-$$
-
-By symmetry $z=0$ when no internal coordinate is free, as for a volume change of rocksalt or diamond.
-
-<div class="lab" data-lab="relaxation">
-<img src="../_static/relaxation.svg" alt="Elastic energy versus internal atomic shift and clamped versus relaxed optical frequency curves on a dimerized chain.">
-</div>
-
-*A dimerized chain with alternating stiff ($K_1$) and soft ($K_2$) springs. Top: strained chain with net internal force arrows $F_{\mathrm{int}}$ on each atom. Bottom left: elastic energy $V(s, z)$ as a function of the internal shift $z$. Bottom right: optical frequency $f_{\mathrm{opt}}(s)$ for clamped ($z=0$, dashed) versus relaxed ($F_{\mathrm{int}}=0$, teal) ions.*
-
-**Try it.** Keep $z=0$ (clamped) with $K_1/K_2 = 3.5$ and strain $s = +2\%$: the stiff and soft bonds stretch equally, leaving a large internal force on every atom. Click **Relax** (or drag $z$ to the bottom of the parabola). The stiff bond gives back part of its stretch and the soft bond takes it over, lowering the macroscopic stiffness from the arithmetic mean $\frac{1}{2}(K_1+K_2)$ to the harmonic mean $\frac{2K_1K_2}{K_1+K_2}$ and reducing the Grüneisen parameter $\gamma$.
-
-### Grüneisen parameters
-
-At fixed reduced $q$ the phases $e^{2\pi iq\cdot R}$ do not change with strain. The change of a nondegenerate branch follows from first-order perturbation theory, as in quantum mechanics:
-
-$$
-\frac{d\omega_j^2}{ds}=e_j^\dagger\,\frac{d\mathcal D}{ds}\,e_j .
-$$
-
-In a degenerate set the matrix $e_i^\dagger\mathcal D'e_j$ has to be diagonalized first. The **mode Grüneisen parameter** is the relative change of frequency with volume,
-
-$$
-\gamma_j=-\frac{d\ln\omega_j}{d\ln\Omega}=-\frac{1}{2\omega_j^2}\,\frac{d\omega_j^2}{ds},\qquad s=\ln(\Omega/\Omega_0) .
-$$
-
-If $\gamma_j=2$, an expansion of the volume by $1\%$ lowers the frequency by about $2\%$. `StrainResponse` uses $E=\mathbf 1/3$ by default, which stretches each axis by one third of the fractional volume change to first order. Here the reference volume is the unstrained one. For a sheet set `dimensions=2` and use the logarithm of the area ratio instead. Stretching both in-plane axes by $1\%$ increases the area by $2.01\%$. Dividing a frequency change by $1\%$ instead would give nearly twice the area response.
-
-Why does the crystal expand? A larger volume costs elastic energy, but it lowers the frequencies of modes with positive $\gamma$ and thereby the free energy of the vibrations. The balance shifts with temperature. In the quasiharmonic approximation the volume expansion coefficient of a cubic crystal is
-
-$$
-\alpha_V=\frac{1}{N_q\,\Omega\,B}\sum_{qj}C_{qj}\,\gamma_{qj},
-$$
-
-with the bulk modulus $B$, the mode heat capacity $C_{qj}$ and the number of wavevectors $N_q$. The package supplies $\gamma$ and $C$. The bulk modulus follows from the stresses of strained cells, see [thermal expansion](../QUASIHARMONIC.md).
-
-The sum is often written with the average $\bar\gamma$ of the mode parameters, weighted by the heat capacities, and the total heat capacity $C_V$ per cell:
-
-$$
-\alpha_V=\frac{\bar\gamma\,C_V}{\Omega B}.
-$$
-
-If $\bar\gamma$ depends little on temperature, the thermal expansion follows the shape of the heat capacity: it vanishes at $T=0$ and levels off when all modes are excited. Expansion also explains why experiments at constant pressure measure a larger heat capacity than the one calculated at constant volume. Heating then does work as well, and $C_p-C_V=T\,\Omega\,B\,\alpha_V^2$.
-
-**Other crystals** expand differently along different axes. The expansion is then a tensor, $\alpha_{mn}=\partial\varepsilon_{mn}/\partial T$ at constant stress, and each mode has a parameter for every strain component, $\gamma_{qj,kl}=-\partial\ln\omega_{qj}/\partial\varepsilon_{kl}$. The balance of forces becomes
-
-$$
-\Omega\sum_{mn}C_{klmn}\,\alpha_{mn}=\frac{1}{N_q}\sum_{qj}C_{qj}\,\gamma_{qj,kl} ,
-$$
-
-where $C_{klmn}$ are the elastic constants and $C_{qj}$ is the heat capacity of a mode. The elastic constants couple the axes. A crystal such as graphite can therefore shrink along one direction while it expands along another. `Quasiharmonic` solves this balance without the assumption of small strains, for any crystal and stress. The [guide](../QUASIHARMONIC.md) has an example.
-
-<div class="lab" data-lab="strain">
-<img src="../_static/strain.svg" alt="A stretched anharmonic spring has a shallower tension curve and a lower optical frequency.">
-</div>
-
-**Measure a slope on the chain.** Give the chain of chapter 0 a reference period of $4\ \mathrm{Å}$. A $1\%$ stretch adds $0.02\ \mathrm{Å}$ to each bond. The left plot shows the tension required to hold a bond at that extension. Its orange tangent gives the stiffness for a small vibration about the stretched state. The right plot follows the optical frequency at $\Gamma$. Dashed lines show the harmonic spring with the same initial stiffness.
-
-**Try it.** With the initial cubic coefficient, a $1\%$ stretch lowers the stiffness from $5$ to $4.4\ \mathrm{eV/Å^2}$. The frequency changes by the square root of that ratio. The displayed Grüneisen parameter is the slope at zero strain expressed as a fractional softening per fractional length increase. Choose **Harmonic**, then reverse the sign of the cubic coefficient. Which spring gets harder under tension? This local cubic model describes only small extensions.
-
-### Higher strain derivatives
-
-Repeating the argument gives, for clamped atoms and $F=\mathbf 1+sE$,
-
-$$
-\Phi_2''=\Phi_4[v,v],\qquad \Phi_2'''=\Phi_5[v,v,v].
-$$
-
-Relaxation and other strain paths, such as $F=e^{sE}$, add terms with lower-order tensors. The second and third derivatives of $\omega_j^2$ also contain the coupling between branches from perturbation theory. See [higher strain derivatives](../HIGHER_STRAIN.md).
-
-### Direct alternative
-
-One can also repeat the harmonic calculation at a few strains and take differences. `write_strain_inputs` and `read_strain` support this. Agreement with the cubic route tests both.
-
 ## Summary
 
 * Interpolation assigns each folded spring to the closest copy. It is exact on the mesh and converges with the range of the forces.
 * In polar insulators the dipole forces are treated analytically. They raise the longitudinal optical modes.
-* A strain is a displacement that grows with position, so cubic force constants give the Grüneisen parameters.
 
 ## Exercises
 
 1. In a ring of 4 cells a spring connects an atom to its copy two cells away. To which wavevector-dependent term does it contribute? Why must both copies, at $+2$ and $-2$, get half of it?
 2. For two atoms with charges $\pm Z$ and isotropic screening, show that $\omega_{LO}^2-\omega_{TO}^2=\dfrac{4\pi e^2Z^2}{\Omega\,\varepsilon\,\mu}$ with the reduced mass $\mu$. Insert the numbers of the example.
-3. A mode has the frequency $10\ \mathrm{THz}$ and $\gamma=1.5$. What is its frequency after the lattice constant of a cubic crystal has grown by $0.5\%$?
 
 <details>
 <summary>Solutions</summary>
@@ -273,7 +177,5 @@ One can also repeat the harmonic calculation at a few strains and take differenc
 **1.** The copies at $+2$ and $-2$ are equally close, and the calculation sees only their sum. Giving the full value to one of them would yield a term $e^{4\pi iq}$, which is complex and breaks the mirror symmetry between $q$ and $-q$. Sharing gives $\cos4\pi q$. At the mesh points $q=0,\frac14,\frac12,\frac34$ both choices agree.
 
 **2.** For the optical pattern the masses move with $m_1u_1=-m_2u_2$. The normalized eigenvector is $e=(\sqrt{m_2},-\sqrt{m_1})/\sqrt{m_1+m_2}$. The field adds $\frac{4\pi e^2}{\Omega\varepsilon}\big(\sum_\kappa Z_\kappa e_\kappa/\sqrt{m_\kappa}\big)^2$ to $\omega^2$. The sum is $Z\,\frac{m_2+m_1}{\sqrt{m_1m_2(m_1+m_2)}}=Z/\sqrt\mu$. With $\Omega=2\cdot2.83^3=45.33\ \mathrm{Å^3}$, $\mu=13.95\ \mathrm{amu}$, $Z=1.1$ and $\varepsilon=2.5$ the right side is $0.1385\ \mathrm{eV/(Å^2\,amu)}$. In $\mathrm{THz}^2$, this is $0.1385\times15.633^2=33.9$, and $\sqrt{3.473^2+33.9}=6.78\ \mathrm{THz}$.
-
-**3.** The volume grows by $1.5\%$, so the frequency falls by about $1.5\times1.5\%=2.25\%$, to $9.78\ \mathrm{THz}$.
 
 </details>

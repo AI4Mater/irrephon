@@ -2,7 +2,7 @@
 
 This guide shows how to get the shape of a crystal, its elastic constants and its sound velocities at any temperature and stress.
 
-**Before you start.** You need a relaxed crystal and a way to calculate stresses or energies and phonons of strained cells. [Strain](theory/4-interpolation-strain.md#strain) explains why crystals expand.
+**Before you start.** You need a relaxed crystal and a way to calculate stresses or energies and phonons of strained cells. [Strain and the quasiharmonic approximation](theory/5-strain.md) explains the theory on a chain.
 
 **In short.** `design_strains` lists the strained cells. `fit_strain_energy` turns their stresses into the elastic energy. `Quasiharmonic` adds the phonons of a few strained cells, and its method `state` returns the equilibrium at one temperature and stress.
 

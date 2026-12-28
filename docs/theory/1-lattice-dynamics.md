@@ -24,9 +24,7 @@ When the crystal vibrates, the atom is displaced from this site by $u_{R\kappa}(
 
 A **reduced wavevector** $q$ has three components, one along each reciprocal lattice vector. From one cell to another the wave changes by the phase $e^{2\pi i\,q\cdot R}$, just as in the chain. Many textbooks use the Cartesian wavevector $k$ and write $e^{ik\cdot r}$. The two are related by $k=2\pi A^{-T}q$.
 
-To derive the conversion, take a step along the first column of the lattice matrix. The wave must advance by $2\pi q_1$, where $q_1$ is the first reduced component. Its Cartesian phase advance is the dot product of the Cartesian wavevector with that column. Repeat for all three columns. The three dot products form the vector obtained by multiplying the wavevector by the **transpose** of the lattice matrix. Solving these three equations gives the inverse transpose above.
-
-For example, a reduced component of $\frac14$ advances the phase by $90^\circ$ in one step. A cosine sampled along this direction gives $1, 0, -1, 0, 1$. This sequence makes sense even if the primitive vectors meet at oblique angles.
+To see this, take a step along the first column of $A$. The phase advances by $2\pi q_1$, and in Cartesian form by the dot product of $k$ with that column. The three columns together give $A^Tk=2\pi q$. For example, $q_1=\frac14$ advances the phase by $90^\circ$ in one step, whatever the angles between the primitive vectors.
 
 Adding a vector of integers $G$ to $q$ changes nothing, because $G\cdot R$ is an integer. Two wavevectors that differ by such a **reciprocal lattice vector** describe the same wave.
 
@@ -42,9 +40,7 @@ Special points carry letters. These are the ones used most in this manual, for a
 
 A **supercell** is described by an integer matrix $S$. Its lattice vectors are the columns of $AS$, and it contains $n=|\det S|$ primitive cells. The familiar $2\times2\times2$ supercell is $S=2\cdot\mathbf 1$. Matrices with elements off the diagonal give other shapes. The cube with 8 atoms that is usually drawn for rocksalt, for instance, is a supercell of 4 primitive cells.
 
-Crossing a periodic boundary means taking a step along one column of the supercell matrix in primitive coordinates. The wave must return to exactly the same value. Its phase advance along **each** column must therefore be a whole number of cycles. Taking the three dot products gives the transpose in the following test.
-
-A supercell with periodic boundaries supports only the waves that fit in it. For the chain the condition was that $nq$ is an integer. Now it reads
+A supercell with periodic boundaries supports only the waves that fit in it. For the chain the condition was that $nq$ is an integer. Now the phase along *each* column of $S$ must be a whole number of cycles:
 
 $$
 S^T q\in\mathbb Z^3 ,
@@ -68,7 +64,7 @@ The paper and the thesis describe the same object as a finite translation group.
 
 ## Energy expansion
 
-Hold the nuclei at prescribed positions and let the electrons settle into their ground state. Add the repulsion between nuclei to the electronic energy. Repeating this for nearby positions gives a potential energy surface for the nuclei. Treating the electrons as following the nuclei this way is the **Born–Oppenheimer approximation**. A density functional theory (DFT) calculation approximates this surface and its slopes, the negatives of the atomic forces.
+Hold the nuclei at given positions and let the electrons settle into their ground state. The total energy as a function of these positions is the potential energy $V$ of the nuclei. This is the **Born–Oppenheimer approximation**. A density functional theory (DFT) calculation returns $V$ and its slopes, the negatives of the atomic forces.
 
 Let $u_{R\kappa\alpha}$ be the displacement of an atom along the Cartesian axis $\alpha$. We expand $V$ about the reference structure:
 
@@ -77,7 +73,7 @@ V=V_0+\sum_{N\ge1}\frac{1}{N!}\sum_{1\cdots N}\Phi_{1\cdots N}\,u_1\cdots u_N,\q
 \Phi_{1\cdots N}=\frac{\partial^N V}{\partial u_1\cdots\partial u_N}.
 $$
 
-This is an ordinary Taylor series in many variables. Each number under the sum stands for a triple $(R\kappa\alpha)$: which cell, which atom, which direction. The derivatives $\Phi$ are the **force constants** of order $N$, in $\mathrm{eV}/\mathrm{Å}^N$.
+This is a Taylor series in many variables. Each number under the sum stands for a triple $(R\kappa\alpha)$: which cell, which atom, which direction. The derivatives $\Phi$ are the **force constants** of order $N$, in $\mathrm{eV}/\mathrm{Å}^N$.
 
 | Order | What it describes |
 |---|---|
@@ -88,7 +84,7 @@ This is an ordinary Taylor series in many variables. Each number under the sum s
 
 Everything beyond second order is called **anharmonic**.
 
-**Why the factorial?** For two different coordinates, the second-order sum contains the same mixed term twice, once in each order. Dividing by two counts it once. For a repeated coordinate there is just one term and the factor of $\frac12$ remains, as in the energy of a spring. Taking two derivatives recovers the same stiffness convention in both cases.
+**Why the factorial?** The second-order sum contains the product of two different coordinates twice, once in each order. Dividing by two counts it once. For a repeated coordinate the factor $\frac12$ remains, as in the energy of a spring.
 
 **What one force constant does.** For a pair of atoms the second-order constants form a $3\times3$ block. Move atom 2 by $u$ and hold all other atoms. The force on atom 1 is then
 
@@ -210,7 +206,7 @@ True
 [25.517 25.517 32.943 32.943 38.978 38.978]
 ```
 
-The factor $15.633302$ converts $\sqrt{\mathrm{eV/(Å^2\,amu)}}$ to cyclic $\mathrm{THz}$. The frequencies come in pairs. This is no accident of the springs. [Chapter 2](2-symmetry.md#part-iv-nonsymmorphic-groups) shows that symmetry forces it for any crystal with the diamond structure.
+The factor $15.633302$ converts $\sqrt{\mathrm{eV/(Å^2\,amu)}}$ to cyclic $\mathrm{THz}$. The frequencies come in pairs. This is no accident of the springs. [Symmetry forces it](nonsymmorphic.md) for any crystal with the diamond structure.
 
 ### Reading a dispersion plot
 
@@ -229,8 +225,6 @@ Read it in this order.
 5. **Look at the axis.** Each panel is a straight line in the Brillouin zone, and its width is proportional to the length of the line. The points $X$ in the first and second panel differ by a reciprocal lattice vector. This is why the path can leave $X$ in a new direction and pass through $K$ on its way back to $\Gamma$.
 
 Only a small part of all wavevectors lies on these lines. The highest frequency or an instability may be found elsewhere, so check the density of states on a full mesh too.
-
-Real crystals follow the same pattern with more curves. A simple metal with one atom per cell has three acoustic branches and nothing else. In crystals built from molecules or tight groups such as $\mathrm{SO_4}$, the stiff bonds inside the group give nearly flat branches at high frequency, far above the modes in which the groups move as a whole.
 
 ### The slope is the speed of sound
 
@@ -274,9 +268,9 @@ for name, direction in (("[100]", [1, 0, 0]), ("[110]", [1 / np.sqrt(2), 1 / np.
 
 Here $k/2\pi$ has the length $t/a$, so the speed is $v=fa/t$. The first line gives $C_{44}=718\ \mathrm{GPa}$ and $C_{11}=1556\ \mathrm{GPa}$. The slowest wave of the second line gives $\frac12(C_{11}-C_{12})=359\ \mathrm{GPa}$, hence $C_{12}=838\ \mathrm{GPa}$. The longitudinal wave along $[110]$ is then a check: $\frac12(1556+838+2\cdot718)=1915\ \mathrm{GPa}$, as found.
 
-These numbers belong to the two springs and not to real diamond. A wave gives the elastic constants with relaxed atoms, since the two atoms of the cell are free to shift against each other. [Chapter 4](4-interpolation-strain.md#strain) treats that shift. In crystals without inversion symmetry, some directions also need a correction for the electric field that a strain creates.
+These numbers belong to the two springs and not to real diamond. A wave gives the elastic constants with relaxed atoms, since the two atoms of the cell are free to shift against each other. [Chapter 5](5-strain.md#strain-is-a-displacement) treats that shift. In crystals without inversion symmetry, some directions also need a correction for the electric field that a strain creates.
 
-This gives a useful test of force constants. If the slopes disagree with elastic constants from a separate calculation, the supercell may be too small or the forces too noisy.
+The slopes are a useful test of force constants. If they disagree with elastic constants from a separate calculation, the supercell may be too small or the forces too noisy.
 
 ### Turning the crystal
 
@@ -335,7 +329,7 @@ $$
 H=\frac12\sum_{qj}\left(|\dot Q_{qj}|^2+\omega_{qj}^2\,|Q_{qj}|^2\right).
 $$
 
-The atoms push on each other, but the normal coordinates do not. Each behaves like a single mass on a single spring. This is what the diagonalization has achieved.
+The atoms push on each other, but the normal coordinates do not. Each behaves like a single mass on a single spring.
 
 Quantum mechanics allows such an oscillator only the energies $(n+\frac12)\hbar\omega$ with $n=0,1,2,\ldots$
 
@@ -347,7 +341,7 @@ Since all steps are equal, we can count them as if they were particles. A mode i
 
 Temperature decides how high the mode climbs. Each level is less likely than the one below by the factor $x=e^{-\hbar\omega/k_BT}$. The probabilities are $p_n=(1-x)\,x^n$, and their average gives the mean number of phonons used below. At $300\ \mathrm{K}$, a mode of $5\ \mathrm{THz}$ has $x=0.45$ and holds $0.82$ phonons on average. A mode of $40\ \mathrm{THz}$ has $x=0.002$ and is practically always in its lowest level. It is **frozen**.
 
-Independent oscillators are an approximation. The cubic terms of the energy couple them, and phonons then collide. That is the subject of [chapter 5](5-interactions-transport.md).
+Independent oscillators are an approximation. The cubic terms of the energy couple them, and phonons then collide, see [chapter 6](6-interactions-transport.md).
 
 ### Vibrations at a temperature
 
@@ -392,9 +386,9 @@ At high temperature each mode holds $k_BT$, and the heat capacity approaches $3n
 
 Two classic models explain the shape of the curve without knowing the branches.
 
-The **Einstein model** gives all modes the same frequency. This is a fair picture of flat optical branches. When $k_BT$ falls below the one quantum $\hbar\omega_E$, all modes freeze together and the heat capacity drops exponentially, much faster than in a real crystal. What is missing are the sound waves, whose quanta can be as small as we like.
+The **Einstein model** gives all modes the same frequency, a fair picture of flat optical branches. When $k_BT$ falls below the quantum $\hbar\omega_E$, all modes freeze together. The heat capacity then drops much faster than in a real crystal, because the model has no sound waves with their small quanta.
 
-The **Debye model** replaces all branches by sound waves with constant speed, up to a frequency $f_D$ at which the number of modes is right. The two densities of states agree at low frequency, so the model gets the heat capacity right at low temperature, where only sound waves are excited. In three dimensions it grows as $T^3$. At high temperature every model with the same number of modes agrees. In between, the real density of states matters. For a crystal with several atoms per cell one can combine the two: Debye for the acoustic branches and Einstein for the optical ones.
+The **Debye model** replaces all branches by sound waves with constant speed, up to a frequency $f_D$ at which the number of modes is right. At low temperature only sound waves are excited, so the model is right there, and the heat capacity grows as $T^3$. At high temperature every model with the same number of modes agrees. In between, the real density of states matters.
 
 ### Seeing phonons with neutrons
 
@@ -490,4 +484,4 @@ The theory assumes that the electrons follow the nuclei without delay and that d
 
 </details>
 
-**Further reading.** G. Eckold, *Phonons*, International Tables for Crystallography Vol. D, chapter 2.1 (2013), [doi:10.1107/97809553602060000911](https://doi.org/10.1107/97809553602060000911). Section 2.1.2 derives the same equations at a slower pace and continues to heat capacity and thermal expansion. Several explanations in this chapter follow its order, in particular those of the force-constant block, the dispersion plot, the normal coordinates and the Einstein and Debye models. Its figures 2.1.2.3 to 2.1.2.7 show measured dispersions, from a metal to a molecular crystal. Section 2.1.3 treats the symmetry of chapter 2, with a worked example in the space group $P4mm$. Mind one sign: its equation (2.1.2.76) defines the Grüneisen parameter without the minus sign of [chapter 4](4-interpolation-strain.md#gruneisen-parameters), although the positive values it quotes need one. The program UNISOFT by G. Eckold, M. Stein-Arsic and H. J. Weber, [J. Appl. Cryst. **20**, 134 (1987)](https://doi.org/10.1107/S0021889887086977), applied this symmetry analysis to lattice-dynamical models and neutron experiments. Its manual, G. Eckold, report Jül-2639 (Forschungszentrum Jülich, 1992), derives the neutron intensities on pages 18–20. The structure factors printed there on page 95 belong to eigenvectors that are not normalized, so they cannot be compared between modes.
+**Further reading.** G. Eckold, *Phonons*, International Tables for Crystallography Vol. D, chapter 2.1 (2013), [doi:10.1107/97809553602060000911](https://doi.org/10.1107/97809553602060000911). Section 2.1.2 derives the same equations at a slower pace and continues to heat capacity and thermal expansion. Several explanations in this chapter follow its order, in particular those of the force-constant block, the dispersion plot, the normal coordinates and the Einstein and Debye models. Its figures 2.1.2.3 to 2.1.2.7 show measured dispersions, from a metal to a molecular crystal. Mind one sign: its equation (2.1.2.76) defines the Grüneisen parameter without the minus sign of [chapter 5](5-strain.md#gruneisen-parameters), although the positive values it quotes need one. The program UNISOFT by G. Eckold, M. Stein-Arsic and H. J. Weber, [J. Appl. Cryst. **20**, 134 (1987)](https://doi.org/10.1107/S0021889887086977), applied this symmetry analysis to lattice-dynamical models and neutron experiments. Its manual, G. Eckold, report Jül-2639 (Forschungszentrum Jülich, 1992), derives the neutron intensities on pages 18–20.

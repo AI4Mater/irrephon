@@ -2,7 +2,7 @@
 
 This guide shows how to compute the heat that phonons carry through a crystal.
 
-**Before you start.** You need everything that a [linewidth calculation](SELF_ENERGY.md) needs. [Thermal conductivity](theory/5-interactions-transport.md#thermal-conductivity) introduces the relaxation-time approximation (RTA) and the linearized Boltzmann transport equation (LBTE).
+**Before you start.** You need everything that a [linewidth calculation](SELF_ENERGY.md) needs. [Thermal conductivity](theory/6-interactions-transport.md#thermal-conductivity) introduces the relaxation-time approximation (RTA) and the linearized Boltzmann transport equation (LBTE).
 
 **In short.** Start with `result = Transport(calc).solve(temperature)`. The tensor `result.rta` gives the RTA conductivity in $\mathrm{W}/(\mathrm{m\,K})$. Refine the integration mesh until the components of interest stabilize. Then repeat with `lbte=True` and compare `result.kappa` with `result.rta`. A large difference means that coupling between the deviations of different mode populations matters for heat flow.
 
@@ -100,7 +100,7 @@ $$
 
 Averaging the coupling rows and columns within multiplets leaves the traceless current subject only to the diagonal rate in this model. This explains why the same term enters both solutions. It recovers opposite slopes at crossings even when the mean vanishes. Per-mode arrays share this term equally among partners.
 
-Here $r$ contains the population rates, including any boundary contribution, and $M^+$ is the spectral pseudoinverse of the symmetric collision operator in $\mathrm{ps}^{-1}$. In the notation of [chapter 5](theory/5-interactions-transport.md#beyond-the-rta), $M=\mathrm{diag}(r)+A$. For the ordered triplet $(-q,p,q-p)$, the coupling $A$ connects the row at $q$ to the column at $-p$. Its weight sums all three energy delta functions with positive signs, times $1/\sinh(x/2)$ for the third mode, where $x=hf/k_BT$. We average inside degenerate subspaces, symmetrize over the row and column, and add the population rates on the diagonal. The RTA uses the independent linewidth rates. The comparison therefore uses phono3py's standalone RTA calculation, since its reducible LBTE diagnostic can include extra diagonal contributions from coupling.
+Here $r$ contains the population rates, including any boundary contribution, and $M^+$ is the spectral pseudoinverse of the symmetric collision operator in $\mathrm{ps}^{-1}$. In the notation of [chapter 6](theory/6-interactions-transport.md#beyond-the-rta), $M=\mathrm{diag}(r)+A$. For the ordered triplet $(-q,p,q-p)$, the coupling $A$ connects the row at $q$ to the column at $-p$. Its weight sums all three energy delta functions with positive signs, times $1/\sinh(x/2)$ for the third mode, where $x=hf/k_BT$. We average inside degenerate subspaces, symmetrize over the row and column, and add the population rates on the diagonal. The RTA uses the independent linewidth rates. The comparison therefore uses phono3py's standalone RTA calculation, since its reducible LBTE diagnostic can include extra diagonal contributions from coupling.
 
 * `calc.frequencies`, `calc.velocities` and `calc.engine.points` follow the same full-grid order. `calc.velocities` holds the trace means, `calc.velocity_covariance` the traceless contribution per partner and `calc.speeds` the RMS speeds.
 * `result.hwhm` is the intrinsic three-phonon half width. `result.rates` includes optional [four-phonon](#four-phonon-scattering) and boundary rates. `result.capacities` is per mode.

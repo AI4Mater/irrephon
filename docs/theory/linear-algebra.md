@@ -2,7 +2,7 @@
 
 **How does symmetry break one large matrix into several small ones?**
 
-Almost every step of this manual is one of three matrix operations: writing a matrix in a better basis, finding its eigenvectors, or solving more equations than there are unknowns. This page explains the three with matrices small enough to check by hand. Most of it is about the first, because that is where symmetry enters.
+Almost every step of this manual is one of three matrix operations: writing a matrix in a better basis, finding its eigenvectors, or solving more equations than there are unknowns. This page explains them with matrices small enough to check by hand.
 
 You need matrix multiplication and the idea of an eigenvector. Read this page before [chapter 2](2-symmetry.md), or come back to it when a step there is unclear. All matrices are real until we reach the crystal, where they become complex.
 
@@ -57,7 +57,7 @@ $$
 (s_1-s_2)\;p_1^T\Phi\,p_2=0 .
 $$
 
-If two patterns have different eigenvalues of a symmetry, their coupling is zero. We did not need the values of $a$ and $b$. *This is the whole mechanism.* The rest of the page deals with patterns that share an eigenvalue and with symmetries that do not commute with one another.
+If two patterns have different eigenvalues of a symmetry, their coupling is zero. We did not need the values of $a$ and $b$. *This is the whole mechanism.* What remains are patterns that share an eigenvalue, and symmetries that do not commute with one another.
 
 ## What a block diagonal matrix buys
 
@@ -81,7 +81,7 @@ The last point matters most to us. *Every zero is a number that need not be comp
 
 ## Symmetries that do not commute
 
-One symmetry gives a list of eigenvalues to sort the patterns by. A triangle has rotations and mirrors, and the order in which they are applied matters. No basis makes all of them diagonal. The best we can do is to make all of them block diagonal at once, with blocks that are as small as possible. These blocks are the **irreps**.
+A triangle has rotations and mirrors, and the order in which they are applied matters. No basis makes all of them diagonal. The best we can do is to make all of them block diagonal at once, with blocks that are as small as possible. These blocks are the **irreps**.
 
 What can a matrix that commutes with an irreducible block look like? For the triangle the answer takes two lines. The two partners of the $E$ irrep transform like $x$ and $y$. A mirror and a rotation by $120^\circ$ act on them as
 
@@ -129,7 +129,7 @@ print(phi.round(2) + 0)
  [ 0.87 -1.5   0.    0.   -1.3   1.75]]
 ```
 
-Nothing in this matrix looks simple. Now follow it through four bases. In each one we look at two matrices: $\Gamma$, which says what a mirror does, and $\Phi$, which contains the springs.
+Nothing in this matrix looks simple. Follow it through four bases, together with the matrix $\Gamma$ of a mirror.
 
 ![The matrices of a mirror and of the springs of a triangle in four bases](../_static/blocks.svg)
 
@@ -143,7 +143,7 @@ Nothing in this matrix looks simple. Now follow it through four bases. In each o
 
 **4. Sorted.** The last step only changes the order of the patterns. Instead of (shift $x$, shift $y$, vibration $x$, vibration $y$) we take (shift $x$, vibration $x$, shift $y$, vibration $y$). $\Phi$ falls into two *equal* $2\times2$ blocks.
 
-The order is worth a second look. The irreps make $\Gamma$ block diagonal, with one block per *copy* of the irrep. The springs become block diagonal in the other order, with one block per *partner*:
+The irreps make $\Gamma$ block diagonal, with one block per *copy* of the irrep. The springs become block diagonal in the other order, with one block per *partner*:
 
 $$
 \Gamma_E(g)=\begin{pmatrix}\rho(g)&0\\0&\rho(g)\end{pmatrix}=\mathbf 1_2\otimes\rho(g),
@@ -263,7 +263,7 @@ sizes of the blocks: [1, 1, 2, 2]
 largest entry outside the blocks below 1e-12: True
 ```
 
-This is column 2 of the figure. The program then compares characters to see which blocks are copies of the same irrep. For each pair of copies it solves the linear equations $\rho(g)W=W\rho'(g)$ for a matrix $W$ that turns one set of axes into the other. This gives column 3. The function `symmetry_adapted_basis` returns the result, with the columns ordered by copy and then by partner, and `block_diagonalize` picks one partner to obtain $\phi$.
+This is column 2 of the figure. The program then compares characters to find the copies of the same irrep, and turns their axes until they agree. This gives column 3. `symmetry_adapted_basis` returns the result, with the columns ordered by copy and then by partner, and `block_diagonalize` picks one partner to obtain $\phi$.
 
 There is a second route when the characters are known. The matrix
 
@@ -283,7 +283,7 @@ $$
 u(R-T)=e^{-2\pi i\,q\cdot T}\,u(R) .
 $$
 
-The wave is an eigenvector of the translation with the eigenvalue $e^{-2\pi i\,q\cdot T}$. For example, a wave with $q=\frac14$ has the values $1,i,-1,-i$ in successive cells. Shifted by one cell to the right they read $-i,1,i,-1$, which is $-i$ times the original.
+The wave is an eigenvector of the translation with the eigenvalue $e^{-2\pi i\,q\cdot T}$.
 
 Waves with different $q$ have different eigenvalues for some $T$, and by the argument [above](#why-symmetry-produces-zeros) they do not couple. This is Bloch's theorem, seen as linear algebra. The result is one block of size $3n_a$ per wavevector.
 
@@ -352,7 +352,7 @@ same eigenvalues: True
 
 *Force constants of a rocksalt supercell with 16 atoms. Left: displacements of the atoms. Middle: waves, one $6\times6$ block for each of the eight wavevectors. Right: irreps at each wavevector. A darker shade means a larger absolute value.*
 
-No block is larger than $2\times2$. The eight wavevectors are $\Gamma$, three points $X$ and four points $L$. The three $X$ points are rotated copies of one another and so are the four $L$ points, so it is enough to study one of each. The $48\times48$ matrix, with 1176 entries on and above its diagonal, comes down to 1 number at $\Gamma$, where shifting the whole crystal costs no energy, 4 at $L$ and 6 at $X$. These eleven derivatives are what we have to measure. [Chapter 2](2-symmetry.md#example-rocksalt) counts them.
+No block is larger than $2\times2$. The eight wavevectors are $\Gamma$, three equivalent points $X$ and four equivalent points $L$, so it is enough to study one of each. The 1176 independent entries of a symmetric $48\times48$ matrix come down to 1 number at $\Gamma$, 4 at $L$ and 6 at $X$. These eleven derivatives are what we have to measure. [Chapter 2](2-symmetry.md#example-rocksalt) counts them.
 
 ## Eigenvectors and masses
 

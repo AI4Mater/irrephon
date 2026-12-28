@@ -11,12 +11,10 @@ Density functional calculations become expensive quickly. The time grows roughly
 A displacement with wavevector $q$ needs a supercell with $S^Tq\in\mathbb Z^3$. Write $q$ with a common denominator $\mathcal L$, the smallest integer that makes $\mathcal Lq$ integral. The smallest supercell has exactly
 
 $$
-|\det S|
+|\det S|_{\min}=\mathcal L
 $$
 
-cells. To see why, label each primitive cell by the phase of the wave there. Translations that preserve the phase form the smallest repeating lattice for the wave. A reduced wavevector with least common denominator $\mathcal L$ generates exactly $\mathcal L$ distinct phases. One representative of each phase is needed.
-
-At $X$, with reduced components $(\frac12,\frac12,0)$, the sign of the wave depends only on whether the sum of the first two cell indices is even or odd. The translations $(1,1,0)$, $(1,-1,0)$ and $(0,0,1)$ preserve this sign. Their determinant has magnitude 2. Thus two primitive cells suffice even though doubling all three axes would give eight.
+cells. A wave with the denominator $\mathcal L$ takes $\mathcal L$ different phases, and the supercell needs one cell for each. At $X$, with $q=(\frac12,\frac12,0)$, the wave has two phases, $+1$ and $-1$. Two cells suffice, although doubling all three axes would give eight.
 
 For two waves, label each cell by a **pair** of phases. The waves $(\frac12,0,0)$ and $(0,\frac12,0)$ can independently change sign, so all four sign pairs occur. Taking only the largest denominator would give two cells and lose half the information.
 
@@ -24,14 +22,14 @@ For two waves, label each cell by a **pair** of phases. The waves $(\frac12,0,0)
 <img src="../_static/shape.svg" alt="A tilted two-cell parallelogram repeats the checkerboard pattern of one wave.">
 </div>
 
-**Start at any dot and move by one of the two steps.** The dots are primitive cells in a plane of lattice indices. A sign tells you whether a displacement points along or against the starting arrow. The parallelogram is drawn in lattice coordinates, so its area counts primitive cells even for a skew crystal.
+*The dots are primitive cells in a plane of lattice indices, and the signs give the direction of the displacement. The parallelogram is drawn in lattice coordinates, so its area counts primitive cells even for a skew crystal.*
 
-**Try it.** Select one wave and compare the square with the tilted cell. Then keep the tilted cell and switch to two waves. Read each sign separately. A step that reverses both signs preserves their product, but the supercell has to reproduce each wave individually.
+**Try it.** Select one wave and compare the square with the tilted cell. Then keep the tilted cell and switch to two waves. Read each sign separately. The supercell has to reproduce each wave, not only their product.
 
 A cubic term involves two independent wavevectors, since the third follows from momentum conservation. Both must fit in the same cell. In general, a tuple of order $N$ has $N-1$ independent wavevectors. Stack the integers $\mathcal Lq$ as rows of a matrix and let $s_1,s_2,s_3$ be its invariant factors, the diagonal of its Smith normal form, with zeros for missing ones. Then
 
 $$
-|\det S|
+|\det S|_{\min}=\prod_{i=1}^3\frac{\mathcal L}{\gcd(\mathcal L,s_i)} ,
 $$
 
 where a missing factor contributes 1, because $\gcd(\mathcal L,0)=\mathcal L$. The Smith normal form is the integer version of diagonalizing a matrix. You do not have to compute it by hand:
@@ -58,7 +56,7 @@ $$
 \frac{\partial F_{R\kappa\alpha}}{\partial h}=-\sum_q\big[\Phi(q)\,u_q\big]_{\kappa\alpha}\,e^{2\pi i\,q\cdot R}.
 $$
 
-The displacements are known because we chose them. The forces are known because we computed them. The unknown is $\Phi(q)$, and it enters *linearly*. Chapter 2 wrote it as $\sum_id_i\Theta_i$ with a few unknown numbers $d_i$. Each force component is thus one linear equation for the $d_i$.
+We chose the displacements and computed the forces. The unknown is $\Phi(q)$, and it enters *linearly*. Chapter 2 wrote it as $\sum_id_i\Theta_i$ with a few unknown numbers $d_i$. Each force component is thus one linear equation for the $d_i$.
 
 At order $N$, differentiate the force $N-1$ times along patterns $u^{(1)},\ldots,u^{(N-1)}$. With the Fourier convention of [chapter 1](1-lattice-dynamics.md#fourier-convention),
 
@@ -67,7 +65,7 @@ $$
 =-\sum_{q_1+\cdots+q_N\in\mathbb Z^3} D_{q_1\cdots q_N}\big[u^{(1)}_{q_1},\ldots,u^{(N-1)}_{q_{N-1}},\,\cdot\,\big]_{\kappa\alpha}\;e^{-2\pi i\,q_N\cdot R} .
 $$
 
-The dot marks the leg that belongs to the force. The formula is longer, but the message is the same: the unknown $D$ enters linearly. Stacking all force components of all patterns gives
+The dot marks the leg that belongs to the force. The unknown $D$ again enters linearly. Stacking all force components of all patterns gives
 
 $$
 y=C\,d .
@@ -96,7 +94,7 @@ Interactive figure. Build the manual and open this page in a browser to use it.
 | **HS-BID**, hierarchical supercells, bundled | Bundled patterns in the smallest cell of each group of orbits | Usually much cheaper than SS-BID. Recommended with DFT |
 | **Overbundled HS-BID** | Larger cells also measure what fits in smaller ones | Fewest calculations, sometimes with worse conditioning |
 
-Fu et al. (2019) introduced these names. In cubic $\mathrm{ZrO}_2$ their plain HS-BID needs $8$ harmonic patterns, and overbundling reduces them to $6$. In `design_order` the option is `overbundle`. It is on for harmonic force constants and off at higher orders unless you ask for it. [Bandi and Marianetti (2023)](https://doi.org/10.1103/PhysRevB.107.174302) write BID for HS-BID, and LID$_0$ or LID$_1$ for LID with energies or forces, which are `derivative=0` and `derivative=1` here.
+Fu et al. (2019) introduced these names. In `design_order` the option is `overbundle`. It is on for harmonic force constants and off at higher orders unless you ask for it. [Bandi and Marianetti (2023)](https://doi.org/10.1103/PhysRevB.107.174302) write BID for HS-BID, and LID$_0$ or LID$_1$ for LID with energies or forces, which are `derivative=0` and `derivative=1` here.
 
 For phonons they also predict the number of patterns without a computer search. Suppose an irrep $\alpha$ of dimension $\ell_\alpha$ occurs $a_\alpha$ times at $\mathbf q$. Different irreps do not couple, so one pattern can contain all of them. Copies of the same irrep do couple, but copies placed on different partners can still share a pattern. The wavevector therefore needs
 
@@ -127,7 +125,7 @@ SS-BID 33 derivatives, (cells, patterns): [(8, 1)]
 HS-BID 33 derivatives, (cells, patterns): [(2, 1), (4, 2)]
 ```
 
-Both plans find all 33 cubic derivatives of rocksalt on the $2\times2\times2$ mesh. SS-BID needs a single pattern in the supercell of 8 cells. The HS-BID plan shown here uses three patterns. Its largest supercell contains only four primitive cells. Which plan costs less depends on how the cost of a force calculation grows with the number of atoms.
+Both plans find all 33 cubic derivatives. SS-BID needs one pattern in 8 cells, HS-BID three patterns in at most 4 cells. Which costs less depends on how the cost of a force calculation grows with the number of atoms.
 
 <div class="lab" data-lab="hierarchy">
 <img src="../_static/hierarchy.svg" alt="Minimum supercells of cubic ZrO2 in Fu Table II and relative DFT cost of SS-BID, HS-LID and overbundled HS-BID.">
@@ -135,7 +133,7 @@ Both plans find all 33 cubic derivatives of rocksalt on the $2\times2\times2$ me
 
 *Left: the minimum supercells of cubic $\mathrm{ZrO}_2$ (PRB Table II, $52$ harmonic derivatives on a $32$-point mesh) compared with the $96$-atom full cell of SS-BID. Right: relative DFT cost assuming each force run scales as $N_{\mathrm{atoms}}^{\,p}$.*
 
-**Try it.** Toggle **Overbundling** off and on: $\Gamma$ ($3$ atoms) fits inside the $L$ supercell ($6$ atoms), and $X$ ($6$ atoms) fits inside $A$ ($12$ atoms), cutting HS-BID from $16$ to $12$ runs at zero extra cost. Slide the DFT scaling exponent $p$ from $1.5$ to $3.0$ and watch the advantage of HS-BID over SS-BID grow from below ten to more than a hundred. At $p=2$ it is 14, which agrees with the order of magnitude quoted in the paper.
+**Try it.** Toggle **Overbundling**. $\Gamma$ fits inside the $L$ supercell and $X$ inside that of $A$, so HS-BID needs $12$ runs instead of $16$. Then move the scaling exponent $p$ from $1.5$ to $3.0$. The advantage of HS-BID over SS-BID grows from below ten to more than a hundred.
 
 ## Finite differences
 
@@ -154,7 +152,7 @@ $$
 
 Order $N$ of the energy needs $r=N-1$ derivatives of the force: $r=1$ for phonons and $r=2$ for cubic terms. Two different directions need four calculations. For one repeated direction the $2^r$ corners collapse to $r+1$ distinct structures. The atoms then move by up to $rh$, not $h$.
 
-**Check the displacement before running a calculation.** For the cubic energy we need a second force derivative. Repeating the same direction gives the four signed sums $+2, 0, 0, -2$ in units of the step. The two zero entries have negative weights. For a step of $0.01\ \mathrm{Å}$ and a pattern whose longest atomic arrow has length one, the outer structures displace that atom by $0.02\ \mathrm{Å}$. The denominator is the square of $0.02\ \mathrm{Å}$. The resulting force derivative has units of $\mathrm{eV/Å^3}$. Its negative is the corresponding contraction of the cubic energy derivative.
+**Check the largest displacement before a calculation.** For the cubic energy, one repeated direction gives the signed sums $+2,0,0,-2$. With $h=0.01\ \mathrm{Å}$ and a pattern whose longest arrow has length one, an atom moves by $0.02\ \mathrm{Å}$.
 
 ### Choosing the amplitude
 
@@ -215,7 +213,7 @@ A **holdout** measurement is not used in the fit. Predicting it tests everything
 
 ## Truncation of the mesh
 
-One error is invisible in all of these diagnostics. A mesh determines the tensors only at its own wavevectors. This is equivalent to knowing the *sum* of a real-space force constant over all its periodic images in the supercell. Interactions longer than about half the supercell fold back onto shorter ones. A fit can therefore be perfect on the mesh and wrong elsewhere. Only a comparison of meshes, or a displacement in a larger cell, tests this. [Chapter 4](4-interpolation-strain.md) continues from here.
+One error is invisible in all of these diagnostics. A mesh determines the tensors only at its own wavevectors. This is equivalent to knowing the *sum* of a real-space force constant over all its periodic images in the supercell. Interactions longer than about half the supercell fold back onto shorter ones. A fit can therefore be perfect on the mesh and wrong elsewhere. Only a comparison of meshes, or a displacement in a larger cell, tests this. [Chapter 4](4-interpolation.md) continues from here.
 
 ## Summary
 

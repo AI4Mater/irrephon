@@ -1,0 +1,216 @@
+# Nonsymmorphic groups
+
+**Why are all phonons of diamond doubly degenerate at $X$, although rocksalt has the same rotations and reflections?**
+
+*This page supplements [chapter 2](2-symmetry.md). You can skip it on first reading.*
+
+A space group is **symmorphic** if, for some choice of origin, every translation $w$ is a lattice vector. In a nonsymmorphic group some operations contain a fractional translation that no choice of origin removes, as in a screw axis or a glide plane. Rocksalt is symmorphic and diamond is not.
+
+Do a glide twice. The reflections cancel, but the two half steps add up to a full lattice vector $T$. For a wave at $q$ this is not the identity but the phase $e^{-2\pi iq\cdot T}$. In general
+
+$$
+\Gamma_q(g)\,\Gamma_q(h)=e^{-2\pi iq\cdot T(g,h)}\,\Gamma_q(gh) .
+$$
+
+The matrices multiply like the operations only up to a phase. Such a representation is called **projective**. Books on lattice dynamics often say **multiplier representation** or ray representation, and call the phase the **multiplier**.
+
+The phases can force degeneracies. Suppose that two operations of the little group commute except for a lattice translation with the phase $-1$. Then
+
+$$
+\Gamma_q(g)\,\Gamma_q(h)=-\Gamma_q(h)\,\Gamma_q(g).
+$$
+
+Two ordinary numbers other than zero cannot satisfy $ab=-ba$, so no irrep of dimension one exists. Every level is at least doubly degenerate. This happens at $X$ in diamond:
+
+```python
+import numpy as np
+from irrephon import Crystal, HarmonicModel, symmetry_report
+from irrephon.harmonic.dynamical import central_force_model
+from irrephon.symmetry.mechanical import mechanical_matrix
+from irrephon.symmetry.operations import space_group_operations
+from irrephon.symmetry.structure import diamond
+
+crystal = diamond(3.57)
+model = HarmonicModel(crystal, central_force_model(crystal, bond=2.53, stiffness=8.0))
+operations = space_group_operations(crystal)
+
+x = np.array([0.5, 0.5, 0])
+little = []
+for g in operations:
+    difference = np.linalg.inv(g.rotation).T @ x - x
+    if np.allclose(difference, difference.round()):
+        little.append(mechanical_matrix(crystal, g, x, translation_phase="cell"))
+anticommute = any(np.allclose(m @ n, -n @ m) for m in little for n in little)
+print(len(little), "operations, some anticommute:", anticommute)
+
+report = symmetry_report(crystal, x)
+print([(d, m) for _, d, m in report["irreps"]], report["n_irreducible_derivatives"])
+print(model.frequencies(x).round(3))
+```
+
+```text
+16 operations, some anticommute: True
+[(2, 1), (2, 1), (2, 1)] 3
+[25.517 25.517 32.943 32.943 38.978 38.978]
+```
+
+All irreps are two-dimensional and every branch is doubly degenerate, as seen in [chapter 1](1-lattice-dynamics.md#example-diamond-with-springs). Rocksalt has the same rotations and reflections, but its irreps at $X$ include one-dimensional ones.
+
+## Seeing the sign change
+
+<div class="lab" data-lab="nonsymmorphic">
+<img src="../_static/nonsymmorphic.svg" alt="Glide-protected band sticking at the zone boundary versus a gap opened when glide symmetry is broken, alongside the complex phase circle of glide eigenvalues.">
+</div>
+
+*A zigzag chain with the glide $g=\{m_y\mid\frac12\}$, which reflects the chain in the dashed line and shifts it by half a cell. Top: a wave on the chain. Grey arrows show the wave before the glide, coloured arrows after it, and the ring follows one atom. Bottom left: the two branches. Bottom right: the factors of the wave in the complex plane.*
+
+**Try it.**
+
+1. Set $q=0$ and apply the glide once, then twice. The lower branch does not change at all.
+2. Set $q=\frac12$ and apply the glide twice. The ring has moved by one cell, to an equivalent atom, and every arrow points the other way. This is the factor $e^{-2\pi i q}=-1$. A single glide gives $-i$ or $+i$, a shift by a quarter of a period.
+3. Look at the two branches at $q=\frac12$. They touch, because the glide and the inversion about the middle of a bond anticommute there.
+4. Raise $\Delta K$. Strong and weak bonds now alternate, and the glide exchanges them. It is no longer a symmetry, and the branches separate.
+
+The commutation relation, Schur's lemma and the counting still hold for nonsymmorphic groups, provided that the atom-dependent vectors $L_\kappa$ are kept on every leg.
+
+## Example: why rutile has only doublets at $X$
+
+Rutile ($\mathrm{TiO_2}$) has six atoms and the space group $P4_2/mnm$. Eight operations keep $X=(\frac12,0,0)$. Without their translations they form the point group $mmm$. Its operations commute, so all its irreps are one-dimensional. Yet every phonon at $X$ is doubly degenerate. The translations are the reason, and two operations are enough to see it:
+
+* the inversion $\mathcal I$, which takes $(x,y,z)$ to $(-x,-y,-z)$,
+* the glide $g$, which takes $(x,y,z)$ to $(-x+\frac12,\,y+\frac12,\,z+\frac12)$.
+
+Do both, in either order:
+
+![Inversion and glide of rutile applied in the two possible orders end one cell diagonal apart](../_static/rutile_orders.svg)
+
+*Rutile seen along $z$. The same atom is moved by the inversion and the glide. The two orders end at equivalent atoms that differ by the lattice vector $T=(1,1,1)$.*
+
+First $\mathcal I$, then $g$ gives $(x+\frac12,\,-y+\frac12,\,-z+\frac12)$. The other order gives $(x-\frac12,\,-y-\frac12,\,-z-\frac12)$. The difference is $T=(1,1,1)$, and a wave at $X$ changes by $e^{-2\pi i\,X\cdot T}=-1$ over this distance. The two matrices anticommute, and by the argument above no irrep of dimension one exists. At $\Gamma$ the phase is $+1$ and one-dimensional irreps are allowed.
+
+How many different doublets are there? The mirror $m_z$ has no translation here and commutes with all eight operations at $X$. By Schur's lemma it is $+1$ or $-1$ on a whole irrep. All atoms lie on mirror planes, at $z=0$ or $z=\frac12$. Motion in the plane is therefore even, and motion along $z$ is odd:
+
+$$
+\underbrace{6\times2}_{\text{in the plane}}=12=6\ \text{doublets},\qquad
+\underbrace{6\times1}_{\text{along }z}=6=3\ \text{doublets}.
+$$
+
+`symmetry_report` finds the same. Its entry `characters` tells the two doublets apart. A character is listed for each operation in `operations`:
+
+```python
+u = 0.305
+rutile = Crystal(
+    lattice=np.diag([4.594, 4.594, 2.959]),
+    species=["Ti", "Ti", "O", "O", "O", "O"],
+    frac=[[0, 0, 0], [0.5, 0.5, 0.5], [u, u, 0], [-u, -u, 0],
+          [0.5 - u, 0.5 + u, 0.5], [0.5 + u, 0.5 - u, 0.5]],
+    masses=[47.87, 47.87, 16.0, 16.0, 16.0, 16.0],
+)
+report = symmetry_report(rutile, [0.5, 0, 0])
+for op in report["operations"]:
+    print(np.diag(op.rotation), op.translation.round(2))
+for label, dimension, copies in report["irreps"]:
+    characters = report["characters"][label].real.round().astype(int)
+    print("dimension", dimension, "copies", copies, "characters", characters)
+```
+
+```text
+[1 1 1] [0. 0. 0.]
+[-1 -1 -1] [0. 0. 0.]
+[-1 -1  1] [0. 0. 0.]
+[ 1  1 -1] [0. 0. 0.]
+[ 1 -1 -1] [0.5 0.5 0.5]
+[-1  1  1] [0.5 0.5 0.5]
+[-1  1 -1] [0.5 0.5 0.5]
+[ 1 -1  1] [0.5 0.5 0.5]
+dimension 2 copies 6 characters [2 0 0 2 0 0 0 0]
+dimension 2 copies 3 characters [ 2  0  0 -2  0  0  0  0]
+```
+
+Each line of the first part shows the signs of $x$, $y$ and $z$ and the translation. The fourth operation is $m_z$. Its character is $+2$ for the in-plane doublets and $-2$ for the others. All operations that anticommute with another one have the character $0$.
+
+This also saves calculations. The force constants at $X$ consist of a $6\times6$ block with 21 numbers and a $3\times3$ block with 6.
+
+## Unfolding a screw axis
+
+A threefold screw axis turns the crystal by $120^\circ$ and moves it by $c/3$ along the axis. Tellurium has such chains. A cell holds three atoms, but they are copies of one another under the screw. Seen from the screw, the repeating unit is one atom and its period is $c/3$, not $c$. A period three times shorter means a Brillouin zone three times longer.
+
+![Nine branches along a screw axis unfold into three smooth curves in a zone three times as long](../_static/screw.svg)
+
+*Springs between the atoms of threefold helices. Wavevectors lie along the axis, with $\Gamma=0$ and $A=\frac12$. Left: the ordinary zone. Colours mark the three irreps. Right: the same branches drawn one irrep after the other.*
+
+Along the axis there are three one-dimensional irreps, one for each of the three phases that the screw can give. Drawn one behind the other they join into *three* smooth curves instead of nine. This is an **extended zone scheme**. It is the easiest way to see which branches belong together, and it explains two features of the left panel.
+
+* **At $A$ the blue and orange branches meet,** with slopes that are not zero. In the unfolded picture nothing happens there. A single curve passes through, and the meeting point is only the place where we chose to fold it.
+* **At $\Gamma$ the orange and green branches meet.** They have the characters $1,\varepsilon,\varepsilon^*$ and $1,\varepsilon^*,\varepsilon$ with $\varepsilon=e^{2\pi i/3}$. One is the complex conjugate of the other: one pattern turns clockwise along the helix, the other anticlockwise. No operation of this crystal turns one into the other. Running the film backwards does, because it exchanges the irreps and maps $\Gamma$ onto itself. This is **time-reversal degeneracy**. Away from $\Gamma$ time reversal also changes $q$ to $-q$, and the two branches separate.
+
+The [neutron intensities of diamond](1-lattice-dynamics.md#seeing-phonons-with-neutrons) show the same effect.
+
+## Multiplier representations and corepresentations
+
+This section connects the page to the older literature.
+
+Maradudin and Vosko, Warren and Worlton, and Eckold describe nonsymmorphic crystals with **irreducible multiplier representations**. This is the same theory as ours. Only one phase is placed differently. Their matrix of an operation $g=\{W\vert w\}$ contains the fractional translation $w$ in an additional factor. In our notation it is
+
+$$
+T_q(g)=e^{2\pi i\,q\cdot w}\,\Gamma_q(g),\qquad
+T_q(g)\,T_q(h)=e^{2\pi i\,(q-W_g^{\mathsf T}q)\cdot w_h}\;T_q(gh) .
+$$
+
+The factor in the second equation is the multiplier. It is one in two cases. In a symmorphic group all $w$ vanish for a suitable origin. And for $q$ *inside* the Brillouin zone every operation of the little group returns exactly $q$, so $q-W_g^{\mathsf T}q=0$. Only on the zone boundary can this difference be a reciprocal lattice vector. The result is a useful rule: **multipliers matter only for nonsymmorphic groups on the zone boundary.** Elsewhere the irreps are those of an ordinary point group, times the factor $e^{-2\pi i\,q\cdot w}$.
+
+`mechanical_matrix` returns $T_q(g)$ by default and $\Gamma_q(g)$ with `translation_phase="cell"`. We can collect all multipliers of diamond, first inside the zone and then at $X$:
+
+```python
+def multipliers(q):
+    """Size of the little group and all phases in T(g) T(h) = phase * T(gh)."""
+    little = []
+    for g in operations:
+        difference = g.rotation.T @ q - q
+        if np.allclose(difference, difference.round()):
+            little.append(g)
+    matrix = {g.rotation.tobytes(): mechanical_matrix(crystal, g, q) for g in little}
+    phases = set()
+    for g in little:
+        for h in little:
+            product = matrix[g.rotation.tobytes()] @ matrix[h.rotation.tobytes()]
+            combined = matrix[(g.rotation @ h.rotation).tobytes()]
+            phases.add(round((np.trace(product @ combined.conj().T) / len(product)).real))
+    return len(little), sorted(phases)
+
+
+print("inside:", multipliers(np.array([0.2, 0.2, 0])))
+print("at X:", multipliers(np.array([0.5, 0.5, 0])))
+```
+
+```text
+inside: (8, [1])
+at X: (16, [-1, 1])
+```
+
+**Corepresentations.** Time reversal adds operations that take $-q$ to $q$ and conjugate the amplitudes. The little group together with them has a **multiplier corepresentation**. For the degeneracies one question about each irrep is enough: how is it related to its time-reversed partner? The literature distinguishes three kinds. They are the three cases of [Herring's criterion](2-symmetry.md#irreps-at-a-wavevector):
+
+| Kind | Herring sum | Consequence |
+|---|---|---|
+| First | $+1$ | No additional degeneracy. The block can be made real. |
+| Second | $-1$ | The irrep is paired with a copy of itself. The degeneracy doubles. |
+| Third | $0$ | Two different irreps share one frequency. |
+
+**What differs in practice.** The classical programs first determine the irreducible multiplier representations of the group and then project displacements onto them. irrephon starts from the matrices of the displacements and splits these numerically. It therefore finds only irreps that occur in the crystal, and it gives them serial numbers instead of the names in published tables. The subspaces are the same. A [comparison with spgrep](../recipes.md#compare-irreps-with-spgrep), which also determines the irreps first, agrees for all 230 space groups.
+
+## Summary
+
+* A fractional translation makes the matrices multiply like the operations only up to a phase.
+* On the zone boundary the phase can be $-1$. Two operations then anticommute, and every level is at least doubly degenerate.
+* Along a screw axis or glide direction the branches of different irreps join into one curve in a longer zone.
+
+## Exercise
+
+Show that $ab=-ba$ for invertible matrices $a,b$ requires an even dimension.
+
+<details>
+<summary>Solution</summary>
+
+Take determinants: $\det a\det b=(-1)^d\det b\det a$. This requires $(-1)^d=1$, so $d$ is even.
+
+</details>
