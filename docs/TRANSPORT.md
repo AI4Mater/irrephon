@@ -37,6 +37,10 @@ For your own force constants use `Transport(SelfEnergy(cubic, pairs, mesh))`.
 
 `calc.sweep(temperatures, ...)` takes the same options and returns one result per temperature. It calculates the interactions only once, so additional temperatures cost little in the RTA. The LBTE needs one collision matrix per temperature.
 
+### Frequencies at a temperature
+
+The frequencies are those of the harmonic model in `SelfEnergy`. To include their shifts with temperature, or for a crystal with unstable harmonic modes, pass a model from [phonons at high temperature](THERMAL_PHONONS.md#shifted-frequencies-in-linewidths-and-conductivity).
+
 ### Sheets
 
 The conductivity is divided by the volume of the primitive cell, which contains the vacuum for a sheet. Pass `volume=area*thickness` in $\mathrm{Å}^3$ and state the thickness you chose. The product of conductivity and thickness, the sheet conductance, does not depend on this choice.

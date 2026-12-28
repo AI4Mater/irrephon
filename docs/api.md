@@ -48,6 +48,7 @@ Import the public classes and functions listed here from `irrephon`. Call method
 | Get thermal expansion, elastic constants and sound velocities | {py:class}`~irrephon.Quasiharmonic` | [Guide](QUASIHARMONIC.md) |
 | Get linewidths and lifetimes | {py:meth}`SelfEnergy.linewidth <irrephon.SelfEnergy.linewidth>`, then `.hwhm` and `.lifetime_ps` for one temperature | [Linewidth](theory/6-interactions-transport.md#linewidth) |
 | Correct free energy, entropy and heat capacity for interactions | {py:func}`~irrephon.anharmonic_properties` | [Anharmonic free energy](theory/6-interactions-transport.md#anharmonic-free-energy) |
+| Get phonons at a temperature | {py:func}`~irrephon.self_consistent_phonons`, {py:func}`~irrephon.shifted_phonons` or {py:func}`~irrephon.thermal_phonons` | [Guide](THERMAL_PHONONS.md) |
 | Get thermal conductivity | {py:meth}`Transport.solve <irrephon.Transport.solve>` | [Conductivity](theory/6-interactions-transport.md#thermal-conductivity) |
 
 The [tutorial](tutorial.md) builds two models from the same force calculator.
@@ -181,6 +182,22 @@ There are two ways to calculate strain derivatives. `StrainResponse` and `Higher
 .. autofunction:: write_elastic_inputs
 
 .. autofunction:: read_elastic
+```
+
+## Phonons at high temperature
+
+`self_consistent_phonons` returns {py:class}`~irrephon.anharmonic.renormalized.SelfConsistentPhonons`, `thermal_phonons` returns {py:class}`~irrephon.anharmonic.thermal_average.ThermalPhonons`, and `shifted_phonons` a `HarmonicModel`. The [guide](THERMAL_PHONONS.md) has a complete example.
+
+```{eval-rst}
+.. currentmodule:: irrephon
+
+.. autofunction:: self_consistent_phonons
+
+.. autofunction:: shifted_phonons
+
+.. autofunction:: thermal_phonons
+
+.. autofunction:: thermal_displacements
 ```
 
 ## Linewidths and transport

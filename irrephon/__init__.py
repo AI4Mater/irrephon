@@ -11,8 +11,10 @@ from .anharmonic.free_energy import anharmonic_properties
 from .anharmonic.gruneisen import StrainResponse, internal_response, relaxed_crystal
 from .anharmonic.higher_strain import HigherStrainResponse, mode_strain
 from .anharmonic.quasiharmonic import Quasiharmonic, StrainedPhonons
+from .anharmonic.renormalized import self_consistent_phonons, shifted_phonons
 from .anharmonic.self_energy import SelfEnergy
 from .anharmonic.strain_expansion import StrainExpansion
+from .anharmonic.thermal_average import thermal_displacements, thermal_phonons
 from .anharmonic.transport import Transport
 from .derivatives.design import design_order
 from .derivatives.differences import central_difference, quadratic_tail
@@ -80,9 +82,13 @@ __all__ = [
     "read_order_plan",
     "read_strain",
     "relaxed_crystal",
+    "self_consistent_phonons",
+    "shifted_phonons",
     "standard_cells",
     "standard_setting",
     "symmetry_report",
+    "thermal_displacements",
+    "thermal_phonons",
     "thermal_properties",
     "write_elastic_inputs",
     "write_order_inputs",

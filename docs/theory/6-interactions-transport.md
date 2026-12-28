@@ -193,6 +193,56 @@ A single oscillator at zero temperature is again a check. The formulas give $F=3
 
 The terms also depend on the strain of the cell. Added to the quasiharmonic free energy, they change the [thermal expansion and the elastic constants](../QUASIHARMONIC.md#interactions-between-phonons).
 
+## Self-consistent phonons
+
+*This section can be skipped on first reading.*
+
+Perturbation theory starts from stable harmonic phonons. In some crystals a harmonic mode is unstable, although the crystal exists at high temperature. Large vibrations then feel the quartic term, which holds the atoms back.
+
+The idea is to replace the potential $V$ by the *best* harmonic one. Let $\Phi^{\rm eff}$ be trial force constants, and let $\langle\cdots\rangle$ denote the thermal average over the vibrations that they produce. The Gibbs–Bogoliubov inequality states that
+
+$$
+F\le F_{\rm harm}[\Phi^{\rm eff}]+\big\langle V-V_{\rm harm}[\Phi^{\rm eff}]\big\rangle .
+$$
+
+The right side has its minimum where the force constants equal the averaged second derivatives of the potential:
+
+$$
+\Phi^{\rm eff}=\Big\langle\frac{\partial^2V}{\partial u\,\partial u}\Big\rangle .
+$$
+
+The average depends on $\Phi^{\rm eff}$ itself, so the equation is solved by iteration. For a potential of fourth order the average is simple. The cubic term is linear in $u$ after two derivatives, and its average vanishes. The quartic term gives
+
+$$
+\Phi^{\rm eff}=\Phi+\tfrac12\,\Phi_4\langle uu\rangle ,
+$$
+
+where $\langle uu\rangle$ is the correlation of the displacements. With the harmonic $\langle uu\rangle$ on the right side this is the loop term of the [frequency shift](#frequency-shift). The self-consistent solution repeats the step with the new phonons.
+
+**One oscillator.** Take the energy $\frac12kx^2+\frac1{24}\Phi_4x^4$ with $k<0$ at high temperature, where $\langle x^2\rangle=k_BT/k^{\rm eff}$. Then $k^{\rm eff}=k+\Phi_4k_BT/2k^{\rm eff}$, with the positive solution
+
+$$
+k^{\rm eff}=\frac{k}{2}+\sqrt{\frac{k^2}{4}+\frac{\Phi_4k_BT}{2}} .
+$$
+
+The effective spring is positive at every temperature and becomes stiffer when it is heated.
+
+**Symmetry.** The average over a symmetric distribution keeps the symmetry of the crystal. $\Phi^{\rm eff}$ therefore has the same irreducible derivatives as $\Phi$, with values that depend on temperature. This holds to all orders of the potential, and the [guide](../THERMAL_PHONONS.md) uses it to determine $\Phi^{\rm eff}$ from few force calculations.
+
+### Stability and the measured spectrum
+
+Self-consistent frequencies are parameters of the best harmonic potential. The following two questions need one more step.
+
+**Is the structure stable?** The self-consistent frequencies cannot tell. They are positive for every structure, because a mode with a small frequency has large vibrations, and these cost quartic energy. The structure is stable if the *free energy* rises when the average positions $\mathcal R$ of the atoms are displaced. Its second derivative is
+
+$$
+\frac{\partial^2F}{\partial\mathcal R\,\partial\mathcal R}=\Phi^{\rm eff}+\Pi(0).
+$$
+
+The second term arises because $\Phi^{\rm eff}$ changes with the positions. To lowest order $\Pi(0)$ is the bubble at zero frequency. It is negative, so a structure can be unstable although all self-consistent frequencies are positive. In strongly anharmonic crystals the bubble alone can overestimate this effect, as [Monacelli](https://doi.org/10.1103/8611-5k5v) shows for $\mathrm{CsSnI_3}$.
+
+**Where are the peaks in a measured spectrum?** Cubic forces shift them. The shift is the real part of the bubble at the frequency of the phonon, calculated with self-consistent phonons. `shifted_phonons` adds it, see the [guide](../THERMAL_PHONONS.md#shifted-frequencies-in-linewidths-and-conductivity).
+
 ## Thermal conductivity
 
 ### Kinetic theory
@@ -267,8 +317,8 @@ The two results differ most when normal collisions are frequent and the others r
 
 ## Range of validity
 
-* Perturbation theory requires $\Gamma_\lambda\ll f_\lambda$: a phonon must oscillate many times before it decays. Strongly anharmonic crystals and those near a phase transition need renormalized frequencies.
-* Unstable harmonic modes have no phonon operators. The code raises an error if there is one.
+* Perturbation theory requires $\Gamma_\lambda\ll f_\lambda$: a phonon must oscillate many times before it decays. Strongly anharmonic crystals and those near a phase transition need [self-consistent phonons](#self-consistent-phonons).
+* Unstable harmonic modes have no phonon operators. Linewidths and shifts then need self-consistent phonons in place of the harmonic ones.
 * The conductivity contains three-phonon scattering and, on request, [four-phonon](../TRANSPORT.md#four-phonon-scattering) and boundary scattering. Isotopes, defects, electrons and coherence between branches of different frequency are not included.
 * Force constants are taken at one volume and do not depend on temperature.
 

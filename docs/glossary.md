@@ -17,6 +17,7 @@
 | $V$ | Potential energy of the periodic sample, $\mathrm{eV}$ | |
 | $N$ | Order of the derivative | `model.order` |
 | $\Phi(q)$ | Harmonic force constants, $\mathrm{eV}/\mathrm{Å}^2$ | `model.force_constants(q)` |
+| $\Phi^{\rm eff}$ | Self-consistent force constants at a temperature, $\mathrm{eV}/\mathrm{Å}^2$ | `self_consistent_phonons`, `thermal_phonons` |
 | $m_\kappa$ | Mass of atom $\kappa$, $\mathrm{amu}$ | `crystal.masses` |
 | $\omega$, $f$ | Angular and cyclic frequency, $\omega=2\pi f$ | frequencies are $f$ in $\mathrm{THz}$ |
 | $e_j$ | Eigenvector of $\mathcal D(q)$ for branch $j$ | |
@@ -207,6 +208,8 @@ A supercell displacement array has shape `(cells, atoms, 3)`. Cells follow `cell
 **RTA.** Relaxation-time approximation. Each mode population returns to equilibrium at its own rate, independently of the deviations of the other populations.
 
 **Scattering length.** Strength with which a nucleus scatters neutrons, in $\mathrm{fm}$. It can be negative.
+
+**Self-consistent phonons.** Harmonic phonons whose force constants are the second derivatives of the potential, averaged over the vibrations of the same phonons. See [chapter 6](theory/6-interactions-transport.md#self-consistent-phonons).
 
 **Stabilizer.** Operations that return a wavevector tuple to itself.
 

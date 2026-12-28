@@ -9,6 +9,7 @@ Each guide covers one kind of calculation in full: all options, the formulas beh
 | know how the frequencies change with volume or strain | [Grüneisen parameters](GRUNEISEN.md) |
 | calculate the crystal and its elastic constants at a temperature and pressure | [Thermal expansion and elastic constants](QUASIHARMONIC.md) |
 | calculate lifetimes, linewidths, frequency shifts or the anharmonic part of the free energy | [Linewidths and frequency shifts](SELF_ENERGY.md) |
+| calculate phonons that depend on temperature, also for crystals with unstable harmonic modes | [Phonons at high temperature](THERMAL_PHONONS.md) |
 | calculate the thermal conductivity, with three- or four-phonon scattering | [Lattice thermal conductivity](TRANSPORT.md) |
 
 Three guides treat special questions. In the sidebar they appear below the guide that they extend.
@@ -27,5 +28,6 @@ HARMONIC
 GRUNEISEN
 QUASIHARMONIC
 SELF_ENERGY
+THERMAL_PHONONS
 TRANSPORT
 ```
