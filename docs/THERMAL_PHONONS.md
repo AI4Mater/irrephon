@@ -69,7 +69,7 @@ The negative value marks an unstable mode. The harmonic crystal has no free ener
 
 ## Self-consistent phonons
 
-At a temperature the atoms spread over a range of positions. The quartic forces, averaged over this range, act as additional springs. The springs in turn determine the range, so both are found together.
+At a temperature the atoms spread over a range of positions. Each phonon therefore feels the curvature of the potential averaged over this range, the *mean field* of all forces. In a potential up to fourth order the average consists of the harmonic force constants and a contribution of the quartic ones, which act as additional springs. The cubic contribution averages to zero. The force constants in turn determine the range, so both are found together.
 
 ```python
 from irrephon import self_consistent_phonons
@@ -90,7 +90,7 @@ The optical mode is real at every temperature and becomes softer on cooling. `s.
 * **Stability.** Self-consistent frequencies are positive at all wavevectors of the mesh, apart from the uniform translations at $\Gamma$, also where the crystal prefers a distorted structure. Use the [curvature of the free energy](#stability-of-the-structure) to test that.
 * **Mesh.** The argument `mesh` is the grid of wavevectors for the mean-square displacements. Increase it until the frequencies converge.
 * **Several temperatures** are solved from the highest to the lowest, each starting from the previous solution.
-* **Cubic forces** do not enter. Add their effect with `shifted_phonons`.
+* **Cubic forces** have no average effect at fixed positions, but they shift the frequencies in a spectrum. Add this shift with `shifted_phonons`.
 * **Atomic positions** stay fixed. The method therefore suits crystals in which symmetry fixes the positions.
 
 ## Stability of the structure

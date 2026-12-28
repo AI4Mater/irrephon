@@ -16,7 +16,7 @@ from .self_energy import bubble_kernel, vertex
 
 @dataclass
 class SelfConsistentPhonons:
-    """Phonons in the mean field of the quartic forces at one temperature.
+    """Phonons in the mean field of all forces up to fourth order at one temperature.
 
     Attributes
     ----------
@@ -127,11 +127,15 @@ def _next_guess(inputs, outputs, mixing):
 
 
 def self_consistent_phonons(crystal, pairs, quartic, mesh, temperatures, *, cutoff=1e-2, tolerance=1e-7, max_iterations=200):
-    r"""Phonons in the mean field of the quartic forces, also for crystals with unstable harmonic modes.
+    r"""Phonons in the mean field of all forces up to fourth order, also for unstable harmonic modes.
 
-    The effective force constants minimize the variational free energy of
-    harmonic phonons in the quartic potential. Cubic forces are not included,
-    see `shifted_phonons`. The atoms stay at the positions of the force constants.
+    The effective force constants are the second derivatives of the potential,
+    averaged over the vibrations of the same phonons. They minimize the
+    variational free energy. The harmonic and quartic terms contribute. The
+    cubic term averages to zero while the atoms vibrate around the positions
+    of the force constants, which stay fixed. `shifted_phonons` adds the
+    frequency shifts due to cubic forces. For the average effect of higher
+    orders use `thermal_phonons`.
 
     The effective frequencies are positive also where the crystal prefers a
     distorted structure. They do not show whether the structure is stable.
