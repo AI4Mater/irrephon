@@ -325,12 +325,12 @@ def expansion_figure():
 
 
 def workflow_figure():
-    figure, axis = plt.subplots(figsize=(10, 3.3))
+    figure, axis = plt.subplots(figsize=(10, 3.7))
     boxes = {
-        "crystal": (0, 1, "crystal\n+ mesh"), "count": (2.1, 1, "count the\nindependent\nnumbers"),
-        "design": (4.2, 1, "choose\ndisplaced\nsupercells"), "forces": (6.3, 1, "forces\nfrom DFT"),
-        "fit": (8.4, 1, "fit and\ncheck"), "phonons": (4.2, -1, "phonons,\nDOS"),
-        "strain": (6.3, -1, "strain,\nexpansion"), "transport": (8.4, -1, "linewidths,\nconductivity"),
+        "crystal": (0, 1, "crystal,\nmesh of\nwavevectors"), "count": (2.1, 1, "count\nirreducible\nderivatives"),
+        "design": (4.2, 1, "choose\ndisplaced\nsupercells"), "forces": (6.3, 1, "calculate\nforces"),
+        "fit": (8.4, 1, "fit and\ncheck"), "phonons": (4.2, -1, "phonon\nfrequencies"),
+        "strain": (6.3, -1, "thermal\nexpansion"), "transport": (8.4, -1, "linewidths,\nconductivity"),
     }
     for name, (x, y, text) in boxes.items():
         color = ORANGE if name == "forces" else BLUE if y > 0 else AQUA
@@ -342,9 +342,10 @@ def workflow_figure():
     axis.plot([4.2, 8.4], [0, 0], color=GREY, lw=1.5)
     for x in (4.2, 6.3):
         arrow(axis, (x, 0), (x, -0.35), GREY, 1.5)
-    for x, y, text in ((2.1, 1.72, "Chapters 1 and 2"), (5.25, 1.72, "Chapter 3"), (2.95, -1, "Chapters 4 to 6")):
-        axis.text(x, y, text, ha="center" if y > 0 else "right", va="center", color=GREY)
-    axis.set(xlim=(-0.9, 9.3), ylim=(-1.7, 1.95))
+    for x, y, text in ((0, 1.8, "Chapter 1"), (2.1, 1.8, "Chapter 2"), (6.3, 1.8, "Chapter 3"),
+                       (4.2, -1.8, "Chapters 1 and 4"), (6.3, -1.8, "Chapter 5"), (8.4, -1.8, "Chapter 6")):
+        axis.text(x, y, text, ha="center", va="center", color=GREY)
+    axis.set(xlim=(-0.9, 9.3), ylim=(-2, 2))
     bare(axis)
     save(figure, "workflow")
 
