@@ -4,10 +4,18 @@ import unittest
 
 import numpy as np
 
-from irrephon import OrderInterpolator, free_energy_curvature, self_consistent_phonons
+from irrephon import (
+    OrderInterpolator,
+    SelfEnergy,
+    anharmonic_properties,
+    free_energy_curvature,
+    self_consistent_phonons,
+    shifted_phonons,
+)
 from irrephon.anharmonic.curvature import _amplitudes, _divided
 from irrephon.anharmonic.renormalized import _MeanField
 from irrephon.harmonic.model import HarmonicModel
+from irrephon.symmetry.structure import diamond
 
 from .test_free_energy import CUBIC, QUARTIC, bond_tensor, bonded_crystal
 from .test_gruneisen import spring_pairs
@@ -94,6 +102,23 @@ class CurvatureTests(unittest.TestCase):
         for q in ([0, 0, 0], [1 / 3, 0, 0], [0.2, 0.1, 0.4]):
             np.testing.assert_allclose(fast.force_constants(q), slow.force_constants(q), atol=1e-8)
         np.testing.assert_allclose(slow.frequencies([0, 0, 0])[:3], 0, atol=1e-3)
+
+    def test_symmetry_with_glides(self):
+        """The irreducible wavevectors of diamond, a nonsymmorphic crystal, give the sum over all of them."""
+        _, cells, axes, springs = bonded_crystal()
+        c = diamond(5.43)
+        pairs, mesh = spring_pairs(cells, springs), (3, 3, 3)
+        cubic, quartic = (OrderInterpolator(*pack(c, 2 * np.eye(3), n, bond_tensor(cells, axes, n, k))) for n, k in ((3, CUBIC), (4, QUARTIC)))
+        phonons = self_consistent_phonons(c, pairs, quartic, mesh, T).harmonic
+        engine = SelfEnergy(cubic, phonons, mesh)
+        curvature = [free_energy_curvature(phonons, cubic, mesh, T, quartic=quartic, symmetry=s) for s in (True, False)]
+        shifted = [shifted_phonons(engine, T, epsilon=0.3, symmetry=s) for s in (True, False)]
+        for fast, slow in (curvature, shifted):
+            self.assertGreater(abs(slow.frequencies([1 / 3, 0, 0]) - phonons.frequencies([1 / 3, 0, 0])).max(), 1e-3)
+            for q in ([0, 0, 0], [1 / 3, 1 / 3, 0], [0.2, 0.1, 0.4]):
+                np.testing.assert_allclose(fast.force_constants(q), slow.force_constants(q), atol=1e-8)
+        fast, slow = (anharmonic_properties(engine, 300.0, quartic=quartic, symmetry=s) for s in (True, False))
+        np.testing.assert_allclose(fast.free_energy, slow.free_energy, atol=1e-10)
 
     def test_input(self):
         phonons = self.solve()

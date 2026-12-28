@@ -114,18 +114,27 @@ def _read_output(folder, cell):
     """Text of a finished pw.out that belongs to `cell`."""
     path = Path(folder) / OUTPUT
     text = path.read_text(errors="replace")
+    if len(re.findall(r"^\s*number of atoms/cell", text, re.MULTILINE)) > 1:
+        raise ValueError(f"{path} contains several runs, keep only the last one")
     if "JOB DONE." not in text or "convergence NOT achieved" in text or "convergence has been achieved" not in text:
         raise ValueError(f"{path} is incomplete or its electronic loop is unconverged")
     if "BFGS Geometry Optimization" in text and "bfgs converged in" not in text:
         raise ValueError(f"{path} has no finished relaxation")
+    count = re.search(r"number of atoms/cell\s+=\s+(\d+)", text)
+    if count is None or int(count[1]) != cell.n_atoms:
+        raise ValueError(f"{path} does not list the cell and its {cell.n_atoms} atoms")
     number = r"(-?\d+\.\d+)"
+    # With ibrav = 0 the unit of length is the first lattice vector.
+    unit = np.linalg.norm(cell.lattice[:, 0])
+    length = re.search(rf"lattice parameter \(alat\)\s+=\s+{number}\s+a\.u\.", text)
+    # It is printed in bohr with four decimals.
+    if length is None or abs(float(length[1]) * BOHR - unit) > OUTCAR_TOLERANCE * max(1.0, unit / 10) + 5e-5 * BOHR:
+        raise ValueError(f"{path} lattice vectors belong to another cell")
     axes = re.findall(rf"a\([123]\) = \(\s*{number}\s+{number}\s+{number}\s*\)", text)[:3]
     sites = re.findall(rf"^\s+\d+\s+(\S+)\s+tau\(\s*\d+\) = \(\s*{number}\s+{number}\s+{number}\s*\)", text, re.MULTILINE)
     sites = sites[: cell.n_atoms]
     if len(axes) != 3 or len(sites) != cell.n_atoms:
         raise ValueError(f"{path} does not list the cell and its {cell.n_atoms} atoms")
-    # With ibrav = 0 the unit of length is the first lattice vector.
-    unit = np.linalg.norm(cell.lattice[:, 0])
     if np.max(abs(np.array(axes, float) * unit - cell.lattice.T)) > OUTCAR_TOLERANCE * max(1.0, unit / 10):
         raise ValueError(f"{path} lattice vectors belong to another cell")
     if [re.sub(r"[^A-Za-z]", "", s[0]) for s in sites] != [re.sub(r"[^A-Za-z]", "", k) for k in cell.species]:

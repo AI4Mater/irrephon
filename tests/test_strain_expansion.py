@@ -93,6 +93,28 @@ class StrainExpansionTests(unittest.TestCase):
                     np.testing.assert_allclose(found.nac._born, exact.nac._born, atol=1e-5)
                     np.testing.assert_allclose(found.nac._dielectric, exact.nac._dielectric, atol=1e-5)
 
+    def test_atoms_on_a_cell_face(self):
+        """The same strained crystals with an origin that puts an atom on either side of a cell face."""
+        model = Zincblende()
+        plain = [model.phonons(e) for e in design_strains(model.crystal, 2, (0.004,), source="phonons")]
+        strain, q = random_strain(0.004, 5), [0.25, 0.1, 0.4]
+        wanted = StrainExpansion(model.crystal, plain, MESH).at(strain).frequencies(q)
+
+        def shifted(cell, origin):
+            frac = cell.crystal.frac + origin
+            m = np.floor(frac)
+            crystal = Crystal(cell.crystal.lattice, cell.crystal.species, frac, cell.crystal.masses)
+            pairs = [Pair(p.kappa, p.kappa_prime, p.cell + m[p.kappa_prime] - m[p.kappa], p.phi) for p in cell.pairs]
+            return HarmonicModel(crystal, pairs)
+
+        rest = model.phonons(np.zeros((3, 3)))
+        # The internal shifts are below 1e-2, so at 0.75 the second atom crosses the face in some cells only.
+        for origin in (0.8, 0.75 - 1e-9, 0.75 + 1e-9):
+            cells = [shifted(m, origin) for m in plain]
+            for reference in (model.crystal, shifted(rest, origin).crystal):
+                found = StrainExpansion(reference, cells, MESH).at(strain)
+                np.testing.assert_allclose(found.frequencies(q), wanted, atol=1e-7)
+
     def test_derivatives(self):
         model, h = Zincblende(), 1e-3
         cells = design_strains(model.crystal, 2, (0.002,), source="phonons")

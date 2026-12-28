@@ -159,6 +159,10 @@ class ElasticFileTests(unittest.TestCase):
                 key = "stresses" if source == "stress" else "energies"
                 expected = fit_strain_energy(model.crystal, strains, order=2, **{key: values}).elastic_constants()
                 np.testing.assert_allclose(read_elastic(root).elastic_constants(), expected, atol=0.02)
+            good = (root / "e001/OUTCAR").read_text()
+            (root / "e001/OUTCAR").write_text("   NSW    =     50\n   IBRION =      2\n" + good)
+            with self.assertRaisesRegex(ValueError, "no finished relaxation"):
+                read_elastic(root)
             (root / "e001/OUTCAR").write_text((root / "e000/OUTCAR").read_text())
             with self.assertRaisesRegex(ValueError, "another cell"):
                 read_elastic(root)

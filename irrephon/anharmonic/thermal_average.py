@@ -1,5 +1,6 @@
 """Irreducible derivatives of all orders and phonons at a temperature, from displaced supercells."""
 
+import warnings
 from dataclasses import dataclass
 from math import ceil, factorial
 
@@ -33,6 +34,9 @@ class ThermalPhonons:
         given as input.
     residual
         Part of the forces that the fit leaves over, as a ratio of root mean squares.
+    condition
+        Condition number of the fit with columns of equal norm. It bounds the
+        amplification of relative errors of the forces.
     displacements
         Displacements in Å of all force calculations, shape (samples, cells, atoms, 3).
     forces
@@ -45,15 +49,25 @@ class ThermalPhonons:
     quartic: OrderInterpolator | None
     coefficients: dict
     residual: float
+    condition: float
     displacements: np.ndarray
     forces: np.ndarray
 
 
 def _supercell(supercell):
+    """Integer supercell matrix with at most one million cells, from a matrix or three divisions."""
     supercell = np.asarray(supercell)
-    if supercell.shape == (3,):
-        supercell = np.diag(supercell)
-    return supercell.astype(int)
+    if np.isrealobj(supercell):
+        supercell = supercell.astype(float)
+        if supercell.shape == (3,) and np.all(supercell > 0):
+            supercell = np.diag(supercell)
+        if supercell.shape == (3, 3) and np.all(abs(supercell) < 1e6) and np.all(supercell == np.rint(supercell)):
+            # Python integers are exact, a floating-point determinant is not.
+            a, b, c = supercell.astype(int).tolist()
+            size = sum(a[i] * (b[i - 2] * c[i - 1] - b[i - 1] * c[i - 2]) for i in range(3))
+            if 0 < abs(size) <= 10**6:
+                return supercell.astype(int)
+    raise ValueError("expected three positive integer divisions or an invertible integer 3×3 supercell matrix")
 
 
 def _lattice_waves(crystal, supercell):
@@ -96,12 +110,15 @@ def thermal_displacements(model, supercell, temperature, count, *, seed=0):
     n, a = len(points), model.crystal.n_atoms
     matrices = np.array([model.dynamical(q) for q in points])
     full = np.einsum("rq,qij,sq->risj", phases, matrices, phases.conj(), optimize=True).real
-    values, vectors = np.linalg.eigh(full.reshape(3 * a * n, 3 * a * n))
+    full = full.reshape(3 * a * n, 3 * a * n)
     masses = np.tile(np.repeat(model.crystal.masses, 3), n)
     uniform = np.sqrt(masses / masses[::3].sum())[:, None] * np.tile(np.eye(3), (a * n, 1))
-    # Leave out the three uniform translations.
-    keep = np.argsort(np.linalg.norm(uniform.T @ vectors, axis=0))[:-3]
+    # Move the three uniform translations away from all other modes and leave them out.
+    values, vectors = np.linalg.eigh(full + 10 * max(abs(full).sum(axis=1).max(), 1e-6) * uniform @ uniform.T)
+    keep = np.arange(len(values) - 3)
     f = abs(eigenvalues_to_thz(values[keep]))
+    if np.median(f) < 1e-3:
+        raise ValueError("most modes have no stiffness, give a harmonic model that sets the size of the displacements")
     f = np.maximum(f, 0.1 * np.median(f))
     n_bose = bose(H * f / (KB * temperature)) if temperature > 0 else 0.0
     legs = vectors[:, keep] / np.sqrt(masses)[:, None] * np.sqrt(H * EV_OVER_AMU_TO_THZ2 * (2 * n_bose + 1) / (2 * f))
@@ -124,18 +141,25 @@ class _JointFit:
         self.models = {n: OrderMesh(crystal, supercell, n) for n in range(2, order + 1)}
         self.cells = {n: OrderCell(m, supercell) for n, m in self.models.items()}
         # The forces on all atoms of a supercell add up to zero.
-        self.equations = 3 * crystal.n_atoms * len(self.models[2].points) - 3
+        self.width = 3 * crystal.n_atoms * len(self.models[2].points)
+        self.equations = self.width - 3
+        if not self.equations:
+            raise ValueError("a supercell with one atom has no relative displacements")
 
     def needed(self, order):
-        """Smallest number of supercells with as many equations as unknowns."""
+        """Lower bound of the number of supercells, from as many equations as unknowns."""
         return ceil(sum(self.models[n].count for n in range(2, order + 1)) / self.equations)
 
     def rows(self, u):
         """Force per irreducible derivative for each order, shape (samples, components, derivatives)."""
         return {
-            n: cell.design(np.repeat(u[:, None], n - 1, axis=1)).reshape(len(u), -1, self.models[n].count) / factorial(n - 1)
+            n: cell.design(np.repeat(u[:, None], n - 1, axis=1)).reshape(len(u), self.width, self.models[n].count) / factorial(n - 1)
             for n, cell in self.cells.items()
         }
+
+    def check(self, u, order):
+        """Require that displacements determine all derivatives up to an order."""
+        self.solve(self.rows(u), np.zeros((len(u), self.width)), order)
 
     def solve(self, rows, forces, order):
         """Ordinary least squares for all derivatives up to an order at once."""
@@ -144,13 +168,14 @@ class _JointFit:
         matrix = matrix.reshape(-1, matrix.shape[2])
         # Equal column norms improve the numerical accuracy and do not change the solution.
         scale = np.linalg.norm(matrix, axis=0)
-        x, _, rank, _ = np.linalg.lstsq(matrix / scale, forces.ravel(), rcond=1e-10)
+        scale[scale == 0] = 1
+        x, _, rank, sv = np.linalg.lstsq(matrix / scale, forces.ravel(), rcond=1e-10)
         if rank < len(x):
-            raise ValueError(f"the displaced supercells determine only {rank} of {len(x)} irreducible derivatives")
+            raise ValueError(f"{len(forces)} displaced supercells determine only {rank} of {len(x)} irreducible derivatives")
         x = x / scale
         rest = forces.ravel() - matrix @ x
         ends = np.cumsum([self.models[n].count for n in orders])
-        return dict(zip(orders, np.split(x, ends[:-1]), strict=True)), rest
+        return dict(zip(orders, np.split(x, ends[:-1]), strict=True)), rest, sv[0] / sv[-1]
 
 
 def thermal_phonons(crystal, pairs, forces, supercell, mesh, temperature, *, order=4, samples=None,
@@ -186,7 +211,7 @@ def thermal_phonons(crystal, pairs, forces, supercell, mesh, temperature, *, ord
         Highest order in the fit, 2, 3 or 4.
     samples
         Total number of force calculations. The default is 1.5 times the
-        smallest number that determines all derivatives.
+        number of unknowns divided by the number of independent force components.
     rounds
         Number of rounds over which the calculations are spread. Each round
         displaces the atoms according to the phonons found so far.
@@ -209,7 +234,12 @@ def thermal_phonons(crystal, pairs, forces, supercell, mesh, temperature, *, ord
 
     over the irreducible derivatives in :math:`\Phi`, :math:`\Phi_3` and
     :math:`\Phi_4`. A round with too few calculations for the highest order
-    uses the highest one that they determine.
+    uses the highest one that they determine, or keeps the phonons of the
+    round before.
+
+    The final fit uses the samples of all rounds with equal weights. If terms
+    above fourth order matter, pass the last `harmonic` as `pairs` in a second
+    call, so that all samples have the size of the converged vibrations.
     """
     supercell = _supercell(supercell)
     harmonic = as_harmonic(crystal, pairs)
@@ -229,8 +259,8 @@ def thermal_phonons(crystal, pairs, forces, supercell, mesh, temperature, *, ord
     def add(new, values):
         nonlocal u, f, rows
         new, values = np.asarray(new, float), np.asarray(values, float)
-        if new.shape[1:] != shape or values.shape != new.shape or not np.isfinite(values).all():
-            raise ValueError(f"displacements and finite forces must have the shape (samples, {shape[0]}, {shape[1]}, 3)")
+        if new.shape[1:] != shape or values.shape != new.shape or not np.isfinite([new, values]).all():
+            raise ValueError(f"finite displacements and forces must have the shape (samples, {shape[0]}, {shape[1]}, 3)")
         u, f = np.concatenate([u, new]), np.concatenate([f, values])
         part = fit.rows(new)
         rows = part if rows is None else {n: np.concatenate([rows[n], part[n]]) for n in rows}
@@ -240,24 +270,35 @@ def thermal_phonons(crystal, pairs, forces, supercell, mesh, temperature, *, ord
         top = max([n for n in range(2, order + 1) if len(u) >= 1.2 * fit.needed(n)], default=2)
         top = order if last else top
         rest = f - _harmonic_forces(harmonic, supercell, u)
-        x, left = fit.solve(rows, rest, top)
+        x, left, condition = fit.solve(rows, rest, top)
         terms = {n: OrderInterpolator(fit.models[n], x[n]) if n <= top else None for n in (3, 4)}
         model = HarmonicModel(crystal, harmonic.pairs + fit.models[2].pairs(x[2]), harmonic.nac)
         if terms[4] is not None:
             model = self_consistent_phonons(crystal, model, terms[4], mesh, temperature).harmonic
-        return model, terms, x, np.sqrt(np.mean(left**2) / np.mean(f**2))
+        return model, terms, x, np.sqrt(np.mean(left**2) / np.mean(f**2)), condition
+
+    def improve(model):
+        try:
+            return solve(False)[0]
+        except ValueError:
+            return model  # too few calculations so far
 
     if data is not None:
         add(*data)
+    total = len(u) + (0 if forces is None else samples)
+    if total < fit.needed(order):
+        raise ValueError(f"order {order} needs at least {fit.needed(order)} force calculations, got {total}")
     if forces is not None:
-        model = harmonic if data is None else solve(False)[0]
+        # Find out before the first force calculation if this number is too small.
+        fit.check(np.concatenate([u, thermal_displacements(harmonic, supercell, temperature, samples, seed=seed)]), order)
+        model = harmonic if data is None else improve(harmonic)
         for number, count in enumerate(len(x) for x in np.array_split(np.arange(samples), rounds)):
             if count:
                 new = thermal_displacements(model, supercell, temperature, count, seed=[seed, number])
                 add(new, [forces(supercell, x) for x in new])
                 if number < rounds - 1:
-                    model = solve(False)[0]
-    if len(u) < fit.needed(order):
-        raise ValueError(f"order {order} needs at least {fit.needed(order)} force calculations, got {len(u)}")
-    model, terms, x, residual = solve(True)
-    return ThermalPhonons(float(temperature), model, terms[3], terms[4], x, float(residual), u, f)
+                    model = improve(model)
+    model, terms, x, residual, condition = solve(True)
+    if condition > 1e4:
+        warnings.warn(f"the condition number {condition:.3g} of the fit is large, increase the number of samples", RuntimeWarning, stacklevel=2)
+    return ThermalPhonons(float(temperature), model, terms[3], terms[4], x, float(residual), float(condition), u, f)

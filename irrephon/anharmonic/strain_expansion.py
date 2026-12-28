@@ -90,10 +90,16 @@ class StrainExpansion:
                 f"these strains do not determine all derivatives up to order {order}, use design_strains(source='phonons')"
             )
         inverse = np.linalg.pinv(design).reshape(design.shape[1], len(actions), len(y))
-        blocks = np.array([[self._short(m, q) for q in waves.points] for m in phonons])
+        # An atom on a cell face can be listed on the opposite face. Both the shifts and
+        # the force constants are taken for the images next to the atoms of `crystal`.
         shift = np.array([m.crystal.frac - crystal.frac for m in phonons])
-        shift -= np.rint(shift)
+        shift -= shift[:, :1]
+        images = np.rint(shift)
+        shift -= images
+        if np.max(abs(shift)) > 0.25:
+            raise ValueError("the atoms of a strained cell do not match those of the unstrained cell")
         shift -= shift.mean(axis=1, keepdims=True)
+        blocks = np.array([[self._short(m, q, n) for q in waves.points] for m, n in zip(phonons, images, strict=True)])
         samples = {"shift": shift}
         if self._polar:
             samples["born"] = np.array([m.nac._born for m in phonons])
@@ -124,9 +130,11 @@ class StrainExpansion:
         self._cells, self._phi = _real_space(crystal, self.mesh, waves.points, phi)
 
     @staticmethod
-    def _short(model, q):
+    def _short(model, q, images):
+        """Force constants at q without the dipole part, for atoms moved back by whole cells."""
         phase = np.exp(2j * np.pi * (model._cells @ q))
-        phi = np.tensordot(phase, model._phi, axes=1)
+        moved = np.repeat(np.exp(2j * np.pi * (images @ q)), 3)
+        phi = moved.conj()[:, None] * np.tensordot(phase, model._phi, axes=1) * moved
         return (phi + phi.conj().T) / 2
 
     def _table(self, y, degrees=None):
@@ -139,11 +147,14 @@ class StrainExpansion:
         cell = deformed_crystal(self.crystal, strain)
         row = self._table(self._space.coordinates(strain) / self.extent)[0]
         value = {k: np.tensordot(row, v, axes=1) for k, v in self._fits.items()}
-        cell = Crystal(cell.lattice, cell.species, cell.frac + value["shift"], cell.masses)
+        frac = cell.frac + value["shift"]
+        cell = Crystal(cell.lattice, cell.species, frac, cell.masses)
+        # `Crystal` keeps atoms inside the cell, and the bonds follow.
+        moved = np.rint(frac - cell.frac)
         phi = np.tensordot(row, self._phi, axes=1)
         n = cell.n_atoms
         pairs = [
-            Pair(i, j, c.astype(float), block[i, :, j])
+            Pair(i, j, c + moved[j] - moved[i], block[i, :, j])
             for c, block in zip(self._cells, phi.reshape(-1, n, 3, n, 3), strict=True)
             for i, j in product(range(n), repeat=2)
             if block[i, :, j].any()

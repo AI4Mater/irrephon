@@ -122,7 +122,8 @@ def run_qe(folder):
     energy, forces, stress = pair_potential(lattice, species, x)
     unit = np.linalg.norm(lattice[:, 0])
     triple = "{:11.6f}{:11.6f}{:11.6f}"
-    text = [f"               a({i + 1}) = (" + triple.format(*v) + " )  " for i, v in enumerate(lattice.T / unit)]
+    text = [f"     lattice parameter (alat)  = {unit / qe.BOHR:11.4f}  a.u.", f"     number of atoms/cell      = {n:12d}"]
+    text += [f"               a({i + 1}) = (" + triple.format(*v) + " )  " for i, v in enumerate(lattice.T / unit)]
     for i, (k, v) in enumerate(zip(species, x / unit), 1):
         text.append(f"     {i:5d}           {k:2s}  tau({i:4d}) = (" + "{:12.7f}{:12.7f}{:12.7f}".format(*v) + "  )")
     text.append(f"!    total energy              = {energy / qe.RYDBERG:17.8f} Ry")
@@ -210,6 +211,8 @@ class CodesTests(unittest.TestCase):
                    ("pw.out", "convergence has been", "convergence NOT", "unconverged"),
                    ("pw.out", r"(tau\(\s*1\) = \(\s*)\S+", r"\g<1>0.3000000", "positions"),
                    ("pw.out", r"(a\(1\) = \(\s*)\S+", r"\g<1>0.900000", "lattice"),
+                   ("pw.out", r"(\(alat\)  =\s+)\S+", r"\g<1>9.0000", "lattice"),
+                   ("pw.out", r"(atoms/cell\s+=\s+)\d+", r"\g<1>17", "atoms"),
                    ("pw.out", r"atom    1 type", "atom    7 type", "force table")],
         }  # fmt: skip
         for code, (_, run, _) in CODES.items():
@@ -228,6 +231,19 @@ class CodesTests(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError, message):
                         fit_order_manifest(plan, root, (0.02,), holdout_seed=None, select=False)
                     path.write_text(good)
+
+    def test_several_runs_in_one_output_are_refused(self):
+        crystal, outputs = rocksalt(), []
+        strains = write_elastic_inputs(crystal, self.root / "e", 2, (0.01,), **self.options("qe"))
+        for i in (0, 1):
+            run_qe(self.root / f"e/e{i:03d}")
+            outputs.append((self.root / f"e/e{i:03d}/pw.out").read_text())
+        cell = deformed_crystal(crystal, strains[0])
+        qe.read_strained(self.root / "e/e000", cell, "energy")
+        for second in (outputs[1], outputs[1][:900]):
+            (self.root / "e/e000/pw.out").write_text(outputs[0] + second)
+            with self.assertRaisesRegex(ValueError, "several runs"):
+                qe.read_strained(self.root / "e/e000", cell, "energy")
 
     def test_quantum_espresso_input(self):
         crystal = rocksalt()

@@ -65,7 +65,7 @@ class _MeanField:
         t = np.repeat(np.sqrt(self.crystal.masses / self.crystal.masses.sum()), 3)[:, None]
         t = t * np.tile(np.eye(3), (self.crystal.n_atoms, 1))
         # Move the translations out of the way of small optical frequencies.
-        lift = 10 * max(np.abs(d[0]).max(), 1e-6)
+        lift = 10 * max(np.abs(d[0]).sum(axis=1).max(), 1e-6)
         d[0] = d[0] + lift * t @ t.T
         values, vectors = np.linalg.eigh(d)
         overlap = np.linalg.norm(t.T @ vectors[0], axis=0)
@@ -96,6 +96,13 @@ class _MeanField:
             for offset, block in self.quartic._chunks(i):
                 out[i, :, offset : offset + block.shape[1]] = np.tensordot(block, sites, axes=4) / 2
         return out.reshape(a, 3, n, a, 3)
+
+    def springs(self):
+        """Unit springs between all atoms, which make every mode stiffer except the uniform translations."""
+        a, n = self.crystal.n_atoms, len(self.quartic.cells)
+        out = np.full((a, n, a), -1 / (n * a))
+        out[range(a), self.difference[0, 0], range(a)] += 1
+        return np.einsum("inj,xy->ixnjy", out, np.eye(3))
 
     def model(self, harmonic, blocks):
         """Harmonic model with added force constants, spread over the shortest images."""
@@ -207,43 +214,102 @@ class _State:
         self.entropy = float(entropy / n)
 
 
-def _solve(field, harmonic, t, guess, cutoff, tolerance, max_iterations):
-    """Minimum of the free energy over stable trial force constants.
-
-    The mean field minus the trial force constants is always a direction in
-    which the free energy falls. A step is accepted only if the trial phonons
-    stay stable and their free energy does not rise.
-    """
-    size = 9 * field.crystal.n_atoms**2 * len(field.quartic.cells)
-    state = _State(field, harmonic, t, np.zeros(size) if guess is None else guess, cutoff)
-    # From an unstable start, strengthen the mean field until all trial phonons are stable.
-    push = state.y
-    for _ in range(20):
+def _starts(field, harmonic, t, guess, cutoff):
+    """Trial force constants with stable phonons, one or two."""
+    springs = field.springs().ravel()
+    first = _State(field, harmonic, t, np.zeros(len(springs)) if guess is None else guess, cutoff)
+    if first.stable:
+        yield first
+        return
+    # A stronger mean field is close to the solution for deep wells. Coupled modes can make it useless.
+    for power in range(20):
+        state = _State(field, harmonic, t, 2**power * first.y, cutoff)
         if state.stable:
+            yield state
             break
-        state, push = _State(field, harmonic, t, push, cutoff), 2 * push
-    if not state.stable:
-        raise ValueError(f"the quartic forces do not stabilize the phonons, lowest frequency {state.lowest:.3g} THz")
-    inputs, outputs, step = [], [], 0.5
+    # Uniform springs stabilize any crystal.
+    for power in range(24):
+        state = _State(field, harmonic, t, first.x + 0.1 * 2**power * springs, cutoff)
+        if state.stable:
+            yield state
+            break
+
+
+def _solve(field, harmonic, t, guess, cutoff, tolerance, max_iterations):
+    """Minimum of the free energy, from the first start that leads to it."""
+    problem = "found no stable trial force constants, check the harmonic force constants"
+    for start in _starts(field, harmonic, t, guess, cutoff):
+        state, iterations, problem = _descend(field, harmonic, t, start, cutoff, tolerance, max_iterations)
+        if problem is None:
+            return SelfConsistentPhonons(t, state.model, state.free, state.entropy, iterations), state.x
+    raise ValueError(problem)
+
+
+def _descend(field, harmonic, t, state, cutoff, tolerance, max_iterations):
+    """Minimum of the free energy over stable trial force constants, or the reason why it was not reached.
+
+    A step is accepted only if the trial phonons stay stable and their free
+    energy does not rise. Where mixing fails, as for very soft modes whose
+    amplitude depends strongly on the force constants, a Newton step follows.
+    """
+    inputs, outputs = [], []
     for iteration in range(1, max_iterations + 1):
         if state.change < tolerance:
-            return SelfConsistentPhonons(t, state.model, state.free, state.entropy, iteration), state.x
+            return state, iteration, None
         inputs, outputs = [*inputs, state.x][-6:], [*outputs, state.y][-6:]
         limit = state.free + 1e-10
-        new = _State(field, harmonic, t, _next_guess(inputs, outputs, step), cutoff)
-        if not new.stable or new.free > limit:
-            inputs, outputs = inputs[-1:], outputs[-1:]
-            step = min(1.0, 2 * step)
-            while True:
-                new = _State(field, harmonic, t, state.x + step * (state.y - state.x), cutoff)
-                if new.stable and new.free <= limit:
+        new = _State(field, harmonic, t, _next_guess(inputs, outputs, 0.5), cutoff)
+        if not new.stable or new.free > limit or new.change > 0.9 * state.change:
+            inputs, outputs = [], []
+            # The Newton step can point uphill far from the minimum, the mean field never does.
+            newton = _newton_direction(field, harmonic, t, state, cutoff)
+            for direction, smallest in ((newton, 1e-3), (state.y - state.x, 1e-8)):
+                new = _line_step(field, harmonic, t, state, direction, smallest, limit, cutoff)
+                if new is not None:
                     break
-                step /= 2
-                if step < 1e-8:
-                    raise ValueError(f"no stable self-consistent phonons with frequencies above {cutoff:g} THz at {t:g} K")
+            else:
+                return state, iteration, (f"found no self-consistent phonons with frequencies above {cutoff:g} THz at {t:g} K, "
+                                          f"the lowest reached {state.lowest:.3g} THz")
         state = new
-    raise ValueError(f"no self-consistent phonons at {t:g} K after {max_iterations} iterations, "
-                     f"largest change {state.change:.2g} eV/Å²")
+    return state, max_iterations, (f"no self-consistent phonons at {t:g} K after {max_iterations} iterations, "
+                                   f"largest change {state.change:.2g} eV/Å²")
+
+
+def _line_step(field, harmonic, t, state, direction, smallest, limit, cutoff):
+    """First of the steps 1, ½, ¼, … that keeps the phonons stable and the free energy below a limit, or None."""
+    step = 1.0
+    while step > smallest:
+        new = _State(field, harmonic, t, state.x + step * direction, cutoff)
+        if new.stable and new.free <= limit:
+            return new
+        step /= 2
+    return None
+
+
+def _newton_direction(field, harmonic, t, state, cutoff, size=8):
+    """Change of the trial force constants that makes them equal to their mean field, to first order.
+
+    Few modes are very soft, so a small Krylov space of the linear equation is enough.
+    """
+    residual = state.y - state.x
+    basis, images = [residual / np.linalg.norm(residual)], []
+    for _ in range(size):
+        v = basis[-1]
+        # Small against the stiffness of the softest mode, but large against rounding errors.
+        h = 5e-3 * min(1.0, state.lowest**2 / EV_OVER_AMU_TO_THZ2 * field.roots.min() ** 2) / abs(v).max()
+        ahead, behind = (_State(field, harmonic, t, state.x + sign * h * v, cutoff).y for sign in (1, -1))
+        slope = (ahead - behind) / (2 * h)
+        images.append(v - slope)
+        weights = np.linalg.lstsq(np.array(images).T, residual, rcond=None)[0]
+        rest = images[-1].copy()
+        for _ in range(2):
+            for b in basis:
+                rest -= (b @ rest) * b
+        left = residual - np.array(images).T @ weights
+        if np.linalg.norm(left) < 1e-3 * np.linalg.norm(residual) or np.linalg.norm(rest) < 1e-8 * np.linalg.norm(images[-1]):
+            break
+        basis.append(rest / np.linalg.norm(rest))
+    return weights @ np.array(basis[: len(weights)])
 
 
 def shifted_phonons(engine, temperatures, *, epsilon, quartic=None, symmetry=True, symmetry_rtol=1e-4):

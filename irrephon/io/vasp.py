@@ -62,6 +62,7 @@ def read_strained(folder, cell, source):
     path = Path(folder) / OUTPUT
     check_lattice(path, cell.lattice)
     check_converged(path)
+    check_relaxed(path)
     return (read_stress if source == "stress" else read_energy)(path.read_text(errors="replace"), path.parent.name)
 
 
@@ -233,6 +234,14 @@ def check_converged(path):
     loop = max((m.start() for m in re.finditer(r"Iteration\s+\d+\(\s*1\)", text[: max(last, 0)])), default=-1)
     if not loop < text.rfind("EDIFF is reached", 0, max(last, 0)) < last < text.rfind("Elapsed time (sec)"):
         raise ValueError(f"{path} is incomplete or its electronic loop is unconverged")
+
+
+def check_relaxed(path):
+    """Require that a relaxation of the atoms ended because the forces are small, not at the last step."""
+    text = Path(path).read_text(errors="replace")
+    steps, mode = (re.search(rf"\b{key}\s*=\s*(-?\d+)", text) for key in ("NSW", "IBRION"))
+    if steps and mode and int(steps[1]) > 0 and int(mode[1]) in (1, 2, 3) and "reached required accuracy" not in text:
+        raise ValueError(f"{path} has no finished relaxation")
 
 
 def check_response_loops(text, name):

@@ -87,8 +87,8 @@ for s in self_consistent_phonons(crystal, harmonic, quartic, [6, 6, 6], [600, 30
 
 The optical mode is real at every temperature and becomes softer on cooling. `s.harmonic` is the model at that temperature and `s.entropy` its entropy.
 
-* **Stability.** Self-consistent frequencies are always positive, also where the crystal prefers a distorted structure. Use the [curvature of the free energy](#stability-of-the-structure) to test that.
-* **Mesh.** The third argument is the mesh for the mean-square displacements. Increase it until the frequencies converge.
+* **Stability.** Self-consistent frequencies are positive at all wavevectors of the mesh, apart from the uniform translations at $\Gamma$, also where the crystal prefers a distorted structure. Use the [curvature of the free energy](#stability-of-the-structure) to test that.
+* **Mesh.** The argument `mesh` is the grid of wavevectors for the mean-square displacements. Increase it until the frequencies converge.
 * **Several temperatures** are solved from the highest to the lowest, each starting from the previous solution.
 * **Cubic forces** do not enter. Add their effect with `shifted_phonons`.
 * **Atomic positions** stay fixed. The method therefore suits crystals in which symmetry fixes the positions.
@@ -165,14 +165,14 @@ print(f"{len(result.forces)} force calculations, optical mode {f:.2f} THz")
 
 The only input besides the forces is a harmonic model, which may have unstable modes. It sets the size of the first displacements. The function then repeats two steps.
 
-1. **Fit.** The unknowns are the irreducible derivatives. Each supercell gives one equation per force component, here $48$, of which three follow from the others. With $755$ unknowns, $17$ supercells are the minimum. The default is $1.5$ times the minimum.
+1. **Fit.** The unknowns are the irreducible derivatives. Each supercell gives one equation per force component, here $48$, of which three follow from the others. With $755$ unknowns, at least $17$ supercells are needed. Symmetry can make more equations dependent, so some crystals need a few more. The default is $1.5$ times this number. The function checks before the first force calculation that the displacements determine all unknowns.
 2. **Self-consistent phonons.** They follow from the fitted derivatives as above and set the size of the next displacements.
 
 For this simple crystal the exact self-consistent frequency is known, $2.52\ \mathrm{THz}$. Twelve different sets of $26$ calculations scatter around it by $0.015\ \mathrm{THz}$. The quartic force constants above gave $2.39\ \mathrm{THz}$, because the bonds also have a term of sixth order. At thermal displacements the fitted derivatives contain its average effect.
 
 `result.cubic` and `result.quartic` are the fitted force constants. Pass them with `result.harmonic` to `free_energy_curvature`, or to the linewidths and the conductivity above.
 
-* **Number of calculations.** Increase `samples` until the frequencies converge, and change `seed` to see the scatter. `result.residual` is the part of the forces that the fit does not describe.
+* **Number of calculations.** Increase `samples` until the frequencies converge, and change `seed` to see the scatter. `result.residual` is the part of the forces that the fit does not describe. `result.condition` tells how much the fit can amplify errors of the forces, and values above $10^4$ give a warning.
 * **Large supercells** have many quartic derivatives. With `order=3` or `order=2` the fit needs fewer supercells, but the phonons scatter more.
 * **Supercell and mesh.** The supercell limits the range of the force constants. The mesh for the mean-square displacements can be finer.
 * **Relaxed structure.** The forces must vanish for zero displacement. Subtract the forces of the undisplaced supercell if they do not.
@@ -193,16 +193,34 @@ Take `first.harmonic` for the next set of displacements, and pass both sets toge
 
 Many codes fit step by step: first effective harmonic force constants, then cubic ones to the remaining forces, then quartic ones. The harmonic force constants from the first step are thermal averages, so soft modes get real frequencies directly.
 
-In the joint fit the second-order term is the curvature of the potential near the ideal positions. For a soft mode it stays negative. The self-consistent phonons add the average of the quartic term, and the frequency becomes real.
+A single mode with displacement $u$ shows how the two ways are related. Its potential is a double well with $\Phi<0$ and $\Phi_4>0$:
 
-Both ways lead to the same phonons if there are many calculations. With few, the first step of the other way treats cubic and quartic forces as random errors. The joint fit describes them. The table shows the optical mode of the example on the $2\times2\times2$ mesh, with the scatter between different random displacements.
+$$V=\tfrac12\Phi u^2+\tfrac1{24}\Phi_4u^4,\qquad F=-\Phi u-\tfrac16\Phi_4u^3 .$$
 
-| Force calculations | Step by step ($\mathrm{THz}$) | Joint fit ($\mathrm{THz}$) |
+**The joint fit** finds $\Phi$ and $\Phi_4$ separately. $\Phi$ is the curvature at the top of the barrier and stays negative. The self-consistent phonons then add the average of the quartic term:
+
+$$\Phi^{\rm eff}=\Phi+\tfrac12\Phi_4\langle u^2\rangle .$$
+
+$\Phi^{\rm eff}$ is positive if the vibrations are large enough. The cubic term does not enter, because its average is zero.
+
+**The first step of the other way** describes the force by one spring, $F\approx-\Phi^{\rm eff}u$. For a Gaussian distribution $\langle u^4\rangle=3\langle u^2\rangle^2$, and the spring constant with the smallest mean square error is
+
+$$\frac{-\langle uF\rangle}{\langle u^2\rangle}=\Phi+\frac{\Phi_4\langle u^4\rangle}{6\langle u^2\rangle}=\Phi+\tfrac12\Phi_4\langle u^2\rangle ,$$
+
+the same as above. The spring leaves over the force $-\tfrac16\Phi_4\,(u^3-3\langle u^2\rangle u)$. The average of this force times $u$ is zero over many displacements. Over few it is not, and the spring constant gets a random error. In the joint fit this force is part of the model.
+
+The table shows this for the soft optical mode of the example on the $2\times2\times2$ mesh. The joint fit gives an imaginary frequency from $\Phi$, about $-3.5\ \mathrm{THz}$. The last column is the frequency from $\Phi^{\rm eff}$. The numbers after ± are the scatter between eight sets of random displacements. The script [compare_force_fits.py](../benchmarks/compare_force_fits.py) produces the table.
+
+| Force calculations | $\Phi^{\rm eff}$ step by step ($\mathrm{THz}$) | $\Phi^{\rm eff}$ after the joint fit ($\mathrm{THz}$) |
 |---:|---:|---:|
 | 26 | 2.89 ± 0.24 | 3.177 ± 0.006 |
 | 51 | 2.96 ± 0.18 | 3.180 ± 0.003 |
 | 150 | 3.11 ± 0.20 | 3.184 ± 0.004 |
 | 400 | 3.18 ± 0.16 | 3.187 ± 0.003 |
+
+This crystal is strongly anharmonic. In a weakly anharmonic crystal the difference is smaller.
+
+The two ways agree exactly if the potential ends at fourth order and the displacements follow the distribution of the effective phonons. Terms of sixth order change the fitted $\Phi$ and $\Phi_4$ by amounts that depend on $\langle u^2\rangle$ of the displacements. The self-consistent phonons should then have the same $\langle u^2\rangle$. Use a supercell large enough for $\langle u^2\rangle$ to converge and displacements of the same temperature. The final fit uses the displacements of all rounds, also the first ones. To leave them out, call the function again with `result.harmonic` as the starting model.
 
 ## Related methods
 

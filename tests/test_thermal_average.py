@@ -4,7 +4,15 @@ import unittest
 
 import numpy as np
 
-from irrephon import HarmonicModel, OrderInterpolator, self_consistent_phonons, thermal_displacements, thermal_phonons
+from irrephon import (
+    Crystal,
+    HarmonicModel,
+    OrderInterpolator,
+    self_consistent_phonons,
+    thermal_displacements,
+    thermal_phonons,
+)
+from irrephon.anharmonic.thermal_average import _supercell
 from irrephon.harmonic.modes import EV_OVER_AMU_TO_THZ2, KB, H
 from irrephon.symmetry.supercell import cells_in_supercell
 
@@ -60,6 +68,7 @@ class ThermalAverageTests(unittest.TestCase):
         result = thermal_phonons(model.crystal, model.pairs, model, MESH, MESH, T, samples=30)
         self.assertEqual(model.calls, 30)
         self.assertLess(result.residual, 1e-9)
+        self.assertLess(result.condition, 1e4)
         q = [0.5, 0.0, 0.0]
         exact = self_consistent_phonons(model.crystal, model.pairs, model.interpolator(4), MESH, T).harmonic
         np.testing.assert_allclose(result.harmonic.frequencies(q), exact.frequencies(q), atol=1e-6)
@@ -96,6 +105,71 @@ class ThermalAverageTests(unittest.TestCase):
         np.testing.assert_allclose(found.harmonic.frequencies(zero)[3:], exact.frequencies(zero)[3:], atol=1e-5)
         again = thermal_phonons(crystal, pairs, None, cell, cell, 300.0, data=(found.displacements, found.forces))
         np.testing.assert_allclose(again.harmonic.frequencies(zero), found.harmonic.frequencies(zero), atol=1e-5)
+
+    def test_forbidden_order(self):
+        """Inversion between the two atoms forbids all cubic derivatives."""
+        crystal = Crystal(3.2 * np.eye(3), ["A", "B"], [[0, 0, 0], [0.5] * 3], [60.0, 30.0])
+
+        def forces(_, u):
+            x = u[:, 1] - u[:, 0]
+            return np.stack([x + x**3, -x - x**3], axis=1)
+
+        cell, zero = [1, 1, 1], [0, 0, 0]
+        result = thermal_phonons(crystal, spring_pairs(np.zeros((1, 3), int), [np.eye(3)]), forces, cell, cell, 300.0, samples=8)
+        self.assertEqual([len(result.coefficients[n]) for n in (2, 3, 4)], [1, 0, 2])
+        self.assertLess(result.residual, 1e-9)
+        np.testing.assert_allclose(result.cubic.tensor([zero] * 3), 0)
+
+    def test_zero_modes_keep_the_centre_of_mass(self):
+        """An optical mode without stiffness mixes with the translations in a plain diagonalization."""
+        widths = []
+        for k in (0.0, 1e-14):
+            crystal, pairs, _ = quartic_oscillator(k)
+            u = thermal_displacements(HarmonicModel(crystal, pairs), (1, 1, 1), 300.0, 4000)[:, 0]
+            np.testing.assert_allclose(np.einsum("sax,a->sx", u, crystal.masses), 0, atol=1e-9)
+            widths.append((u[:, 1] - u[:, 0]).std(axis=0))
+        np.testing.assert_allclose(*widths, rtol=1e-6)
+
+    def test_too_few_calculations(self):
+        crystal, pairs, _ = quartic_oscillator(2.0)
+        calls = []
+
+        def forces(_, u):
+            calls.append(u)
+            pull = (u[:, 1] - u[:, 0]) * [2.0, 3.0, 4.0]
+            return np.stack([pull, -pull], axis=1)
+
+        args = (crystal, pairs, forces, [1, 1, 1], [1, 1, 1], 300.0)
+        # The first rounds have one calculation each, which determines nothing yet.
+        self.assertLess(thermal_phonons(*args, samples=12, rounds=12).residual, 1e-9)
+        self.assertEqual(len(calls), 12)
+        calls.clear()
+        # In graphene two cells give six equations for six unknowns, but not six independent ones.
+        graphene = Crystal([[2.46, -1.23, 0], [0, 1.23 * 3**0.5, 0], [0, 0, 15]], ["C", "C"], [[1 / 3, 2 / 3, 0], [2 / 3, 1 / 3, 0]], [12.0, 12.0])
+        springs = spring_pairs(np.zeros((1, 3), int), [np.eye(3)])
+        with self.assertRaisesRegex(ValueError, "2 displaced supercells determine only 5 of 6"):
+            thermal_phonons(graphene, springs, *args[2:], samples=2)
+        self.assertEqual(calls, [])
+        # Displacements that are almost the same determine the derivatives only barely.
+        u = thermal_displacements(HarmonicModel(crystal, pairs), [1, 1, 1], 300.0, 40)
+        u = u[:1] + 1e-3 * u
+        with self.assertWarnsRegex(RuntimeWarning, "condition number"):
+            thermal_phonons(crystal, pairs, None, *args[3:], order=3, data=(u, np.array([forces(None, x) for x in u])))
+        still = np.zeros((50, 1, 2, 3))
+        with self.assertRaisesRegex(ValueError, "determine only 0 of"):
+            thermal_phonons(crystal, pairs, None, *args[3:], order=2, data=(still, still))
+        for wrong in ([1.9, 1, 1], [1, 0, 1], [np.inf, 1, 1], np.array([1 + 0.1j, 1, 1]), [2**63 + 1, 1, 1], np.ones((3, 3), int)):
+            with self.assertRaisesRegex(ValueError, "supercell matrix"):
+                thermal_displacements(HarmonicModel(crystal, pairs), wrong, 300.0, 1)
+        # The third row is the sum of the others, but the floating-point determinant is not zero.
+        singular = [[200000, 1, 200000], [1, 200000, 200000], [200001, 200001, 400000]]
+        for wrong in (singular, [1000, 1001, 1]):
+            with self.assertRaisesRegex(ValueError, "supercell matrix"):
+                _supercell(wrong)
+        for right in ([1000, 1000, 1], [100, 100, 100], [[-1, 1, 1], [1, -1, 1], [1, 1, -1]], [[0, 1, 0], [1, 0, 0], [0, 0, 1]]):
+            np.testing.assert_array_equal(_supercell(right), np.diag(right) if np.ndim(right) == 1 else right)
+        with self.assertRaisesRegex(ValueError, "no stiffness"):
+            thermal_displacements(HarmonicModel(crystal, []), (1, 1, 1), 300.0, 1)
 
     def test_input(self):
         model = Bonds({4: QUARTIC})

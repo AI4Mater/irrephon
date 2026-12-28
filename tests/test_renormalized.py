@@ -1,6 +1,7 @@
 """Self-consistent phonons and phonons with shifted frequencies against closed forms and other routes."""
 
 import unittest
+from itertools import permutations
 
 import numpy as np
 
@@ -18,7 +19,7 @@ from irrephon import (
 from irrephon.harmonic.dynamical import Pair
 from irrephon.harmonic.modes import EV_OVER_AMU_TO_THZ2, KB, H
 
-from .test_free_energy import QUARTIC, bond_tensor, bonded_crystal, engine, exact_free_energy
+from .test_free_energy import QUARTIC, bond_tensor, bonded_crystal, engine, exact_free_energy, tensor_power
 from .test_gruneisen import spring_pairs
 from .test_higher_strain import pack
 from .test_self_energy import oscillator
@@ -130,8 +131,40 @@ class SelfConsistentTests(unittest.TestCase):
             self_consistent_phonons(crystal, pairs, oscillator()[0], [1, 1, 1], 1.0)
         # Nothing stabilizes a mode without a quartic term.
         bad = spring_pairs(np.zeros((1, 3), int), [np.diag([2.0, -3.0, 4.0])])
-        with self.assertRaisesRegex(ValueError, "do not stabilize"):
+        with self.assertRaisesRegex(ValueError, "found no self-consistent phonons"):
             self_consistent_phonons(crystal, bad, quartic, [1, 1, 1], 300.0)
+
+    def test_double_wells(self):
+        """Deep wells at low temperature leave a very soft mode, whose amplitude changes strongly with its spring."""
+        for k2 in (-0.5, -1.0, -1.6, -3.0, -6.0, -20.0, -30.0):
+            crystal, pairs, quartic = quartic_oscillator(k2)
+            for t in (0.0, 30.0, 300.0):
+                with self.subTest(k2=k2, t=t):
+                    low, high = 1e-6, 50.0
+                    for _ in range(100):
+                        middle = np.sqrt(low * high)
+                        low, high = (middle, high) if k2 + 4.5 * spread(middle, max(t, 1e-3)) > middle else (low, middle)
+                    found = self_consistent_phonons(crystal, pairs, quartic, [1, 1, 1], t)
+                    wanted = np.sqrt(middle / MASS * EV_OVER_AMU_TO_THZ2)
+                    self.assertAlmostEqual(found.harmonic.frequencies([0, 0, 0])[3], wanted, 5)
+                    self.assertLess(found.iterations, 30)
+
+    def test_coupled_soft_modes(self):
+        """A stronger mean field alone would never stabilize the first of these two modes."""
+        crystal = oscillator()[0].crystal
+        x, y, _ = np.c_[-np.eye(3), np.eye(3)]
+        tensor = 9 * tensor_power(x, 4) + 70 * tensor_power(y, 4)
+        for order in set(permutations((0, 0, 1, 1))):
+            tensor = tensor - 6 * np.einsum("i,j,k,l->ijkl", *[(x, y)[i] for i in order])
+        quartic = OrderInterpolator(*pack(crystal, np.eye(3, dtype=int), 4, lambda _: tensor))
+        pairs = spring_pairs(np.zeros((1, 3), int), [np.diag([-1.0, 0.5, 4.0])])
+        # Solutions of k₁ = -1 + 4.5⟨x²⟩ - 3⟨y²⟩ and k₂ = 0.5 + 35⟨y²⟩ - 3⟨x²⟩.
+        for t, k in ((0.1, (0.0027551, 0.4433400)), (300.0, (0.0980108, 0.8434650))):
+            a, b = (spread(stiffness, t) for stiffness in k)
+            np.testing.assert_allclose([-1 + 4.5 * a - 3 * b, 0.5 + 35 * b - 3 * a], k, atol=2e-3 if t < 1 else 1e-5)
+            found = self_consistent_phonons(crystal, pairs, quartic, [1, 1, 1], t).harmonic.frequencies([0, 0, 0])
+            wanted = np.sqrt(np.array([*k, 4.0]) / MASS * EV_OVER_AMU_TO_THZ2)
+            np.testing.assert_allclose(found[3:], wanted, atol=1e-2 if t < 1 else 1e-4)
 
 
 def exact_double_well(k2, k4, t, size=120):
