@@ -20,6 +20,9 @@
 | $\Phi^{\rm eff}$ | Self-consistent force constants at a temperature, $\mathrm{eV}/\mathrm{Å}^2$ | `self_consistent_phonons`, `thermal_phonons` |
 | $\mathcal R$ | Average positions of the atoms at a temperature, $\mathrm{Å}$ | |
 | $\mathcal L$ | Change of the displacement correlations $\langle uu\rangle$ per change of the force constants, $\mathrm{Å}^4/\mathrm{eV}$ | |
+| $\mathcal G_0(\omega)$, $\mathcal G(\omega)$ | Harmonic and full propagator of a phonon | |
+| $\Pi(\omega)$ | Self-energy, the change of $\omega_0^2$ by the interactions | |
+| $\Delta$ | Shift of the frequency, $\mathrm{THz}$ | `shifts` |
 | $m_\kappa$ | Mass of atom $\kappa$, $\mathrm{amu}$ | `crystal.masses` |
 | $\omega$, $f$ | Angular and cyclic frequency, $\omega=2\pi f$ | frequencies are $f$ in $\mathrm{THz}$ |
 | $e_j$ | Eigenvector of $\mathcal D(q)$ for branch $j$ | |
@@ -119,6 +122,8 @@ A supercell displacement array has shape `(cells, atoms, 3)`. Cells follow `cell
 
 **Brillouin zone.** The first Brillouin zone consists of wavevectors as close to the reciprocal origin as to any other reciprocal lattice point, or closer. Points on its boundary that differ by a reciprocal lattice vector describe the same wave on the lattice.
 
+**Bubble.** Self-energy diagram with two cubic vertices joined by two lines. It gives the three-phonon linewidth and part of the frequency shift. See [appendix A3](theory/diagrams.md).
+
 **Bundled measurement (BID).** A displacement that probes many irreducible derivatives together. A linear system separates them.
 
 **CDML.** Names of space-group irreps by Cracknell, Davies, Miller and Love, such as $\Gamma_4^-$ or $\Delta_5$. See [names of irreps](conventions.md#names-of-irreps).
@@ -143,6 +148,8 @@ A supercell displacement array has shape `(cells, atoms, 3)`. Cells follow `cell
 
 **Dynamical tensor.** Fourier transform of the force constants for a tuple of wavevectors.
 
+**Dyson equation.** Relation between the harmonic propagator, the self-energy and the full propagator. See [appendix A3](theory/diagrams.md).
+
 **Einstein model.** All modes have the same frequency. A simple description of flat optical branches. See [chapter 1](theory/1-lattice-dynamics.md#vibrations-at-a-temperature).
 
 **Elastic constants.** Second derivatives of the energy with respect to strain, per volume. See [chapter 5](theory/5-strain.md#elastic-energy).
@@ -150,6 +157,8 @@ A supercell displacement array has shape `(cells, atoms, 3)`. Cells follow `cell
 **Error tail.** Dependence of a finite-difference result on the amplitude, quadratic for central differences.
 
 **Extended zone scheme.** Branches drawn over several zones, so that pieces joined by a screw axis or a glide plane form one curve. See [Unfolding a screw axis](theory/nonsymmorphic.md#unfolding-a-screw-axis).
+
+**Feynman diagram.** Drawing that stands for one term of perturbation theory. Lines are phonons and vertices are interactions. See [appendix A3](theory/diagrams.md).
 
 **Force constant.** A derivative of the energy with respect to atomic displacements. If $F_i$ is a force component, the harmonic force constant $\Phi_{ij}=-\partial F_i/\partial u_j$ tells how that force changes when component $j$ moves.
 
@@ -174,6 +183,8 @@ A supercell displacement array has shape `(cells, atoms, 3)`. Cells follow `cell
 **Little group.** The symmetry operations that leave a wavevector unchanged up to a reciprocal lattice vector.
 
 **Lone measurement (LID).** A displacement that probes as few irreducible derivatives as possible.
+
+**Loop.** Self-energy diagram with one quartic vertex and one closed line. It is the average change of the curvature due to the vibrations. See [appendix A3](theory/diagrams.md).
 
 **LO–TO splitting.** Difference between longitudinal and transverse optical frequencies near $\Gamma$, caused by the electric field in polar crystals.
 
@@ -201,6 +212,8 @@ A supercell displacement array has shape `(cells, atoms, 3)`. Cells follow `cell
 
 **Projection operator.** Weighted sum over all operations of a group. It extracts from any displacement the part that belongs to one irrep. See [chapter 2](theory/2-symmetry.md#example-a-crystal-by-hand).
 
+**Propagator.** Response of a phonon to a small periodic force. Its poles are the phonon frequencies. Also called Green function. See [appendix A3](theory/diagrams.md).
+
 **Quasiharmonic approximation.** Harmonic phonons at every strain, with frequencies that depend on the strain. The free energy then gives the thermal expansion and the elastic constants at any temperature. See [chapter 5](theory/5-strain.md#the-quasiharmonic-approximation).
 
 **Raman active.** A mode at $\Gamma$ whose symmetry allows a change of the polarizability, so that it can scatter light. A **silent** mode is neither Raman nor infrared active.
@@ -213,6 +226,8 @@ A supercell displacement array has shape `(cells, atoms, 3)`. Cells follow `cell
 
 **Self-consistent phonons.** Harmonic phonons whose force constants are the second derivatives of the potential, averaged over the vibrations of the same phonons. See [chapter 6](theory/6-interactions-transport.md#self-consistent-phonons).
 
+**Self-energy.** Everything that the interactions add to the squared frequency of a phonon. The real part shifts the frequency and the imaginary part gives the linewidth. See [appendix A3](theory/diagrams.md).
+
 **Stabilizer.** Operations that return a wavevector tuple to itself.
 
 **Star.** All wavevectors that symmetry operations generate from one.
@@ -221,8 +236,12 @@ A supercell displacement array has shape `(cells, atoms, 3)`. Cells follow `cell
 
 **Symmetry coordinates.** Orthonormal displacement patterns, each belonging to one partner of one irrep. In these coordinates the force-constant matrix has one block per irrep. See [chapter 2](theory/2-symmetry.md#example-a-crystal-by-hand).
 
+**Tadpole.** Self-energy diagram with two cubic vertices, one of which carries a closed line. It describes the shift of the average atomic positions. See [appendix A3](theory/diagrams.md).
+
 **Thermal expansion.** Change of the strain at the minimum of the free energy with temperature. See [chapter 5](theory/5-strain.md#thermal-expansion).
 
 **Time-reversal degeneracy.** Equal frequencies of two sets of modes that time reversal exchanges. See [Unfolding a screw axis](theory/nonsymmorphic.md#unfolding-a-screw-axis).
 
 **Umklapp.** A process whose wavevectors add up to a nonzero reciprocal vector.
+
+**Vertex.** Point of a diagram where phonons interact. Its strength is an anharmonic force constant. See [appendix A3](theory/diagrams.md).

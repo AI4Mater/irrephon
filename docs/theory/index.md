@@ -12,6 +12,7 @@
 6-interactions-transport
 linear-algebra
 nonsymmorphic
+diagrams
 ```
 
 These chapters explain how the forces in a few displaced structures determine the phonons of a crystal, its thermal expansion and its thermal conductivity.
@@ -56,6 +57,7 @@ A crystal has a vast number of force constants. Three facts make it possible to 
 |---|---|
 | [A1. Linear algebra toolbox](linear-algebra.md) | How does symmetry split one large eigenvalue problem into small ones? |
 | [A2. Nonsymmorphic groups](nonsymmorphic.md) | What changes when a crystal has screw axes or glide planes? |
+| [A3. Phonon diagrams](diagrams.md) | What do propagator, self-energy, loop, bubble and tadpole mean? |
 
 ```{rubric} What you need to know
 :heading-level: 2
@@ -85,7 +87,7 @@ Start with chapter 0, which goes through the whole method on a problem you can s
 | Linewidths and thermal conductivity | Chapters 1–4 and 6 |
 | Fu's paper and thesis | Chapters 1–3, then the [reading companion](../reading-fu.md) |
 
-Read [appendix A1](linear-algebra.md) before chapter 2 if a change of basis or least squares is unfamiliar. Read [appendix A2](nonsymmorphic.md) after chapter 2 if your crystal has screw axes or glide planes.
+Read [appendix A1](linear-algebra.md) before chapter 2 if a change of basis or least squares is unfamiliar. Read [appendix A2](nonsymmorphic.md) after chapter 2 if your crystal has screw axes or glide planes. Read [appendix A3](diagrams.md) with chapter 6 if you want to follow papers that use Feynman diagrams.
 
 The Python examples of a chapter build on one another, so run them in order. Paragraphs marked **Try it** belong to interactive figures. The [glossary](../glossary.md) lists all symbols, terms and units.
 

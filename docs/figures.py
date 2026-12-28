@@ -1466,6 +1466,116 @@ def stability_figure():
     save(figure, "stability")
 
 
+def phonon(axis, start, end, color=INK, width=1.8):
+    axis.plot(*zip(start, end, strict=True), color=color, lw=width, solid_capstyle="butt")
+
+
+def closed(axis, centre, radius, color, width=1.8):
+    axis.add_patch(Circle(centre, radius, fill=False, ec=color, lw=width))
+
+
+def vertices(axis, *points):
+    for point in points:
+        axis.plot(*point, "o", color=INK, ms=6, zorder=5)
+
+
+def diagram_parts_figure():
+    """The elements of a diagram."""
+    figure, axes = plt.subplots(1, 4, figsize=(9.2, 2.1))
+    for axis, title in zip(axes, (r"line: phonon $q$", r"cubic vertex $\Phi_3$", r"quartic vertex $\Phi_4$", r"closed line: $\langle uu\rangle$"), strict=True):
+        axis.set(xlim=(-1.3, 1.3), ylim=(-1.1, 1.25))
+        bare(axis)
+        axis.set_title(title, y=-0.22, fontsize=11)
+    phonon(axes[0], (-1, 0), (1, 0))
+    for axis, angles in ((axes[1], (180, 45, -45)), (axes[2], (135, 45, -45, -135))):
+        for a in np.radians(angles):
+            phonon(axis, (0, 0), (np.cos(a), np.sin(a)))
+        vertices(axis, (0, 0))
+    closed(axes[3], (0, 0.35), 0.6, AQUA)
+    vertices(axes[3], (0, -0.25))
+    figure.tight_layout()
+    save(figure, "diagram_parts")
+
+
+def dyson_figure():
+    """The full propagator as a geometric series."""
+    figure, axis = plt.subplots(figsize=(9.2, 1.3))
+    axis.set(xlim=(0, 18.4), ylim=(-1, 1))
+    bare(axis)
+    phonon(axis, (0.2, 0), (2, 0), BLUE, 5)
+    x = 2.0
+    for count, sign in enumerate(("=", "+", "+")):
+        axis.text(x + 0.5, 0, sign, ha="center", va="center", fontsize=15)
+        x += 1
+        phonon(axis, (x, 0), (x + 1.6, 0))
+        x += 1.6
+        for _ in range(count):
+            axis.add_patch(Circle((x + 0.45, 0), 0.45, fc="#e3f0fd", ec=INK, lw=1.4))
+            axis.text(x + 0.45, -0.02, r"$\Pi$", ha="center", va="center", fontsize=12)
+            phonon(axis, (x + 0.9, 0), (x + 2.1, 0))
+            x += 2.1
+    axis.text(x + 0.35, 0, r"$+\ \cdots$", ha="left", va="center", fontsize=15)
+    save(figure, "dyson")
+
+
+def diagrams_figure():
+    """Loop, tadpole, bubble and sunset with their wavevectors."""
+    figure, axes = plt.subplots(1, 4, figsize=(9.6, 2.5))
+    for axis, title in zip(axes, ("loop", "tadpole", "bubble", "sunset"), strict=True):
+        axis.set(xlim=(-1.75, 1.75), ylim=(-1.1, 1.75))
+        bare(axis)
+        axis.set_title(title, y=-0.16, fontsize=12)
+    loop, tadpole, bubble, sunset = axes
+    for axis in (loop, tadpole):
+        phonon(axis, (-1.6, -0.3), (1.6, -0.3))
+        axis.text(-1.3, -0.62, "$q$", ha="center")
+        axis.text(1.3, -0.62, "$q$", ha="center")
+    closed(loop, (0, 0.25), 0.55, AQUA)
+    vertices(loop, (0, -0.3))
+    loop.text(0, 0.95, "$p$", ha="center")
+    phonon(tadpole, (0, -0.3), (0, 0.4), ORANGE)
+    closed(tadpole, (0, 0.85), 0.45, ORANGE)
+    vertices(tadpole, (0, -0.3), (0, 0.4))
+    tadpole.text(0, 1.42, "$p$", ha="center")
+    tadpole.text(0.13, -0.05, r"$\Gamma$", ha="left")
+    for axis, color in ((bubble, BLUE), (sunset, INK)):
+        for side in (-1, 1):
+            phonon(axis, (0.8 * side, 0.2), (1.65 * side, 0.2))
+            axis.text(1.4 * side, -0.12, "$q$", ha="center")
+        closed(axis, (0, 0.2), 0.8, color)
+        vertices(axis, (-0.8, 0.2), (0.8, 0.2))
+    bubble.text(0, 1.12, "$p$", ha="center")
+    bubble.text(0, -0.92, "$q-p$", ha="center")
+    phonon(sunset, (-0.8, 0.2), (0.8, 0.2))
+    figure.tight_layout()
+    save(figure, "diagrams")
+
+
+def dressed_figure():
+    """The self-consistent loop and the chain of bubbles."""
+    figure, (top, bottom) = plt.subplots(2, 1, figsize=(9.2, 4.0))
+    for axis in (top, bottom):
+        axis.set(xlim=(0, 14.5), ylim=(-0.6, 2.7))
+        bare(axis)
+    for x, circles, sign in ((0.2, 0, "="), (4.0, 1, "+"), (7.8, 2, r"$+\ \cdots$")):
+        phonon(top, (x, 0), (x + 2.6, 0))
+        y = 0
+        for _ in range(max(circles, 1)):
+            vertices(top, (x + 1.3, y))
+            closed(top, (x + 1.3, y + 0.5), 0.5, AQUA, 1.8 if circles else 5)
+            y += 1
+        top.text(x + 3.2 + (0.3 if circles == 2 else 0), 0.4, sign, ha="center", va="center", fontsize=15)
+    for x, circles, sign in ((0.2, 1, "+"), (3.95, 2, "+"), (8.7, 3, "")):
+        phonon(bottom, (x, 0.9), (x + 0.7, 0.9))
+        for i in range(circles):
+            closed(bottom, (x + 1.2 + i, 0.9), 0.5, BLUE)
+        vertices(bottom, *((x + 0.7 + i, 0.9) for i in range(circles + 1)))
+        end = x + 0.7 + circles
+        phonon(bottom, (end, 0.9), (end + 0.7, 0.9))
+        bottom.text(end + 1.35 + (0 if sign else 0.3), 0.9, sign or r"$+\ \cdots$", ha="center", va="center", fontsize=15)
+    save(figure, "dressed")
+
+
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
     for draw in (blocks_figure, two_steps_figure, ellipse_figure, tilt_figure, rutile_orders_figure, position_vectors_figure, bond_symmetry_figure, projection_figure, compatibility_figure,
@@ -1473,5 +1583,6 @@ if __name__ == "__main__":
                  screw_figure, light_figure, neutron_figure, crossing_figure, thermal_figure, chain_figure, waves_figure, triangle_figure, star_figure, error_figure, tail_figure,
                  folding_figure, loto_figure, expansion_figure, scattering_figure, workflow_figure,
                  schur_figure, nonsymmorphic_figure, hierarchy_figure, wignerseitz_figure,
-                 relaxation_figure, selfenergy_figure, lbte_figure, recipe_figure, stability_figure):
+                 relaxation_figure, selfenergy_figure, lbte_figure, recipe_figure, stability_figure,
+                 diagram_parts_figure, dyson_figure, diagrams_figure, dressed_figure):
         draw()

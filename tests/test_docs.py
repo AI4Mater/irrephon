@@ -486,7 +486,7 @@ class ManualTests(unittest.TestCase):
         self.assertEqual(count(design_order(cubic, "LID")), data["lone"])
 
 
-for page in ["../README.md", "index.md", "installation.md", "tutorial.md", "conventions.md", "QUASIHARMONIC.md", "THERMAL_PHONONS.md", "reading-fu.md", "theory/linear-algebra.md", "theory/nonsymmorphic.md", *sorted(f"theory/{p.name}" for p in (DOCS / "theory").glob("[0-9]*.md"))]:
+for page in ["../README.md", "index.md", "installation.md", "tutorial.md", "conventions.md", "QUASIHARMONIC.md", "THERMAL_PHONONS.md", "reading-fu.md", "theory/linear-algebra.md", "theory/nonsymmorphic.md", "theory/diagrams.md", *sorted(f"theory/{p.name}" for p in (DOCS / "theory").glob("[0-9]*.md"))]:
     name = re.sub(r"\W+", "_", page.removesuffix(".md")).strip("_")
     setattr(ManualTests, f"test_{name}", lambda self, page=page: self.check(page))
 

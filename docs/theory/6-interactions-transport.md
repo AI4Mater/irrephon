@@ -120,7 +120,7 @@ Interactive figure. Build the manual and open this page in a browser to use it.
 
 *This section can be skipped on first reading.*
 
-The interactions also shift the frequency. In second-order perturbation theory all intermediate states contribute to this shift, including those that do not conserve energy. Each term is divided by an energy difference. Three terms are of the same order. They are named after their Feynman diagrams:
+The interactions also shift the frequency. In second-order perturbation theory all intermediate states contribute to this shift, including those that do not conserve energy. Each term is divided by an energy difference. Three terms are of the same order. They are named after their Feynman diagrams, which [appendix A3](diagrams.md) explains:
 
 * the **bubble**, from two cubic vertices, usually negative,
 * the **tadpole**, also from two cubic vertices, which describes the mean displacement of atoms with free coordinates,

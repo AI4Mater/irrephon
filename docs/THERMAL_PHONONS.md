@@ -222,10 +222,47 @@ This crystal is strongly anharmonic. In a weakly anharmonic crystal the differen
 
 The two ways agree exactly if the potential ends at fourth order and the displacements follow the distribution of the effective phonons. Terms of sixth order change the fitted $\Phi$ and $\Phi_4$ by amounts that depend on $\langle u^2\rangle$ of the displacements. The self-consistent phonons should then have the same $\langle u^2\rangle$. Use a supercell large enough for $\langle u^2\rangle$ to converge and displacements of the same temperature. The final fit uses the displacements of all rounds, also the first ones. To leave them out, call the function again with `result.harmonic` as the starting model.
 
-## Related methods
+## Methods for self-consistent phonons
 
-* **Irreducible derivatives of fourth order.** [Xiao and Marianetti](https://doi.org/10.1103/PhysRevB.107.094303) calculate self-consistent phonons of $\mathrm{CaF_2}$ from them, as `self_consistent_phonons` does. They add the bubble and the four-phonon linewidths afterwards and compare with classical molecular dynamics. Self-consistency improves the frequencies at $900\ \mathrm{K}$ clearly, and the optical linewidths need the four-phonon processes above $500\ \mathrm{K}$.
-* **[SSCHA](https://arxiv.org/abs/2103.03973)** minimizes the same free energy with random displacements, and also relaxes the atomic positions and the cell.
-* **[TDEP](https://arxiv.org/abs/1303.1145)** fits effective force constants to forces, originally from molecular dynamics. These follow the true distribution of the atoms, which includes static effects of the cubic forces. The frequencies therefore differ from self-consistent ones, and the bubble must not be added in full. [Monacelli](https://doi.org/10.1103/8611-5k5v) compares both methods.
-* **[hiPhive](https://arxiv.org/abs/1811.09267)** fits force constants of several orders or effective ones to forces.
-* **[Special displacements](https://arxiv.org/abs/2212.10633)** replace the random average by a designed displacement in a large supercell.
+Many programs calculate phonons at a temperature. The names differ more than the theory. Two questions distinguish the methods. Terms such as loop and bubble are explained in [appendix A3](theory/diagrams.md).
+
+**Where does the potential come from?**
+
+* **A Taylor series.** Force constants up to fourth order are calculated once. The average over the vibrations is then a sum over wavevectors, without random numbers and without further force calculations. Terms above fourth order are missing.
+* **Forces at thermal displacements.** The forces are calculated in supercells displaced as at the temperature of interest. All orders of the potential contribute on average, but each temperature needs its own displacements.
+
+**Which distribution do the displacements follow?**
+
+* **That of the effective phonons.** The displacements determine the force constants, and these determine the displacements. This is the self-consistent theory.
+* **The true one,** from molecular dynamics. It contains the static effects of the cubic forces and, with classical nuclei, no zero-point motion.
+
+| Method | Potential | Distribution | How the average is taken |
+|---|---|---|---|
+| [ALAMODE](https://doi.org/10.1103/PhysRevB.92.054301), mode SCPH | Taylor series | effective phonons | sum over wavevectors |
+| [Xiao and Marianetti](https://doi.org/10.1103/PhysRevB.107.094303) | Taylor series in irreducible derivatives | effective phonons | sum over wavevectors |
+| **`self_consistent_phonons`** | Taylor series in irreducible derivatives | effective phonons | sum over wavevectors |
+| [SSCHA](https://arxiv.org/abs/2103.03973) | forces and energies | effective phonons | random displacements, reweighted while the free energy is minimized |
+| [QSCAILD](https://doi.org/10.1016/j.cpc.2021.107945) | forces | effective phonons | random displacements, reweighted, least squares |
+| [hiPhive](https://hiphive.materialsmodeling.org/advanced_topics/self_consistent_phonons.html), self-consistent module | forces | effective phonons | random displacements, fit repeated with mixing |
+| [Stochastic TDEP](https://arxiv.org/abs/2412.17711) | forces | effective phonons | random displacements, least squares |
+| [Special displacements](https://arxiv.org/abs/2212.10633) | force constants of the displaced supercell | effective phonons | one designed displacement |
+| **`thermal_phonons`** | forces | effective phonons | random displacements, least squares in irreducible derivatives of second to fourth order |
+| [TDEP](https://doi.org/10.1103/PhysRevB.87.104111) | forces | molecular dynamics | least squares |
+
+**ALAMODE and SSCHA solve the same equation.** ALAMODE is described with the loop diagram and the Dyson equation, SSCHA with the minimum of a free energy. Both lead to
+
+$$
+\Phi^{\rm eff}=\Big\langle\frac{\partial^2V}{\partial u\,\partial u}\Big\rangle .
+$$
+
+If the potential ends at fourth order, the average is $\Phi+\frac12\Phi_4\langle uu\rangle$, and all methods in the table except TDEP with molecular dynamics converge to the same phonons for the same atomic positions, supercell and occupation of the modes. In a real crystal the terms above fourth order make the difference.
+
+**Molecular dynamics answers a different question.** A harmonic fit to the true distribution gives the static response of the crystal, which includes the static bubble. The frequencies differ from self-consistent ones even for the same potential, and the bubble must not be added in full. [Monacelli](https://doi.org/10.1103/8611-5k5v) compares both.
+
+**What the programs add.**
+
+* **Bubble.** ALAMODE and SSCHA add it to the self-consistent phonons, for spectra and for the curvature of the free energy. In irrephon use `shifted_phonons` and `free_energy_curvature`.
+* **Positions and cell.** SSCHA relaxes both at each temperature. ALAMODE does so [from the Taylor series](https://doi.org/10.1103/PhysRevB.106.224104), and QSCAILD adjusts the cell to a pressure. In irrephon the positions stay fixed during the calculation. The cell follows from the [free energy at several strains](QUASIHARMONIC.md#interactions-between-phonons).
+* **Tests against dynamics.** Xiao and Marianetti compare self-consistent phonons of $\mathrm{CaF_2}$ with classical molecular dynamics. Self-consistency improves the frequencies at $900\ \mathrm{K}$ clearly, and the optical linewidths need four-phonon processes above $500\ \mathrm{K}$.
+
+**Which one to choose.** With a Taylor series, further temperatures cost no force calculations, and the results have no statistical noise. It suits crystals in which fourth order is enough. Forces at thermal displacements suit strong anharmonicity, and large cells in which quartic force constants are too expensive.
