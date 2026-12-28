@@ -130,6 +130,18 @@ def _cell(crystal: Crystal) -> tuple:
 
 
 @lru_cache(maxsize=1)
+def _kovalev() -> dict:
+    """Rows {group: {CDML letter: (point, numbers)}}."""
+    text = Path(__file__).with_name("kovalev.txt").read_text(encoding="utf-8")
+    result: dict = {}
+    for group in text.split("\n@")[1:]:
+        number, *lines = group.strip().split("\n")
+        rows = (line.split() for line in lines)
+        result[int(number)] = {letter: (point, serial.split(",")) for letter, point, serial in rows}
+    return result
+
+
+@lru_cache(maxsize=1)
 def _bradley_cracknell() -> dict:
     """Rows {group: {CDML letter: [(point, numbers, reciprocal vector, type of the zone)]}}."""
     text = Path(__file__).with_name("bradley_cracknell.txt").read_text(encoding="utf-8")
@@ -259,8 +271,8 @@ def _bradley_cracknell_row(crystal, setting: Setting, family: _Family, parameter
     return rows[np.flatnonzero(lengths < lengths.min() * (1 + 1e-4) + 1e-12)[0]][:2]
 
 
-def special_point(crystal, q, order: int, symprec: float = 1e-5):
-    """Name in the book of Bradley and Cracknell of a point of high symmetry, or None for another point.
+def special_point(crystal, q, order: int, labels: str, symprec: float = 1e-5):
+    """Name of a point of high symmetry in the system `labels`, or None for another point.
 
     Parameters
     ----------
@@ -270,6 +282,8 @@ def special_point(crystal, q, order: int, symprec: float = 1e-5):
         Reduced wavevector.
     order
         Number of operations in the little group of q.
+    labels
+        'BC' or 'Kovalev'.
     symprec
         Symmetry tolerance in Å.
     """
@@ -279,6 +293,8 @@ def special_point(crystal, q, order: int, symprec: float = 1e-5):
     place = _place(setting, q, order)
     if place is None or len(place[0].free):
         return None
+    if labels == "Kovalev":
+        return _kovalev()[setting.number][place[0].letter][0]
     return _bradley_cracknell_row(crystal, setting, *place[:2])[0]
 
 
@@ -297,24 +313,24 @@ def irrep_names(crystal, q, operations, characters, *, labels="CDML", symprec=1e
         One row per irrep with the characters of {W|w} for functions of Bloch
         phase exp(2πi q·r), such as the values of `symmetry_report(...)["characters"]`.
     labels
-        'CDML', 'Mulliken' for CDML names with Mulliken names at Γ, or 'BC' for
-        the names of Bradley and Cracknell.
+        'CDML', 'Mulliken' for CDML names with Mulliken names at Γ, 'BC' for
+        the names of Bradley and Cracknell, or 'Kovalev'.
     symprec
         Symmetry tolerance in Å.
 
     Returns
     -------
     list of str or None
-        None if the table does not apply, as for a cell that is not primitive
-        or for part of a little group.
+        None if the table does not apply, as for a cell that is not primitive,
+        for part of a little group, or for a line that Kovalev's tables lack.
 
     Notes
     -----
     In the table a translation t has the character exp(2πi k·t). A Bloch
     function has exp(-2πi q·t), so its characters are conjugated first.
     """
-    if labels not in ("CDML", "Mulliken", "BC"):
-        raise ValueError("labels must be 'CDML', 'Mulliken' or 'BC'")
+    if labels not in ("CDML", "Mulliken", "BC", "Kovalev"):
+        raise ValueError("labels must be 'CDML', 'Mulliken', 'BC' or 'Kovalev'")
     setting = standard_setting(crystal, symprec)
     matrix, origin = setting.transformation, setting.origin
     if not setting.fits_primitive():
@@ -361,6 +377,11 @@ def irrep_names(crystal, q, operations, characters, *, labels="CDML", symprec=1e
     elif labels == "BC":
         point, serial = _bradley_cracknell_row(crystal, setting, family, parameters)
         names = [point + number for number in serial]
+    elif labels == "Kovalev":
+        row = _kovalev()[setting.number].get(family.letter)
+        if row is None:
+            return None
+        names = [f"{row[0]}t{number}" for number in row[1]]
     return [names[i] for i in best]
 
 
@@ -385,7 +406,7 @@ def latex_symbol(name: str) -> str:
     Parameters
     ----------
     name
-        CDML name such as 'GM4-', BC name such as "T'1", Mulliken name such as 'T1u', or point of a
+        CDML name such as 'GM4-', BC name such as "T'1", Kovalev name such as 'k11t4', Mulliken name such as 'T1u', or point of a
         `BandPath` such as 'GM'.
 
     Examples
@@ -402,6 +423,10 @@ def latex_symbol(name: str) -> str:
     if point:
         letter, index = point.groups()
         return f"${_GREEK.get(letter, letter)}" + (f"_{{{index}}}$" if index else "$")
+    kovalev = re.fullmatch(r"k(\d+)(?:t(\d+))?", name)
+    if kovalev:
+        index, serial = kovalev.groups()
+        return f"$k_{{{index}}}" + (rf"\tau_{{{serial}}}$" if serial else "$")
     mulliken = re.fullmatch(r"([¹²]?)([ABET])(\d?[gu]?)('*)", name)
     if mulliken:
         mark, letter, index, primes = mulliken.groups()

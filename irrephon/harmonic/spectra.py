@@ -116,7 +116,8 @@ def phonon_spectrum(
         small supercells, as explained in `NonanalyticCorrection`.
     labels
         Names of the irreps: 'CDML', 'Mulliken' for CDML names with Mulliken
-        names at Γ such as 'T1u', or 'BC' for the names of Bradley and Cracknell.
+        names at Γ such as 'T1u', 'BC' for the names of Bradley and Cracknell, or
+        'Kovalev'.
 
     Returns
     -------
@@ -235,7 +236,8 @@ def symmetry_report(crystal: Crystal, q: np.ndarray, symprec: float = 1e-5, labe
         Symmetry tolerance in Å.
     labels
         Names of the irreps: 'CDML', 'Mulliken' for CDML names with Mulliken
-        names at Γ such as 'T1u', or 'BC' for the names of Bradley and Cracknell.
+        names at Γ such as 'T1u', 'BC' for the names of Bradley and Cracknell, or
+        'Kovalev'.
 
     Returns
     -------

@@ -167,6 +167,28 @@ class TableTests(unittest.TestCase):
                     shortest = np.linalg.norm((k - shifts) @ np.linalg.inv(cell), axis=1).min()
                     self.assertAlmostEqual(min(size.values()), shortest, msg=f"{number} {name}")
 
+    def test_kovalev_numbers_mean_the_same_in_every_group(self):
+        # Threefold rotation about the c axis, for functions with the phase exp(-2πi k·t). Without screws and
+        # glides the second irrep has the same character at every point with the symmetry 3.
+        found = set()
+        missing = set()
+        for number in range(1, 231):
+            _, _, rotations, translations, families = labels._group(number)
+            table = labels._kovalev()[number]
+            for family in families:
+                if family.letter not in table:
+                    missing.add((number, family.letter))
+                    continue
+                serial = table[family.letter][1]
+                self.assertEqual(set(serial), {str(i + 1) for i in range(len(serial))})
+                self.assertEqual(len(serial), len(family.names))
+                if len(serial) == 3 == len(family.little) and 143 <= number < 195 and not np.any(translations):
+                    turn = next(n for n, i in enumerate(family.little) if rotations[i][1, 0] == 1)
+                    value = np.conj(family.characters[serial.index("2"), turn])
+                    found.add(round(np.degrees(np.angle(value))))
+        self.assertEqual(found, {120})
+        self.assertEqual(missing, {(number, "ZA") for number in (195, 198, 200, 201, 205)})
+
     def test_mulliken_names_follow_their_rules(self):
         # Twofold: A and B are even and odd under the main axis. E1 has the character 1 for the sixfold rotation.
         for number in range(1, 231):
@@ -217,6 +239,17 @@ class CrystalTests(unittest.TestCase):
         self.assertEqual({name[:-1] for name in segments[1].irreps}, {"S"})
         self.assertEqual(set(segments[1].start), {"X1", "X2", "X4"})
 
+    def test_kovalev_names(self):
+        c = diamond(3.57)
+        springs = central_force_model(c, 2.53, 5.0)
+        self.assertEqual(self.names(c, [0, 0, 0], labels="Kovalev"), [("k11t10", 3, 1), ("k11t7", 3, 1)])
+        segments = band_structure(c, springs, points=2, labels="Kovalev")
+        self.assertEqual(segments[0].names, ("k11", "k10"))
+        self.assertEqual({name.split("t")[0] for name in segments[0].irreps}, {"k6"})
+        # The tables lack one line of the zone boundary in five groups.
+        crystal, primitive, _ = general_crystal(198)
+        self.assertEqual({n[0] for n, *_ in self.names(crystal, primitive.T @ [0.5, 0.137, 0], labels="Kovalev")}, {"#"})
+
     def test_bradley_cracknell_letters_of_the_path(self):
         # The point Z of the book is M in the CDML table of a body-centred tetragonal crystal.
         c = Crystal(np.array([[-1.9, 1.9, 1.9], [1.9, -1.9, 1.9], [4.8, 4.8, -4.8]]), ["Ti"], [[0, 0, 0]], [47.9])
@@ -257,7 +290,7 @@ class CrystalTests(unittest.TestCase):
         doubled = Crystal(np.diag([4.0, 4.0, 10.0]), ["Po"] * 2, [[0, 0, 0], [0, 0, 0.5]], [209.0] * 2)
         self.assertTrue(all(name.startswith("#") for name, *_ in self.names(doubled, [0, 0, 0])))
         with self.assertRaisesRegex(ValueError, "labels must be"):
-            symmetry_report(rocksalt(), [0, 0, 0], labels="Kovalev")
+            symmetry_report(rocksalt(), [0, 0, 0], labels="Koster")
 
     def test_opposite_wavevector_has_its_own_names(self):
         # A threefold screw without an operation from q to -q.
@@ -375,7 +408,7 @@ class CrystalTests(unittest.TestCase):
 
     def test_symbols(self):
         for name, symbol in (("GM4-", r"$\Gamma_{4}^{-}$"), ("DT5", r"$\Delta_{5}$"), ("X1", "$X_{1}$"),
-                             ("T1u", "$T_{1u}$"), ("A2''", "$A_{2}''$"), ("¹E1g", "${}^{1}E_{1g}$"), ("GM", r"$\Gamma$"), ("SM_0", r"$\Sigma_{0}$"), ("X", "$X$"), ("T'1", "$T'_{1}$"), ("#2", "#2")):
+                             ("T1u", "$T_{1u}$"), ("A2''", "$A_{2}''$"), ("¹E1g", "${}^{1}E_{1g}$"), ("GM", r"$\Gamma$"), ("SM_0", r"$\Sigma_{0}$"), ("X", "$X$"), ("T'1", "$T'_{1}$"), ("k11t4", r"$k_{11}\tau_{4}$"), ("k11", "$k_{11}$"), ("#2", "#2")):
             self.assertEqual(latex_symbol(name), symbol)
 
 

@@ -80,8 +80,8 @@ def band_structure(crystal, pairs, path=None, *, points=51, symprec=1e-5, labels
         Symmetry tolerance in Å.
     labels
         Names of the irreps: 'CDML', 'Mulliken' for CDML names with Mulliken
-        names at Γ, or 'BC' for the names of Bradley and Cracknell. With 'BC' the
-        corners of the standard path also take the names of that book.
+        names at Γ, 'BC' for the names of Bradley and Cracknell, or 'Kovalev'. With
+        'BC' and 'Kovalev' the corners of the standard path also take those names.
 
     Returns
     -------
@@ -189,9 +189,9 @@ def _segment(model, parent, a, b, points, symprec, labels, ends):
 
 
 def _corner_name(crystal, parent, name, q, labels, symprec):
-    if labels != "BC" or not name:
+    if labels not in ("BC", "Kovalev") or not name:
         return name
-    return special_point(crystal, q, len(little_group(parent, q)), symprec) or name
+    return special_point(crystal, q, len(little_group(parent, q)), labels, symprec) or name
 
 
 def _segment_names(crystal, irreps, group, a, b, labels, symprec):

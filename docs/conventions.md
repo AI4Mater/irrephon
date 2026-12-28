@@ -95,12 +95,17 @@ Irreps have the names of Cracknell, Davies, Miller and Love (CDML), at $\Gamma$ 
 
 * `labels="Mulliken"` writes `T1u` for `GM4-` in a cubic crystal. Other wavevectors keep their CDML names.
 * `labels="BC"` gives the names in the book of C. J. Bradley and A. P. Cracknell, *The Mathematical Theory of Symmetry in Solids*.
+* `labels="Kovalev"` gives the names in the tables of O. V. Kovalev, *Representations of the Crystallographic Space Groups*.
 
 **Bradley and Cracknell.** This system often has the same letters as CDML and another order of the numbers. Diamond has an example at $X$: the optical mode $X_3$ of CDML is $X_2$ in the book. Some letters differ too. The point $M$ of a body-centred tetragonal crystal becomes $Z$, and `band_structure` then writes `Z` at this corner of the standard path.
 
-The book also divides some lines at the boundary of the Brillouin zone. In a face-centred cubic crystal the CDML line $\Sigma$ runs from $\Gamma$ through $K$ to $X$. In the book it ends at $K$, and the part on the boundary, from $U$ to $X$, is the line $S$. irrephon finds the part from the shape of your cell. Planes and general points have no name in the book. Their irreps are written `GP1` and `UN1`.
+The book also divides some lines at the boundary of the Brillouin zone. In a face-centred cubic crystal the CDML line $\Sigma$ runs from $\Gamma$ through $K$ to $X$. In the book it ends at $K$, and the part on the boundary, from $U$ to $X$, is the line $S$. irrephon finds the part from the shape of your cell. Planes and general points have no name in the book. Their irreps are written `UN1` or `GP1`.
 
 The table of these names comes from the supplement of G.-B. Liu, M. Chu, Z. Zhang, Z.-M. Yu and Y. Yao, [Comput. Phys. Commun. **265**, 107993 (2021)](https://doi.org/10.1016/j.cpc.2021.107993), which covers all wavevectors of the 230 groups. The names depend on how the axes and origin of the book are placed in the standard cell, and this paper and the ISOTROPY programs choose them differently in some groups. Monoclinic groups have such a case, where the letters $B$ and $Y$ change places. Please cite the paper if you publish these names.
+
+**Kovalev.** These tables number the wavevectors and then the irreps at each of them. The name `k11t10`, or $k_{11}\tau_{10}$, stands for the tenth irrep of the wavevector $k_{11}$, which is $\Gamma$ in a face-centred cubic crystal. Some points appear twice under two numbers, and irrephon uses the lower one. Kovalev also orders the axes of 14 space groups in two ways. The names refer to those of the International Tables. The line from $(\tfrac12,0,0)$ to $(\tfrac12,\tfrac12,0)$ is missing for the groups 195, 198, 200, 201 and 205, so its irreps are written `#1`, `#2`, …
+
+The table comes from ISO-KOV by H. T. Stokes and B. J. Campbell, part of the ISOTROPY Software Suite, [iso.byu.edu](https://iso.byu.edu). Please cite it if you publish these names.
 
 **Setting.** The letters and numbers refer to the standard conventional cell of the space group. irrephon takes this cell from spglib and transforms your crystal itself, so you can use any primitive cell. `standard_setting(crystal)` shows the transformation. Some space groups have two origins in the International Tables. The names then refer to the second one, which lies on an inversion centre.
 
