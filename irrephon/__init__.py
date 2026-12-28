@@ -31,8 +31,8 @@ from .harmonic.thermal import thermal_properties
 from .io.elastic import read_elastic, write_elastic_inputs
 from .io.order import fit_order_manifest, read_order_plan, write_order_inputs
 from .io.strain import read_strain, write_strain_inputs
-from .symmetry.labels import latex_symbol, standard_cells, standard_setting
-from .symmetry.path import BandPath, band_path
+from .symmetry.labels import latex_symbol, standard_setting
+from .symmetry.path import BandPath, band_path, standard_cells
 from .symmetry.structure import Crystal
 
 __version__ = "0.2.0"

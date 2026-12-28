@@ -12,7 +12,8 @@ class Crystal:
     r"""Primitive cell of a crystal: lattice, atoms and masses.
 
     Every calculation starts from this object. Read a VASP file with
-    `Crystal.from_poscar` or give the arrays directly.
+    `Crystal.from_poscar` or give the arrays directly. `standardized` converts any
+    cell to the standard primitive cell.
 
     Parameters
     ----------
@@ -69,6 +70,24 @@ class Crystal:
         """Cartesian positions in Å, one row per atom."""
         return self.frac @ self.lattice.T
 
+    def standardized(self, symprec: float = 1e-5) -> "Crystal":
+        """Standard primitive cell of the same crystal, as defined by seekpath.
+
+        The result has the Cartesian axes of the standard cell, which can differ
+        from those of the input. Atomic positions and lattice get the exact
+        symmetry of the space group. A crystal in standard form is returned
+        unchanged.
+
+        Parameters
+        ----------
+        symprec
+            Largest distance in Å between equivalent atoms. Increase it for
+            coordinates with few digits.
+        """
+        from .path import standard_primitive  # that module needs this class
+
+        return standard_primitive(self, symprec)
+
     def write_poscar(self, path: str) -> None:
         """VASP POSCAR with species grouped in order of first occurrence.
 
@@ -101,7 +120,9 @@ class Crystal:
         return cells @ self.lattice.T, cells
 
     @classmethod
-    def from_poscar(cls, path: str, masses: dict[str, float] | None = None) -> "Crystal":
+    def from_poscar(
+        cls, path: str, masses: dict[str, float] | None = None, *, standardize: bool = False, symprec: float = 1e-5
+    ) -> "Crystal":
         """Read a VASP POSCAR in direct or Cartesian coordinates.
 
         Parameters
@@ -110,6 +131,11 @@ class Crystal:
             File to read.
         masses
             Mass in amu by species. Overrides a short built-in table, and is required for elements outside it.
+        standardize
+            Convert to the primitive cell of seekpath, see `standardized`. By default
+            the cell stays exactly as in the file.
+        symprec
+            Symmetry tolerance in Å of this conversion.
         """
         with open(path) as stream:
             lines = [ln.strip() for ln in stream]
@@ -159,7 +185,8 @@ class Crystal:
         if missing:
             raise ValueError(f"no mass given for {', '.join(missing)}")
         mass = np.array([table[s] for s in species])
-        return cls(lattice, species, frac, mass)
+        crystal = cls(lattice, species, frac, mass)
+        return crystal.standardized(symprec) if standardize else crystal
 
 
 def diamond(a: float = 3.57) -> Crystal:

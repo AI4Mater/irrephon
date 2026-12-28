@@ -116,6 +116,8 @@ def space_group_operations(crystal: Crystal, symprec: float = 1e-5) -> list[Oper
     for rotation, translation in zip(symmetry["rotations"], symmetry["translations"]):
         wrapped, _lattice = _split_translation(translation)
         ops.append(Operation(np.array(rotation, dtype=int), wrapped))
+    if np.max(abs(crystal.masses - crystal.masses[numbers])) < 1e-8:
+        return ops  # one mass per species, which spglib already keeps apart
     return [op for op in ops if _preserves_masses(crystal, op, symprec)]
 
 

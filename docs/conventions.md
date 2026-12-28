@@ -71,6 +71,15 @@ Units are listed in the [glossary](glossary.md#units). Four points deserve atten
 * $\Phi$ contains no masses. In the dynamical matrix $\mathcal D$ each entry is divided by $\sqrt{m_\kappa m_{\kappa'}}$.
 * Force constants are derivatives of the energy. The force has the opposite sign, $F=-\Phi u$.
 
+## Standard cell
+
+irrephon calculates in the primitive cell that you provide, with its lattice vectors and Cartesian axes. The names of irreps and the standard path work with every primitive cell.
+
+If you start from a conventional cell or a supercell, or want the usual coordinates of the special points, convert the crystal to the primitive cell of [seekpath](https://seekpath.readthedocs.io). Call `crystal.standardized()`, or read the file with `Crystal.from_poscar("POSCAR", standardize=True)`. `standard_cells(crystal)` also returns the conventional cell of spglib.
+
+* **Convert first.** The conversion can rotate the crystal and reorder its lattice vectors. Convert before you calculate forces, Born charges or a dielectric tensor, and look at `crystal.lattice` before you choose a mesh such as $6\times6\times1$.
+* **Precision.** Lattice and positions get the exact symmetry of the space group. If the file has only a few digits, increase the tolerance, for example `symprec=1e-3`.
+
 ## Names of irreps
 
 Irreps have the names of Cracknell, Davies, Miller and Love (CDML), at $\Gamma$ as at every other wavevector. The Bilbao Crystallographic Server and the ISOTROPY programs use the same system.
@@ -84,7 +93,7 @@ Irreps have the names of Cracknell, Davies, Miller and Love (CDML), at $\Gamma$ 
 
 `latex_symbol` turns the text into the symbol. With `gamma_labels="Mulliken"`, the functions `symmetry_report`, `phonon_spectrum` and `band_structure` write `T1u` for `GM4-` in a cubic crystal, and other wavevectors keep their CDML names.
 
-**Setting.** The letters and numbers refer to the standard conventional cell of the space group. irrephon takes this cell from spglib and transforms your crystal itself, so you can use any primitive cell. `standard_setting(crystal)` shows the transformation. `standard_cells(crystal)` returns the conventional cell of spglib and the primitive cell of seekpath. In triclinic crystals it returns the reduced cell of spglib twice, and seekpath may choose another one. Some space groups have two origins in the International Tables. The names then refer to the second one, which lies on an inversion centre.
+**Setting.** The letters and numbers refer to the standard conventional cell of the space group. irrephon takes this cell from spglib and transforms your crystal itself, so you can use any primitive cell. `standard_setting(crystal)` shows the transformation. Some space groups have two origins in the International Tables. The names then refer to the second one, which lies on an inversion centre.
 
 **Choice of the origin.** The standard cell can fit a crystal in more than one way, and the names can depend on the choice. In $\mathrm{NaCl}$ either ion may sit at the origin. At $L$ the acoustic and optical modes exchange their parity between the two choices: the longitudinal motion of $\mathrm{Cl}$ is $L_1^+$ with $\mathrm{Na}$ at the origin and $L_2^-$ with $\mathrm{Cl}$ at the origin. State the origin when you publish such names. The entry `origin` of `standard_setting` contains it.
 

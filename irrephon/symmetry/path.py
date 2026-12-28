@@ -1,8 +1,8 @@
-"""Standard path through the Brillouin zone.
+"""Standard cells and the standard path through the Brillouin zone.
 
-The path is the one of seekpath: Y. Hinuma, G. Pizzi, Y. Kumagai, F. Oba and
-I. Tanaka, Comput. Mater. Sci. 128, 140 (2017). seekpath works with its own
-primitive cell. The points are carried back to the cell of the user here.
+Primitive cell and path are those of seekpath: Y. Hinuma, G. Pizzi, Y. Kumagai, F. Oba and
+I. Tanaka, Comput. Mater. Sci. 128, 140 (2017). For a crystal in another
+primitive cell, the points are carried back to that cell.
 """
 
 from __future__ import annotations
@@ -11,6 +11,7 @@ from dataclasses import dataclass
 
 import numpy as np
 import seekpath
+import spglib
 
 from .labels import _cell, _locate, standard_setting
 from .operations import little_group, space_group_operations
@@ -34,6 +35,53 @@ class BandPath:
 
     points: dict
     segments: list
+
+
+def standard_cells(crystal: Crystal, symprec: float = 1e-5) -> tuple[Crystal, Crystal]:
+    """Standard conventional cell of spglib and standard primitive cell of seekpath.
+
+    Parameters
+    ----------
+    crystal
+        Any cell of the crystal.
+    symprec
+        Symmetry tolerance in Å.
+
+    Returns
+    -------
+    tuple of Crystal
+        Conventional and primitive cell. Lattice and positions have the exact
+        symmetry of the space group, and the Cartesian axes are the standard ones
+        of spglib. In triclinic crystals seekpath orders the axes in its own way.
+    """
+    found = spglib.get_symmetry_dataset(_cell(crystal), symprec=symprec)
+    if found is None:
+        raise RuntimeError("spglib failed to find the space group")
+    path = seekpath.get_path(_cell(crystal), symprec=symprec)
+
+    def cell(lattice, positions, kinds):
+        return Crystal(lattice.T, [crystal.species[i] for i in kinds], positions, crystal.masses[kinds])
+
+    return (
+        cell(found.std_lattice, found.std_positions, found.std_types),
+        cell(path["primitive_lattice"], path["primitive_positions"], path["primitive_types"]),
+    )
+
+
+def standard_primitive(crystal: Crystal, symprec: float = 1e-5) -> Crystal:
+    """Standard primitive cell, or the crystal itself if it already has this form.
+
+    Some space groups fit their standard setting in several ways, which differ by a
+    shift or a rotation that keeps lattice and symmetry. All of them count as standard.
+    """
+    primitive = standard_cells(crystal, symprec)[1]
+    if primitive.n_atoms != crystal.n_atoms or not np.allclose(primitive.lattice, crystal.lattice, rtol=0, atol=1e-6):
+        return primitive
+    # A structure with rounded coordinates has fewer operations at the smaller tolerance.
+    here, there = (
+        {tuple(op.rotation.ravel()) for op in space_group_operations(c, min(symprec, 1e-5))} for c in (crystal, primitive)
+    )
+    return crystal if here == there else primitive
 
 
 def band_path(crystal: Crystal, symprec: float = 1e-5) -> BandPath:
@@ -67,7 +115,7 @@ def band_path(crystal: Crystal, symprec: float = 1e-5) -> BandPath:
     change = np.linalg.solve(found["primitive_lattice"].T, found["rotation_matrix"] @ crystal.lattice)
     whole = np.rint(change)
     if round(abs(np.linalg.det(change))) != 1:
-        raise ValueError("expected a primitive cell, see standard_cells")
+        raise ValueError("expected a primitive cell, for example from Crystal.standardized")
     if np.linalg.norm(found["primitive_lattice"].T @ (change - whole), axis=0).max() > 100 * symprec:
         raise RuntimeError("the cell does not fit the primitive cell of seekpath")
     names, points = {}, {}

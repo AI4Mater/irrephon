@@ -11,7 +11,7 @@ This version adds thermal expansion and elastic constants, four-phonon scatterin
 * **Four-phonon scattering.** `FourPhonon` calculates linewidths from quartic force constants, and `Transport(..., four_phonon=...)` includes them in the thermal conductivity. See [thermal conductivity](TRANSPORT.md).
 * **LAMMPS and Quantum ESPRESSO.** `write_order_inputs`, `write_strain_inputs` and `write_elastic_inputs` accept `code="lammps"` and `code="qe"` with a template of your settings. The Quantum ESPRESSO files were tested with version 7.2 of `pw.x`.
 * **Standard names of irreps.** All functions name irreps after Cracknell, Davies, Miller and Love (CDML), such as `GM4-` and `DT5`, for all wavevectors of the 230 space groups. Mulliken names are an option at $\Gamma$. See [names of irreps](conventions.md#names-of-irreps).
-* **Standard cells.** `standard_cells` returns the conventional cell of spglib and the primitive cell of seekpath.
+* **Standard cells.** `Crystal.standardized` converts any cell to the primitive cell of seekpath, also directly with `Crystal.from_poscar(..., standardize=True)`, and `standard_cells` also returns the conventional cell of spglib. See [standard cell](conventions.md#standard-cell).
 * **Standard path.** `band_structure` follows the path of seekpath by default, and `band_path` returns its points for any primitive cell. [seekpath](https://seekpath.readthedocs.io) is a new dependency.
 * **Sensitive derivatives.** `design_lone` measures chosen irreducible derivatives again from energies, and `OrderPlan.replace` puts them into a [complete fit](ORDER.md#measuring-sensitive-derivatives-again).
 * **Plans from folders.** `read_order_plan` recovers a design from the folder of its calculations.

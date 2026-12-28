@@ -174,51 +174,6 @@ def standard_setting(crystal: Crystal, symprec: float = 1e-5) -> Setting:
     return _settings[key]
 
 
-def standard_cells(crystal: Crystal, symprec: float = 1e-5) -> tuple[Crystal, Crystal]:
-    """Standard conventional cell of spglib and standard primitive cell of seekpath.
-
-    Wavevectors from tables and from seekpath refer to the second cell. For a
-    triclinic crystal both results are the reduced cell of spglib.
-
-    Parameters
-    ----------
-    crystal
-        Any cell of the crystal.
-    symprec
-        Symmetry tolerance in Å.
-
-    Returns
-    -------
-    tuple of Crystal
-        Conventional and primitive cell. Both are idealized, and the crystal
-        is rotated so that spglib's standard axes hold.
-    """
-    cell = _cell(crystal)
-    found = spglib.get_symmetry_dataset(cell, symprec=symprec)
-    if found is None:
-        raise RuntimeError("spglib failed to find the space group")
-    kinds = [cell[2].index(t) for t in found.std_types]
-    conventional = Crystal(
-        found.std_lattice.T, [crystal.species[i] for i in kinds], found.std_positions, crystal.masses[kinds]
-    )
-    vectors = _PRIMITIVE[_centring(found.number, _group(found.number)[1])]
-    frac = conventional.frac @ np.linalg.inv(vectors).T
-    kept = []
-    for i, x in enumerate(frac):
-        delta = [x - frac[j] for j in kept if found.std_types[i] == found.std_types[j]]
-        if all(np.linalg.norm(conventional.lattice @ vectors @ (d - np.rint(d))) > symprec for d in delta):
-            kept.append(i)
-    if len(kept) * round(1 / np.linalg.det(vectors)) != len(frac):
-        raise RuntimeError("the primitive cell does not hold the expected number of atoms")
-    primitive = Crystal(
-        conventional.lattice @ vectors,
-        [conventional.species[i] for i in kept],
-        frac[kept],
-        conventional.masses[kept],
-    )
-    return conventional, primitive
-
-
 @lru_cache(maxsize=None)
 def _reciprocal_translations(centring: str) -> np.ndarray:
     """Short reciprocal vectors in conventional coordinates."""

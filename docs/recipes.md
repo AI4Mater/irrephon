@@ -29,7 +29,7 @@ All printed numbers on this page come from simple model forces.
 
 ### Phonons with VASP
 
-**Step 1. Write the structures.** `POSCAR` contains the relaxed primitive cell.
+**Step 1. Write the structures.** `POSCAR` contains the relaxed primitive cell. If you have another cell, for example the conventional one, convert it first to the [standard primitive cell](conventions.md#standard-cell).
 
 ```python
 from irrephon import Crystal, OrderMesh, design_order, write_order_inputs

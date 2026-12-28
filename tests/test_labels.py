@@ -1,7 +1,9 @@
 """Standard names of irreps: the table, the setting and the choice of the arm."""
 
+import tempfile
 import unittest
 import warnings
+from pathlib import Path
 
 import numpy as np
 
@@ -273,6 +275,32 @@ class CrystalTests(unittest.TestCase):
             np.testing.assert_allclose(again.lattice, conventional.lattice, atol=1e-9)
         # The primitive vectors of seekpath for a face-centred cubic lattice.
         np.testing.assert_allclose(standard_cells(rocksalt())[1].lattice, 2.83 * FCC, atol=1e-9)
+
+    def test_files_give_the_standard_primitive_cell(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "POSCAR"
+            conventional, _ = standard_cells(rocksalt())
+            turn = np.array([[0.36, 0.48, -0.8], [-0.8, 0.6, 0], [0.48, 0.64, 0.6]])
+            Crystal(turn @ conventional.lattice, conventional.species, conventional.frac + [0.1, 0.2, 0.3],
+                    conventional.masses).write_poscar(path)
+            crystal = Crystal.from_poscar(path, standardize=True)
+            np.testing.assert_allclose(crystal.lattice, 2.83 * FCC, atol=1e-9)
+            self.assertEqual(sorted(crystal.species), ["Cl", "Na"])
+            np.testing.assert_allclose(crystal.masses, [{"Na": 22.990, "Cl": 35.45}[s] for s in crystal.species])
+            self.assertEqual(Crystal.from_poscar(path).n_atoms, 8)
+            # Few digits: the tolerance decides, and the result has the exact symmetry.
+            path.write_text("C\n1.0\n2.46 0 0\n-1.23 2.1304 0\n0 0 20\nC\n2\nDirect\n0.3333 0.6667 0.5\n0.6667 0.3333 0.5\n")
+            sheet = Crystal.from_poscar(path, standardize=True, symprec=1e-2)
+            self.assertEqual(len(space_group_operations(sheet)), 24)
+
+    def test_standard_form_is_stable(self):
+        for number in range(1, 231):
+            with self.subTest(group=number):
+                crystal = general_crystal(number)[0]
+                standard = crystal.standardized()
+                self.assertIs(standard.standardized(), standard)
+                self.assertEqual(standard.n_atoms, crystal.n_atoms)
+                self.assertAlmostEqual(abs(np.linalg.det(standard.lattice / 5)), abs(np.linalg.det(crystal.lattice / 5)))
 
     def test_symbols(self):
         for name, symbol in (("GM4-", r"$\Gamma_{4}^{-}$"), ("DT5", r"$\Delta_{5}$"), ("X1", "$X_{1}$"),

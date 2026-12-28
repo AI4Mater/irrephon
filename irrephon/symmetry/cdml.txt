@@ -1,5 +1,5 @@
 # Characters of the small irreps of the 230 space groups with the labels of Cracknell, Davies, Miller and Love.
-# Derived by tools/build_irrep_table.py from ISO-IR (2011 version, file of 2022) and FROZSL,
+# Derived by benchmarks/build_irrep_table.py from ISO-IR (2011 version, file of 2022) and FROZSL,
 # H. T. Stokes, D. M. Hatch and B. J. Campbell, ISOTROPY Software Suite, iso.byu.edu.
 # Please cite H. T. Stokes, B. J. Campbell and R. Cordes, Acta Cryst. A 69, 388 (2013).
 # @group hall symbol, then its operations: rotation entries plus 1, translation in 1/24.
