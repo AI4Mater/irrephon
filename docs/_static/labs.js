@@ -1567,11 +1567,11 @@ if (typeof document !== "undefined") (() => {
         width: length * size - 2, height: length * size - 2, fill: "none", stroke: INK, "stroke-width": 2.2, rx: 3 }));
     };
     const sentences = [
-      "Every pattern moves one atom along \\(x\\) or \\(y\\). The operation exchanges atoms and the springs couple nearly everything.",
-      "Every operation now has blocks \\(1,1,2,2\\). The springs no longer couple different types. The two \\(E\\) pairs still use different axes.",
-      "Both \\(E\\) pairs use the same axes, so their blocks in \\(\\Gamma\\) are equal. Each \\(2\\times2\\) piece of \\(\\Phi\\) is a number times the unit matrix.",
-      "Only the order has changed: shift and vibration along \\(x\\), then along \\(y\\). The springs form two equal \\(2\\times2\\) blocks.",
-      "The \\(2\\times2\\) problem is solved. Each value of the \\(E\\) type occurs twice. This last step depends on the springs, the earlier ones do not.",
+      "Every basis vector moves one atom along \\(x\\) or \\(y\\). The operation exchanges atoms and the springs couple nearly everything.",
+      "Every operation now has blocks \\(1,1,2,2\\). The springs no longer couple different irreps. The two copies of \\(E\\) still use different partners.",
+      "Both copies of \\(E\\) use the same partners, so their blocks in \\(\\Gamma\\) are equal. Each \\(2\\times2\\) piece of \\(\\Phi\\) is a multiple of the unit matrix.",
+      "Only the order has changed: translation and vibration for the first partner, then for the second. The springs form two equal \\(2\\times2\\) blocks.",
+      "The \\(2\\times2\\) problem is solved. Each \\(E\\) eigenvalue occurs twice. This last step depends on the springs, the earlier ones do not.",
     ];
     lab.update = () => {
       clear(g);
