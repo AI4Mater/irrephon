@@ -2,7 +2,7 @@
 
 This guide explains how to calculate phonons whose frequencies depend on temperature, also for crystals that are stable only at high temperature.
 
-**Before you start.** You need harmonic force constants, and cubic or quartic ones depending on the method. [Chapter 6](theory/6-interactions-transport.md#self-consistent-phonons) explains the theory.
+**Before you start.** You need harmonic force constants, and a force calculator or cubic and quartic force constants, depending on the method. [Chapter 6](theory/6-interactions-transport.md#self-consistent-phonons) explains the theory.
 
 **In short.** Four functions return the phonons at a temperature as a `HarmonicModel`. You can use it for everything that a harmonic model can do: bands, irreps, linewidths and thermal conductivity.
 
@@ -10,7 +10,7 @@ This guide explains how to calculate phonons whose frequencies depend on tempera
 |---|---|---|
 | `shifted_phonons` | the interactions are weak | cubic and quartic force constants |
 | `self_consistent_phonons` | harmonic modes are soft or unstable | quartic force constants |
-| `thermal_phonons` | the vibrations are so large that fourth order is not enough | forces in a few displaced supercells, in addition |
+| `thermal_phonons` | you have no quartic force constants, or fourth order is not enough | forces in a few displaced supercells |
 | `free_energy_curvature` | you want to know whether the structure is stable | cubic and quartic force constants |
 
 ## Example
@@ -147,60 +147,67 @@ def conductivity(cubic, model, temperature, quartic=None):
 * **Strong interactions.** Start from the model of `self_consistent_phonons` and leave out `quartic`. This model contains the loop already.
 * **Broadening.** `epsilon` in $\mathrm{THz}$ has the same meaning as for [frequency shifts](SELF_ENERGY.md#frequency-shifts).
 
-## All orders of the potential
+## Phonons from displaced supercells
 
-The quartic force constants are the end of a Taylor expansion. When atoms move far, higher orders matter. The self-consistent force constants of the complete potential are averages of its second derivatives over the thermal displacements. They have the same symmetry as harmonic force constants, so they consist of the same few [irreducible derivatives](theory/2-symmetry.md).
-
-`thermal_phonons` determines these averages in two parts.
-
-1. **Known part.** The irreducible derivatives up to fourth order give most of the average exactly.
-2. **Remainder.** The function displaces supercells at random, with the thermal distribution, and subtracts the known forces. The averaged irreducible derivatives of the remainder follow from a fit.
-
-The random error comes only from the remainder, so fewer supercells are needed. Each comes with its mirror image $-u$, which cancels odd orders.
+Quartic force constants are often too expensive to calculate one by one. `thermal_phonons` does not need them. It displaces all atoms of a few supercells at once, by about as much as the thermal vibrations do, and calculates the forces. One least-squares fit then gives the [irreducible derivatives](theory/2-symmetry.md) of second, third and fourth order for all irreps together.
 
 ```python
 from irrephon import thermal_phonons
 
-result = thermal_phonons(
-    crystal, harmonic, forces, supercell, [6, 6, 6], 600, quartic=quartic, samples=8, rounds=3
-)
-print(len(result.forces), "force calculations")
-print(f"optical mode {result.harmonic.frequencies([0, 0, 0])[3]:.2f} THz")
+result = thermal_phonons(crystal, harmonic, forces, supercell, [6, 6, 6], 600)
+f = result.harmonic.frequencies([0, 0, 0])[3]
+print(f"{len(result.forces)} force calculations, optical mode {f:.2f} THz")
 ```
 
 ```text
-24 force calculations
-optical mode 2.68 THz
+26 force calculations, optical mode 2.53 THz
 ```
 
-The fourth order alone gave $2.39\ \mathrm{THz}$. With $1200$ force calculations the result is $2.68\ \mathrm{THz}$. With $24$, twenty different sets of random displacements scatter by $0.1\ \mathrm{THz}$ around it.
+The only input besides the forces is a harmonic model, which may have unstable modes. It sets the size of the first displacements. The function then repeats two steps.
 
-`result.coefficients` are the averaged derivatives of the remainder and `result.errors` their standard errors. Add samples until the errors are small enough. The known part needs only one set of quartic force constants for all temperatures.
+1. **Fit.** The unknowns are the irreducible derivatives. Each supercell gives one equation per force component, here $48$, of which three follow from the others. With $755$ unknowns, $17$ supercells are the minimum. The default is $1.5$ times the minimum.
+2. **Self-consistent phonons.** They follow from the fitted derivatives as above and set the size of the next displacements.
 
-* **Rounds.** Each round samples the phonons found by the one before. Two or three rounds are usually enough. The final fit uses all samples.
-* **Mesh.** The quartic part uses the wavevector mesh of the fifth argument, the remainder only the wavevectors of the supercell. Here the frequency is $3.19\ \mathrm{THz}$ on the $2\times2\times2$ mesh of the supercell and $2.68\ \mathrm{THz}$ on $6\times6\times6$. Quartic force constants therefore also reduce the error of a small supercell.
-* **Errors of the force constants** in `quartic` and `cubic` are corrected by the samples at the wavevectors of the supercell. Less accurate force constants need more samples.
-* **Without quartic force constants** the function samples the complete anharmonic part. In this example the scatter of $24$ calculations then grows from $0.04$ to $1.8\ \mathrm{THz}$ on the $2\times2\times2$ mesh. If harmonic modes are unstable, pass a stable `HarmonicModel` as `start`.
-* **Supercell.** It must be the supercell of the quartic and cubic force constants.
+For this simple crystal the exact self-consistent frequency is known, $2.52\ \mathrm{THz}$. Twelve different sets of $26$ calculations scatter around it by $0.015\ \mathrm{THz}$. The quartic force constants above gave $2.39\ \mathrm{THz}$, because the bonds also have a term of sixth order. At thermal displacements the fitted derivatives contain its average effect.
 
-To calculate the forces outside Python, get the displacements from `thermal_displacements(model, supercell, temperature, count)`.
+`result.cubic` and `result.quartic` are the fitted force constants. Pass them with `result.harmonic` to `free_energy_curvature`, or to the linewidths and the conductivity above.
 
-## Comparison of the number of force calculations
+* **Number of calculations.** Increase `samples` until the frequencies converge, and change `seed` to see the scatter. `result.residual` is the part of the forces that the fit does not describe.
+* **Large supercells** have many quartic derivatives. With `order=3` or `order=2` the fit needs fewer supercells, but the phonons scatter more.
+* **Supercell and mesh.** The supercell limits the range of the force constants. The mesh for the mean-square displacements can be finer.
+* **Relaxed structure.** The forces must vanish for zero displacement. Subtract the forces of the undisplaced supercell if they do not.
 
-The table shows the average error of the frequencies in a model of a zincblende crystal at $700\ \mathrm{K}$, whose bonds have terms up to sixth order. The supercell has $16$ atoms and the force constants $12$ irreducible derivatives. All methods fit the same thermal average.
+To calculate the forces outside Python, write the displacements to files and fit the forces later:
 
-| Force calculations at this temperature | 4 | 16 | 64 |
-|---|---:|---:|---:|
-| Random displacements, all forces fitted ($\mathrm{THz}$) | 0.22 | 0.11 | 0.05 |
-| With mirror images ($\mathrm{THz}$) | 0.05 | 0.02 | 0.01 |
-| With mirror images, only the remainder fitted ($\mathrm{THz}$) | 0.0013 | 0.0006 | 0.0004 |
+```python
+from irrephon import thermal_displacements
 
-The last row uses cubic and quartic force constants, which need $9$ and $70$ displacement patterns once. The advantage is therefore largest for several temperatures or high accuracy. It decreases if orders above the fourth are strong.
+u = thermal_displacements(harmonic, supercell, 600, 26)
+f = np.array([forces(supercell, x) for x in u])  # your calculations
+first = thermal_phonons(crystal, harmonic, None, supercell, [6, 6, 6], 600, data=(u, f))
+```
+
+Take `first.harmonic` for the next set of displacements, and pass both sets together as `data`.
+
+### Why all orders are fitted together
+
+Many codes fit step by step: first effective harmonic force constants, then cubic ones to the remaining forces, then quartic ones. The harmonic force constants from the first step are thermal averages, so soft modes get real frequencies directly.
+
+In the joint fit the second-order term is the curvature of the potential near the ideal positions. For a soft mode it stays negative. The self-consistent phonons add the average of the quartic term, and the frequency becomes real.
+
+Both ways lead to the same phonons if there are many calculations. With few, the first step of the other way treats cubic and quartic forces as random errors. The joint fit describes them. The table shows the optical mode of the example on the $2\times2\times2$ mesh, with the scatter between different random displacements.
+
+| Force calculations | Step by step ($\mathrm{THz}$) | Joint fit ($\mathrm{THz}$) |
+|---:|---:|---:|
+| 26 | 2.89 ± 0.24 | 3.177 ± 0.006 |
+| 51 | 2.96 ± 0.18 | 3.180 ± 0.003 |
+| 150 | 3.11 ± 0.20 | 3.184 ± 0.004 |
+| 400 | 3.18 ± 0.16 | 3.187 ± 0.003 |
 
 ## Related methods
 
 * **Irreducible derivatives of fourth order.** [Xiao and Marianetti](https://doi.org/10.1103/PhysRevB.107.094303) calculate self-consistent phonons of $\mathrm{CaF_2}$ from them, as `self_consistent_phonons` does. They add the bubble and the four-phonon linewidths afterwards and compare with classical molecular dynamics. Self-consistency improves the frequencies at $900\ \mathrm{K}$ clearly, and the optical linewidths need the four-phonon processes above $500\ \mathrm{K}$.
-* **[SSCHA](https://arxiv.org/abs/2103.03973)** minimizes the same free energy with random displacements, and also relaxes the atomic positions and the cell. `thermal_phonons` has the same solution for fixed positions.
+* **[SSCHA](https://arxiv.org/abs/2103.03973)** minimizes the same free energy with random displacements, and also relaxes the atomic positions and the cell.
 * **[TDEP](https://arxiv.org/abs/1303.1145)** fits effective force constants to forces, originally from molecular dynamics. These follow the true distribution of the atoms, which includes static effects of the cubic forces. The frequencies therefore differ from self-consistent ones, and the bubble must not be added in full. [Monacelli](https://doi.org/10.1103/8611-5k5v) compares both methods.
 * **[hiPhive](https://arxiv.org/abs/1811.09267)** fits force constants of several orders or effective ones to forces.
 * **[Special displacements](https://arxiv.org/abs/2212.10633)** replace the random average by a designed displacement in a large supercell.

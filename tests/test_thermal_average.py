@@ -1,10 +1,10 @@
-"""Thermally averaged irreducible derivatives in a model with terms of every order up to six."""
+"""Phonons and force constants from thermally displaced supercells of a model with terms up to sixth order."""
 
 import unittest
 
 import numpy as np
 
-from irrephon import OrderInterpolator, self_consistent_phonons, thermal_displacements, thermal_phonons
+from irrephon import HarmonicModel, OrderInterpolator, self_consistent_phonons, thermal_displacements, thermal_phonons
 from irrephon.harmonic.modes import EV_OVER_AMU_TO_THZ2, KB, H
 from irrephon.symmetry.supercell import cells_in_supercell
 
@@ -24,8 +24,8 @@ class Bonds:
         self.constants, self.calls = constants, 0
         self.pairs = spring_pairs(self.cells, self.springs)
 
-    def interpolator(self, order, scale=1.0):
-        tensor = bond_tensor(self.cells, self.axes, order, scale * self.constants[order])
+    def interpolator(self, order):
+        tensor = bond_tensor(self.cells, self.axes, order, self.constants[order])
         return OrderInterpolator(*pack(self.crystal, np.diag(MESH), order, tensor))
 
     def __call__(self, S, u):
@@ -47,60 +47,71 @@ class Bonds:
 class ThermalAverageTests(unittest.TestCase):
     def test_displacements_have_the_thermal_distribution(self):
         crystal, pairs, _ = quartic_oscillator(2.0)
-        from irrephon import HarmonicModel
-
         u = thermal_displacements(HarmonicModel(crystal, pairs), (1, 1, 1), 300.0, 40000)
-        np.testing.assert_array_equal(u[:20000], -u[20000:])
         np.testing.assert_allclose(np.mean((u[:, 0, 1] - u[:, 0, 0]) ** 2, axis=0), [spread(k, 300.0) for k in (2, 3, 4)], rtol=0.03)
         np.testing.assert_allclose(np.einsum("sax,a->sx", u[:, 0], crystal.masses), 0, atol=1e-10)
+        # An unstable mode moves like a stable one.
+        soft = thermal_displacements(HarmonicModel(crystal, quartic_oscillator(-2.0)[1]), (1, 1, 1), 300.0, 40000)
+        np.testing.assert_allclose(soft.std(axis=0), u.std(axis=0), atol=1e-10)
 
-    def test_quartic_potential_needs_no_samples(self):
+    def test_quartic_potential_is_exact(self):
+        """The smallest number of supercells recovers the force constants of a potential of fourth order."""
         model = Bonds({3: CUBIC, 4: QUARTIC})
-        cubic, quartic = model.interpolator(3), model.interpolator(4)
-        result = thermal_phonons(model.crystal, model.pairs, model, MESH, MESH, T, cubic=cubic, quartic=quartic, samples=2, rounds=1)
-        self.assertEqual(model.calls, 2)
-        np.testing.assert_allclose(result.coefficients, 0, atol=1e-8)
-        exact = self_consistent_phonons(model.crystal, model.pairs, quartic, MESH, T).harmonic
-        np.testing.assert_allclose(result.harmonic.frequencies([0.5, 0, 0]), exact.frequencies([0.5, 0, 0]), atol=1e-6)
+        result = thermal_phonons(model.crystal, model.pairs, model, MESH, MESH, T, samples=30)
+        self.assertEqual(model.calls, 30)
+        self.assertLess(result.residual, 1e-9)
+        q = [0.5, 0.0, 0.0]
+        exact = self_consistent_phonons(model.crystal, model.pairs, model.interpolator(4), MESH, T).harmonic
+        np.testing.assert_allclose(result.harmonic.frequencies(q), exact.frequencies(q), atol=1e-6)
+        np.testing.assert_allclose(result.cubic.tensor([q, q, [0, 0, 0]]), model.interpolator(3).tensor([q, q, [0, 0, 0]]), atol=1e-6)
+        args = [q, q, q, q]
+        np.testing.assert_allclose(result.quartic.tensor(args), model.interpolator(4).tensor(args), atol=1e-4)
 
     def test_higher_orders(self):
         """Wick: the average of the second derivative of c₆ s⁶/6! is c₆⟨s²⟩²/8, that of c₄ s⁴/4! is c₄⟨s²⟩/2."""
         model = Bonds({3: CUBIC, 4: QUARTIC, 5: -200.0, 6: 30000.0})
-        wanted = self.effective(model)
-        q = [0.5, 0.5, 0.0]
-        options = {"cubic": model.interpolator(3), "quartic": model.interpolator(4)}
-        found = thermal_phonons(model.crystal, model.pairs, model, MESH, MESH, T, samples=100, rounds=3, **options)
-        plain = self_consistent_phonons(model.crystal, model.pairs, options["quartic"], MESH, T).harmonic.frequencies(q)
+        wanted, q = self.effective(model), [0.5, 0.5, 0.0]
+        plain = self_consistent_phonons(model.crystal, model.pairs, model.interpolator(4), MESH, T).harmonic.frequencies(q)
         self.assertGreater(abs(plain - wanted(q)).max(), 0.05)
-        np.testing.assert_allclose(found.harmonic.frequencies(q), wanted(q), atol=0.02)
-        self.assertEqual(model.calls, 300)
+        found = thermal_phonons(model.crystal, model.pairs, model, MESH, MESH, T, samples=100)
+        np.testing.assert_allclose(found.harmonic.frequencies(q), wanted(q), atol=0.03)
+        rough = thermal_phonons(model.crystal, model.pairs, model, MESH, MESH, T, samples=100, order=2)
+        self.assertGreater(abs(rough.harmonic.frequencies(q) - wanted(q)).max(), abs(found.harmonic.frequencies(q) - wanted(q)).max())
+        self.assertIsNone(rough.cubic)
 
-        # Wrong cubic and quartic constants cost accuracy at a given number of samples but give no bias.
-        off = {"cubic": model.interpolator(3, 0.8), "quartic": model.interpolator(4, 0.8)}
-        rough = thermal_phonons(model.crystal, model.pairs, model, MESH, MESH, T, samples=100, rounds=3, **off)
-        np.testing.assert_allclose(rough.harmonic.frequencies(q), wanted(q), atol=0.02)
-        self.assertGreater(np.median(rough.errors / found.errors), 1.2)
+    def test_double_well_and_saved_data(self):
+        """The fitted curvature is that at the top of the barrier, and the effective phonons are stable."""
+        crystal, pairs, quartic = quartic_oscillator(-2.0)
 
-    def test_error_bars(self):
-        model = Bonds({3: CUBIC, 4: QUARTIC, 5: -200.0, 6: 30000.0})
-        options = {"cubic": model.interpolator(3), "quartic": model.interpolator(4), "samples": 16, "rounds": 1}
-        runs = [thermal_phonons(model.crystal, model.pairs, model, MESH, MESH, T, seed=s, **options) for s in range(24)]
-        scatter = np.std([r.coefficients for r in runs], axis=0)
-        predicted = np.sqrt(np.mean([r.errors**2 for r in runs], axis=0))
-        np.testing.assert_array_less(abs(np.log(scatter / predicted)), np.log(2))
+        def forces(_, u):
+            d = u[:, 1] - u[:, 0]
+            pull = d * [-2.0, 3.0, 4.0] + 9 * d**3 / 6 * [1, 0, 0]
+            return np.stack([pull, -pull], axis=1)
+
+        cell, zero = (1, 1, 1), [0, 0, 0]
+        found = thermal_phonons(crystal, pairs, forces, cell, cell, 300.0, samples=60)
+        exact = self_consistent_phonons(crystal, pairs, quartic, cell, 300.0).harmonic
+        self.assertLess(HarmonicModel(crystal, pairs).frequencies(zero)[0], -1)
+        np.testing.assert_allclose(found.coefficients[2], 0, atol=1e-8)
+        np.testing.assert_allclose(found.harmonic.frequencies(zero)[3:], exact.frequencies(zero)[3:], atol=1e-5)
+        again = thermal_phonons(crystal, pairs, None, cell, cell, 300.0, data=(found.displacements, found.forces))
+        np.testing.assert_allclose(again.harmonic.frequencies(zero), found.harmonic.frequencies(zero), atol=1e-5)
 
     def test_input(self):
         model = Bonds({4: QUARTIC})
-        with self.assertRaisesRegex(ValueError, "same crystal and supercell"):
-            thermal_phonons(model.crystal, model.pairs, model, (1, 1, 1), MESH, T, quartic=model.interpolator(4))
-        with self.assertRaisesRegex(ValueError, "even number"):
-            thermal_phonons(model.crystal, model.pairs, model, MESH, MESH, T, samples=3)
+        args = (model.crystal, model.pairs, model, MESH, MESH, T)
+        with self.assertRaisesRegex(ValueError, "at least 28 force calculations, got 5"):
+            thermal_phonons(*args, samples=5)
+        with self.assertRaisesRegex(ValueError, "order 2, 3 or 4"):
+            thermal_phonons(*args, order=5)
+        with self.assertRaisesRegex(ValueError, "force function or data"):
+            thermal_phonons(*args[:2], None, *args[3:])
+        with self.assertRaisesRegex(ValueError, "must have the shape"):
+            thermal_phonons(*args[:2], None, *args[3:], data=(np.zeros((30, 8, 1, 3)), np.zeros((30, 8, 1, 3))))
 
     @staticmethod
     def effective(model):
         """Frequencies with the exact effective spring of each bond, iterated on the supercell mesh."""
-        from irrephon import HarmonicModel
-
         c, cells, axes = model.crystal, model.cells, model.axes
         points = np.indices(MESH).reshape(3, -1).T / np.array(MESH)
         root = np.sqrt(np.repeat(c.masses, 3))[:, None]

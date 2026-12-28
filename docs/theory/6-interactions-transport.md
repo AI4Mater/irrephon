@@ -227,7 +227,7 @@ $$
 
 The effective spring is positive at every temperature and becomes stiffer when it is heated.
 
-**Symmetry.** The average over a symmetric distribution keeps the symmetry of the crystal. $\Phi^{\rm eff}$ therefore has the same irreducible derivatives as $\Phi$, with values that depend on temperature. This holds to all orders of the potential, and the [guide](../THERMAL_PHONONS.md) uses it to determine $\Phi^{\rm eff}$ from few force calculations.
+**Symmetry.** The average over a symmetric distribution keeps the symmetry of the crystal. $\Phi^{\rm eff}$ therefore has the same irreducible derivatives as $\Phi$, with values that depend on temperature. This holds to all orders of the potential, and the [guide](../THERMAL_PHONONS.md) uses it to obtain $\Phi^{\rm eff}$ from the forces in a few displaced supercells.
 
 ### Stability and the measured spectrum
 

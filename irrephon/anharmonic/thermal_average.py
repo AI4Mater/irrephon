@@ -1,12 +1,15 @@
-"""Thermal averages of the second irreducible derivatives, from few displaced supercells."""
+"""Irreducible derivatives of all orders and phonons at a temperature, from displaced supercells."""
 
 from dataclasses import dataclass
+from math import ceil, factorial
 
 import numpy as np
 
+from ..derivatives.design import OrderCell
+from ..derivatives.interpolate import OrderInterpolator
 from ..derivatives.order import OrderMesh
 from ..harmonic.dynamical import eigenvalues_to_thz
-from ..harmonic.model import HarmonicModel, as_harmonic, same_crystal
+from ..harmonic.model import HarmonicModel, as_harmonic
 from ..harmonic.modes import EV_OVER_AMU_TO_THZ2, KB, H, bose
 from ..symmetry.supercell import cells_in_supercell
 from .renormalized import self_consistent_phonons
@@ -14,7 +17,7 @@ from .renormalized import self_consistent_phonons
 
 @dataclass
 class ThermalPhonons:
-    """Self-consistent phonons in the complete potential at one temperature.
+    """Phonons and irreducible derivatives that describe a crystal at one temperature.
 
     Attributes
     ----------
@@ -22,12 +25,14 @@ class ThermalPhonons:
         Temperature in K.
     harmonic
         `HarmonicModel` with the thermally averaged force constants. Use it like any other.
+    cubic, quartic
+        Fitted `OrderInterpolator` of third and fourth order, or None if the order was not fitted.
     coefficients
-        Sampled part of the averaged irreducible derivatives in eV/Å², in the
-        order of `OrderMesh(crystal, supercell, 2)`. The harmonic and quartic
-        force constants supply the rest.
-    errors
-        Their standard errors from the scatter of the samples.
+        Fitted irreducible derivatives for each order, in the order of
+        `OrderMesh`. Those of second order are added to the force constants
+        given as input.
+    residual
+        Part of the forces that the fit leaves over, as a ratio of root mean squares.
     displacements
         Displacements in Å of all force calculations, shape (samples, cells, atoms, 3).
     forces
@@ -36,8 +41,10 @@ class ThermalPhonons:
 
     temperature: float
     harmonic: HarmonicModel
-    coefficients: np.ndarray
-    errors: np.ndarray
+    cubic: OrderInterpolator | None
+    quartic: OrderInterpolator | None
+    coefficients: dict
+    residual: float
     displacements: np.ndarray
     forces: np.ndarray
 
@@ -49,22 +56,30 @@ def _supercell(supercell):
     return supercell.astype(int)
 
 
+def _lattice_waves(crystal, supercell):
+    """Wavevectors of a supercell and their phases in each cell."""
+    points = OrderMesh(crystal, supercell, 2).points
+    cells = np.asarray(cells_in_supercell(supercell), int)
+    return points, np.exp(2j * np.pi * cells @ points.T) / np.sqrt(len(cells))
+
+
 def thermal_displacements(model, supercell, temperature, count, *, seed=0):
     """Random displacements of a supercell with the thermal distribution of a harmonic model.
 
-    Each pattern comes with its mirror image -u. Terms of odd order in the
-    potential then cancel from the averaged force constants.
+    An unstable mode gets the amplitude of a stable mode with the same
+    absolute frequency. Very soft modes are treated as if they had a tenth of
+    the median frequency.
 
     Parameters
     ----------
     model
-        `HarmonicModel` with stable modes, for example from `self_consistent_phonons`.
+        `HarmonicModel` of the crystal.
     supercell
         Integer 3×3 matrix or three divisions.
     temperature
         Temperature in K.
     count
-        Even number of patterns.
+        Number of displaced supercells.
     seed
         Seed of the random numbers.
 
@@ -73,192 +88,176 @@ def thermal_displacements(model, supercell, temperature, count, *, seed=0):
     ndarray
         Displacements in Å with shape (count, cells, atoms, 3). The cells follow `cells_in_supercell`.
     """
-    if not isinstance(count, (int, np.integer)) or count < 2 or count % 2:
-        raise ValueError("expected an even number of patterns, since each has a mirror image")
+    if not isinstance(count, (int, np.integer)) or count < 1:
+        raise ValueError("expected a positive number of displaced supercells")
     if not np.isfinite(temperature) or temperature < 0:
         raise ValueError("expected a nonnegative temperature in K")
-    supercell = _supercell(supercell)
-    cells = np.asarray(cells_in_supercell(supercell), int)
-    n, a = len(cells), model.crystal.n_atoms
-    waves = OrderMesh(model.crystal, supercell, 2).points
-    phases = np.exp(2j * np.pi * cells @ waves.T) / np.sqrt(n)
-    matrices = np.array([model.dynamical(q) for q in waves])
+    points, phases = _lattice_waves(model.crystal, _supercell(supercell))
+    n, a = len(points), model.crystal.n_atoms
+    matrices = np.array([model.dynamical(q) for q in points])
     full = np.einsum("rq,qij,sq->risj", phases, matrices, phases.conj(), optimize=True).real
     values, vectors = np.linalg.eigh(full.reshape(3 * a * n, 3 * a * n))
     masses = np.tile(np.repeat(model.crystal.masses, 3), n)
     uniform = np.sqrt(masses / masses[::3].sum())[:, None] * np.tile(np.eye(3), (a * n, 1))
-    keep = np.linalg.norm(uniform.T @ vectors, axis=0) < 0.5
-    f = eigenvalues_to_thz(values[keep])
-    if keep.sum() != len(values) - 3 or f.min() < 1e-3:
-        raise ValueError("the model must have stable modes at all wavevectors of the supercell")
+    # Leave out the three uniform translations.
+    keep = np.argsort(np.linalg.norm(uniform.T @ vectors, axis=0))[:-3]
+    f = abs(eigenvalues_to_thz(values[keep]))
+    f = np.maximum(f, 0.1 * np.median(f))
     n_bose = bose(H * f / (KB * temperature)) if temperature > 0 else 0.0
     legs = vectors[:, keep] / np.sqrt(masses)[:, None] * np.sqrt(H * EV_OVER_AMU_TO_THZ2 * (2 * n_bose + 1) / (2 * f))
     # The symmetric square root does not depend on the choice of degenerate eigenvectors.
-    half = np.random.default_rng(seed).normal(size=(count // 2, 3 * a * n)) @ (vectors[:, keep] @ legs.T)
-    return np.concatenate([half, -half]).reshape(count, n, a, 3)
+    normal = np.random.default_rng(seed).normal(size=(count, 3 * a * n))
+    return (normal @ (vectors[:, keep] @ legs.T)).reshape(count, n, a, 3)
 
 
-def taylor_forces(interpolator, displacements):
-    """Forces in eV/Å of the cubic or quartic term for displacements of its own supercell."""
-    cells, s = interpolator.cells, interpolator.mesh
-    n, a, order = len(cells), interpolator.crystal.n_atoms, interpolator.order
-    u = np.asarray(displacements, float)
-    if u.ndim != 4 or u.shape[1:] != (n, a, 3):
-        raise ValueError("displacements do not belong to the supercell of the force constants")
-    adjugate = np.rint(n * np.linalg.inv(s)).astype(int)
-    lookup = {tuple(adjugate @ c % n): i for i, c in enumerate(cells)}
-    moved = np.array([[lookup[tuple(adjugate @ (c + d) % n)] for d in cells] for c in cells])
-    # Displacements of all sites as seen from every cell, shape (samples × cells, components).
-    seen = u[:, moved].reshape(-1, 3 * n * a)
-    out = np.zeros((len(seen), a, 3))
-    factor = -1 / np.prod(np.arange(1, order))
-    for i in range(a):
-        for offset, block in interpolator._chunks(i):
-            size = 3 * block.shape[1]
-            part = block.reshape(3, size, *([3 * n * a] * (order - 2)))
-            value = np.tensordot(part, seen, axes=(-1, 1))
-            for _ in range(order - 3):
-                value = np.einsum("...cs,sc->...s", value, seen)
-            out[:, i] += factor * np.einsum("xcs,sc->sx", value, seen[:, 3 * offset : 3 * offset + size])
-    return out.reshape(u.shape)
+def _harmonic_forces(model, supercell, u):
+    points, phases = _lattice_waves(model.crystal, supercell)
+    blocks = np.array([model.force_constants(q) for q in points])
+    waves = np.einsum("rq,srj->sqj", phases.conj(), u.reshape(len(u), len(points), -1), optimize=True)
+    return -np.einsum("rq,qij,sqj->sri", phases, blocks, waves, optimize=True).real.reshape(u.shape)
 
 
-class _Fit:
-    """Symmetry-adapted regression of second derivatives to forces."""
+class _JointFit:
+    """Forces of displaced supercells as a linear function of the irreducible derivatives of several orders."""
 
-    def __init__(self, crystal, supercell):
-        self.model = OrderMesh(crystal, supercell, 2)
-        self.cells = np.asarray(cells_in_supercell(supercell), int)
-        n, d, count = len(self.cells), 3 * crystal.n_atoms, self.model.count
-        self.phases = np.exp(-2j * np.pi * self.model.points @ self.cells.T) / np.sqrt(n)
-        self.basis = np.empty((count, n, d, d), complex)
-        for k in range(count):
-            for key, block in self.model.tensors(np.eye(count)[k]):
-                self.basis[k, key[1]] = block
+    def __init__(self, crystal, supercell, order):
+        self.models = {n: OrderMesh(crystal, supercell, n) for n in range(2, order + 1)}
+        self.cells = {n: OrderCell(m, supercell) for n, m in self.models.items()}
+        # The forces on all atoms of a supercell add up to zero.
+        self.equations = 3 * crystal.n_atoms * len(self.models[2].points) - 3
 
-    def waves(self, field):
-        """Fourier components, shape (wavevector, sample, component)."""
-        return np.einsum("qr,srk->qsk", self.phases, field.reshape(len(field), len(self.cells), -1), optimize=True)
+    def needed(self, order):
+        """Smallest number of supercells with as many equations as unknowns."""
+        return ceil(sum(self.models[n].count for n in range(2, order + 1)) / self.equations)
 
-    def harmonic_forces(self, model, u):
-        blocks = np.array([model.force_constants(q) for q in self.model.points])
-        waves = -np.einsum("qij,qsj->qsi", blocks, self.waves(u))
-        return np.einsum("qr,qsi->sri", self.phases.conj(), waves, optimize=True).real.reshape(u.shape)
+    def rows(self, u):
+        """Force per irreducible derivative for each order, shape (samples, components, derivatives)."""
+        return {
+            n: cell.design(np.repeat(u[:, None], n - 1, axis=1)).reshape(len(u), -1, self.models[n].count) / factorial(n - 1)
+            for n, cell in self.cells.items()
+        }
 
-    def normal(self, u, forces):
-        """Normal equations of each sample."""
-        response = -np.einsum("kqij,qsj->kqsi", self.basis, self.waves(u), optimize=True)
-        left = np.einsum("kqsi,lqsi->skl", response.conj(), response, optimize=True).real
-        return left, np.einsum("kqsi,qsi->sk", response.conj(), self.waves(forces), optimize=True).real
-
-    def solve(self, u, forces):
-        """Coefficients and their standard errors. The first and second half of `u` are mirror images."""
-        left, right = self.normal(u, forces)
-        half = len(u) // 2
-        left, right = left[:half] + left[half:], right[:half] + right[half:]
-        total = left.sum(axis=0)
-        if np.linalg.cond(total) > 1e10:
-            raise ValueError("too few displaced supercells for the irreducible derivatives")
-        x = np.linalg.solve(total, right.sum(axis=0))
-        errors = np.full(len(x), np.nan)
-        if half > 1:
-            scatter = np.linalg.solve(total, (right - left @ x).T)
-            errors = np.sqrt(half / (half - 1) * np.sum(scatter**2, axis=1))
-        return x, errors
+    def solve(self, rows, forces, order):
+        """Ordinary least squares for all derivatives up to an order at once."""
+        orders = range(2, order + 1)
+        matrix = np.concatenate([rows[n] for n in orders], axis=2)
+        matrix = matrix.reshape(-1, matrix.shape[2])
+        # Equal column norms improve the numerical accuracy and do not change the solution.
+        scale = np.linalg.norm(matrix, axis=0)
+        x, _, rank, _ = np.linalg.lstsq(matrix / scale, forces.ravel(), rcond=1e-10)
+        if rank < len(x):
+            raise ValueError(f"the displaced supercells determine only {rank} of {len(x)} irreducible derivatives")
+        x = x / scale
+        rest = forces.ravel() - matrix @ x
+        ends = np.cumsum([self.models[n].count for n in orders])
+        return dict(zip(orders, np.split(x, ends[:-1]), strict=True)), rest
 
 
-def _mirrored(parts):
-    """Join samples whose halves are mirror images, keeping that order."""
-    return np.concatenate([p[: len(p) // 2] for p in parts] + [p[len(p) // 2 :] for p in parts])
+def thermal_phonons(crystal, pairs, forces, supercell, mesh, temperature, *, order=4, samples=None,
+                    rounds=3, seed=0, data=None):
+    r"""Phonons at a temperature from the forces in a few displaced supercells.
 
-
-def thermal_phonons(crystal, pairs, forces, supercell, mesh, temperature, *, quartic=None, cubic=None,
-                    samples=8, rounds=3, seed=0, start=None):
-    r"""Self-consistent phonons in the complete potential, from forces in displaced supercells.
-
-    The effective force constants are the second derivatives of the potential,
-    averaged over the thermal displacements. The irreducible derivatives of
-    second, third and fourth order supply the largest part of this average
-    without noise. Only the remainder is sampled. It contains all higher
-    orders and, at the wavevectors of the supercell, any error of the cubic and
-    quartic force constants. Better force constants need fewer samples.
+    One least-squares fit gives the irreducible derivatives of second, third
+    and fourth order for all irreps at once. The force constants needed for
+    `harmonic` follow from them by `self_consistent_phonons`. No anharmonic
+    force constants are needed as input. The displacements have the size of
+    the thermal vibrations, so the fitted derivatives also contain the average
+    effect of higher orders.
 
     Parameters
     ----------
     crystal
         Primitive cell as a `Crystal`.
     pairs
-        Harmonic force constants, a list of `Pair` in eV/Å² or a `HarmonicModel`.
+        Harmonic force constants, a list of `Pair` in eV/Å² or a
+        `HarmonicModel`. They may have unstable modes. They set the size of
+        the first displacements, and a polar model keeps its dipole forces.
     forces
         Function `forces(S, u)` that returns forces in eV/Å for displacements
-        u in Å of the supercell S, both with shape (cells, atoms, 3).
+        u in Å of the supercell S, both with shape (cells, atoms, 3). With
+        None only `data` are fitted.
     supercell
-        Integer 3×3 matrix or three divisions. That of `cubic` and `quartic`, if given.
+        Integer 3×3 matrix or three divisions.
     mesh
-        Three divisions of the wavevector mesh for the quartic mean field. The
-        remainder is averaged over the wavevectors of the supercell.
+        Three divisions of the wavevector mesh for the mean-square displacements.
     temperature
         Temperature in K.
-    quartic, cubic
-        `OrderInterpolator` of fourth and third order. Without `quartic` the
-        whole anharmonic part is sampled.
+    order
+        Highest order in the fit, 2, 3 or 4.
     samples
-        Even number of force calculations in each round.
+        Total number of force calculations. The default is 1.5 times the
+        smallest number that determines all derivatives.
     rounds
-        Number of rounds. Each samples the phonons found by the one before,
-        and the final fit uses all samples.
+        Number of rounds over which the calculations are spread. Each round
+        displaces the atoms according to the phonons found so far.
     seed
         Seed of the random displacements.
-    start
-        `HarmonicModel` for the first round. Needed only if there is no
-        `quartic` and the harmonic modes are unstable.
+    data
+        Displacements and forces that are calculated already, both with shape
+        (samples, cells, atoms, 3). They are added to the fit.
 
     Returns
     -------
     ThermalPhonons
-        Effective model, sampled coefficients and their standard errors.
+        Effective phonons with the fitted cubic and quartic force constants.
 
     Notes
     -----
-    .. math:: \Phi^{\mathrm{eff}} = \left\langle \frac{\partial^2 V}{\partial u\,\partial u} \right\rangle
-        = \Phi + \tfrac12\,\Phi_4 \langle uu \rangle + \sum_k x_k B_k ,
+    The fit minimizes
 
-    where the :math:`B_k` are the symmetry-allowed matrices and the
-    coefficients :math:`x_k` are fitted to the forces that remain after the
-    terms of second to fourth order are subtracted.
+    .. math:: \sum \left| F + \Phi\,u + \tfrac12\,\Phi_3\,u u + \tfrac16\,\Phi_4\,u u u \right|^2
+
+    over the irreducible derivatives in :math:`\Phi`, :math:`\Phi_3` and
+    :math:`\Phi_4`. A round with too few calculations for the highest order
+    uses the highest one that they determine.
     """
     supercell = _supercell(supercell)
     harmonic = as_harmonic(crystal, pairs)
-    known = [(3, cubic), (4, quartic)]
-    for order, term in known:
-        if term is None:
-            continue
-        if term.order != order or not same_crystal(crystal, term.crystal) or not np.array_equal(term.mesh, supercell):
-            raise ValueError(f"expected order-{order} force constants of the same crystal and supercell")
+    if order not in (2, 3, 4):
+        raise ValueError("expected order 2, 3 or 4")
     if not isinstance(rounds, (int, np.integer)) or rounds < 1:
         raise ValueError("expected at least one round")
-    fit = _Fit(crystal, supercell)
+    if forces is None and data is None:
+        raise ValueError("expected a force function or data")
+    fit = _JointFit(crystal, supercell, order)
+    shape = (abs(round(np.linalg.det(supercell))), crystal.n_atoms, 3)
+    samples = ceil(1.5 * fit.needed(order)) if samples is None else samples
+    if forces is not None and samples < 1:
+        raise ValueError("expected a positive number of samples")
+    u, f, rows = np.empty((0, *shape)), np.empty((0, *shape)), None
 
-    def effective(x):
-        model = harmonic
-        if x is not None:
-            model = HarmonicModel(crystal, harmonic.pairs + fit.model.pairs(x), harmonic.nac)
-        if quartic is None:
-            return model
-        return self_consistent_phonons(crystal, model, quartic, mesh, temperature).harmonic
+    def add(new, values):
+        nonlocal u, f, rows
+        new, values = np.asarray(new, float), np.asarray(values, float)
+        if new.shape[1:] != shape or values.shape != new.shape or not np.isfinite(values).all():
+            raise ValueError(f"displacements and finite forces must have the shape (samples, {shape[0]}, {shape[1]}, 3)")
+        u, f = np.concatenate([u, new]), np.concatenate([f, values])
+        part = fit.rows(new)
+        rows = part if rows is None else {n: np.concatenate([rows[n], part[n]]) for n in rows}
 
-    trial = effective(None) if start is None else start
-    fields, results, remainders = [], [], []
-    for number in range(rounds):
-        u = thermal_displacements(trial, supercell, temperature, samples, seed=[seed, number])
-        f = np.array([forces(supercell, x) for x in u], float)
-        if f.shape != u.shape or not np.isfinite(f).all():
-            raise ValueError("forces must be finite and have the shape of the displacements")
-        rest = f - fit.harmonic_forces(harmonic, u)
-        for _, term in known:
-            if term is not None:
-                rest = rest - taylor_forces(term, u)
-        fields, results, remainders = [*fields, u], [*results, f], [*remainders, rest]
-        x, errors = fit.solve(_mirrored(fields), _mirrored(remainders))
-        trial = effective(x)
-    return ThermalPhonons(float(temperature), trial, x, errors, _mirrored(fields), _mirrored(results))
+    def solve(last):
+        # Ask for a margin above the bare minimum before a round uses a higher order.
+        top = max([n for n in range(2, order + 1) if len(u) >= 1.2 * fit.needed(n)], default=2)
+        top = order if last else top
+        rest = f - _harmonic_forces(harmonic, supercell, u)
+        x, left = fit.solve(rows, rest, top)
+        terms = {n: OrderInterpolator(fit.models[n], x[n]) if n <= top else None for n in (3, 4)}
+        model = HarmonicModel(crystal, harmonic.pairs + fit.models[2].pairs(x[2]), harmonic.nac)
+        if terms[4] is not None:
+            model = self_consistent_phonons(crystal, model, terms[4], mesh, temperature).harmonic
+        return model, terms, x, np.sqrt(np.mean(left**2) / np.mean(f**2))
+
+    if data is not None:
+        add(*data)
+    if forces is not None:
+        model = harmonic if data is None else solve(False)[0]
+        for number, count in enumerate(len(x) for x in np.array_split(np.arange(samples), rounds)):
+            if count:
+                new = thermal_displacements(model, supercell, temperature, count, seed=[seed, number])
+                add(new, [forces(supercell, x) for x in new])
+                if number < rounds - 1:
+                    model = solve(False)[0]
+    if len(u) < fit.needed(order):
+        raise ValueError(f"order {order} needs at least {fit.needed(order)} force calculations, got {len(u)}")
+    model, terms, x, residual = solve(True)
+    return ThermalPhonons(float(temperature), model, terms[3], terms[4], x, float(residual), u, f)
