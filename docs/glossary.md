@@ -106,6 +106,8 @@ A supercell displacement array has shape `(cells, atoms, 3)`. Cells follow `cell
 
 **Avoided crossing.** Two branches with the same irrep approach each other and separate again without crossing. Also called anticrossing. See [chapter 2](theory/2-symmetry.md#following-a-branch).
 
+**BC.** Names of space-group irreps by Bradley and Cracknell, an option in irrephon. See [names of irreps](conventions.md#names-of-irreps).
+
 **Born effective charge.** Dipole moment created per unit displacement of an ion, as a tensor.
 
 **Born–Oppenheimer energy.** The electronic ground-state energy for fixed nuclear positions, including the repulsion between nuclei. As a function of these positions it is the potential energy of the nuclei.

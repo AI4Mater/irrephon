@@ -11,7 +11,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from ..symmetry.labels import irrep_names, name_blocks
+from ..symmetry.labels import irrep_names, name_blocks, special_point
 from ..symmetry.mechanical import mechanical_matrix
 from ..symmetry.operations import little_group, space_group_operations
 from ..symmetry.path import BandPath, band_path
@@ -36,7 +36,7 @@ class BandSegment:
         Signed frequencies in THz with shape (points, branches). A column is one
         branch. Partners of an irrep occupy neighbouring columns.
     irreps
-        CDML name of each branch, such as 'DT5' on the line Δ.
+        Name of each branch, such as 'DT5' on the line Δ.
     characters
         For each label, the characters of the little group of the segment.
     start, end
@@ -57,7 +57,7 @@ class BandSegment:
     names: tuple = ("", "")
 
 
-def band_structure(crystal, pairs, path=None, *, points=51, symprec=1e-5, gamma_labels="CDML"):
+def band_structure(crystal, pairs, path=None, *, points=51, symprec=1e-5, labels="CDML"):
     r"""Phonon branches along a path, connected by their irreps.
 
     Branches of different irreps may cross, and each column of the result
@@ -78,8 +78,10 @@ def band_structure(crystal, pairs, path=None, *, points=51, symprec=1e-5, gamma_
         Number of points on each segment, including the ends.
     symprec
         Symmetry tolerance in Å.
-    gamma_labels
-        Names at Γ in `start` and `end`: 'CDML' or 'Mulliken'.
+    labels
+        Names of the irreps: 'CDML', 'Mulliken' for CDML names with Mulliken
+        names at Γ, or 'BC' for the names of Bradley and Cracknell. With 'BC' the
+        corners of the standard path also take the names of that book.
 
     Returns
     -------
@@ -129,7 +131,7 @@ def band_structure(crystal, pairs, path=None, *, points=51, symprec=1e-5, gamma_
     model = as_harmonic(crystal, pairs)
     parent = space_group_operations(crystal, symprec)
     return [
-        _segment(model, parent, a, b, points, symprec, gamma_labels, pair)
+        _segment(model, parent, a, b, points, symprec, labels, pair)
         for (a, b), pair in zip(ends, names, strict=True)
     ]
 
@@ -141,7 +143,7 @@ def _corners(path):
     return list(zip(path[:-1], path[1:], strict=True))
 
 
-def _segment(model, parent, a, b, points, symprec, gamma_labels, ends):
+def _segment(model, parent, a, b, points, symprec, labels, ends):
     crystal = model.crystal
     if np.linalg.norm(b - a) < 1e-8:
         raise ValueError("two neighbouring corners of the path coincide")
@@ -154,7 +156,7 @@ def _segment(model, parent, a, b, points, symprec, gamma_labels, ends):
     # The totally symmetric irrep, which holds the longitudinal motion, comes first.
     irreps = sorted(reduce_representation(matrices(group, generic)),
                     key=lambda i: (i.dimension, -round(float(np.sum(i.character).real), 6)))
-    names = _segment_names(crystal, irreps, group, a, b, symprec)
+    names = _segment_names(crystal, irreps, group, a, b, labels, symprec)
     waves = a + np.linspace(0, 1, points)[:, None] * (b - a)
     frequencies = np.empty((points, 3 * crystal.n_atoms))
     direction = b - a if model.nac is not None else None
@@ -173,7 +175,7 @@ def _segment(model, parent, a, b, points, symprec, gamma_labels, ends):
             values = np.linalg.eigvalsh(basis.conj().T @ dynamical @ basis)
             row[column : column + size] = eigenvalues_to_thz(values)
             column += size
-    relations = [_compatibility(crystal, parent, group, irreps, names, matrices, q, gamma_labels, symprec) for q in (a, b)]
+    relations = [_compatibility(crystal, parent, group, irreps, names, matrices, q, labels, symprec) for q in (a, b)]
     length = np.linalg.norm(np.linalg.inv(crystal.lattice).T @ (b - a))
     return BandSegment(
         waves,
@@ -182,18 +184,24 @@ def _segment(model, parent, a, b, points, symprec, gamma_labels, ends):
         [name for name, i in zip(names, irreps, strict=True) for _ in range(i.dimension * i.multiplicity)],
         {name: i.character for name, i in zip(names, irreps, strict=True)},
         *relations,
-        ends,
+        tuple(_corner_name(crystal, parent, name, q, labels, symprec) for name, q in zip(ends, (a, b), strict=True)),
     )
 
 
-def _segment_names(crystal, irreps, group, a, b, symprec):
+def _corner_name(crystal, parent, name, q, labels, symprec):
+    if labels != "BC" or not name:
+        return name
+    return special_point(crystal, q, len(little_group(parent, q)), symprec) or name
+
+
+def _segment_names(crystal, irreps, group, a, b, labels, symprec):
     """Names that hold along the whole segment, or serial numbers."""
     shifts = np.array([op.translation for op in group])
     found = []
     for fraction in (_GENERIC, 0.0131, 0.2717, 0.8713, 0.9871):
         q = a + fraction * (b - a)
         characters = np.array([i.character for i in irreps]) * np.exp(-2j * np.pi * shifts @ q)
-        found.append(irrep_names(crystal, q, group, characters, symprec=symprec))
+        found.append(irrep_names(crystal, q, group, characters, labels=labels, symprec=symprec))
     if found[0] is not None and all(names == found[0] for names in found):
         return found[0]
     if None not in found:
@@ -205,14 +213,14 @@ def _segment_names(crystal, irreps, group, a, b, symprec):
     return [f"#{n + 1}" for n in range(len(irreps))]
 
 
-def _compatibility(crystal, parent, group, irreps, names, matrices, q, gamma_labels, symprec):
+def _compatibility(crystal, parent, group, irreps, names, matrices, q, labels, symprec):
     """Count the irreps of the segment inside each irrep of an end point."""
     operations = little_group(parent, q)
     position = {id(op): i for i, op in enumerate(operations)}
     kept = [position[id(op)] for op in group]
     table = {}
     blocks = reduce_representation(matrices(operations, q))
-    for block in name_blocks(blocks, crystal, q, operations, gamma=gamma_labels, symprec=symprec):
+    for block in name_blocks(blocks, crystal, q, operations, labels=labels, symprec=symprec):
         counts = {}
         for name, irrep in zip(names, irreps, strict=True):
             count = int(round(np.mean(irrep.character.conj() * block.character[kept]).real))

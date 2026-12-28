@@ -65,6 +65,10 @@ class Setting:
         """Conventional coordinates of a reduced wavevector."""
         return np.linalg.solve(self.transformation.T, np.asarray(q, float))
 
+    def fits_primitive(self) -> bool:
+        """Whether the cell of the crystal has the volume of a primitive cell."""
+        return abs(np.linalg.det(self.transformation) - np.linalg.det(self.primitive)) <= 1e-4
+
 
 @dataclass(frozen=True)
 class _Family:
@@ -123,6 +127,21 @@ def _cell(crystal: Crystal) -> tuple:
     """spglib cell in which atoms of different mass are different."""
     kinds = list(zip(crystal.species, np.round(crystal.masses, 8)))
     return np.ascontiguousarray(crystal.lattice.T), crystal.frac, [kinds.index(kind) for kind in kinds]
+
+
+@lru_cache(maxsize=1)
+def _bradley_cracknell() -> dict:
+    """Rows {group: {CDML letter: [(point, numbers, reciprocal vector, type of the zone)]}}."""
+    text = Path(__file__).with_name("bradley_cracknell.txt").read_text(encoding="utf-8")
+    result: dict = {}
+    for group in text.split("\n@")[1:]:
+        number, *lines = group.strip().split("\n")
+        rows = result[int(number)] = {}
+        for line in lines:
+            letter, point, serial, *rest = line.split()
+            shift = np.array([int(x) for x in rest.pop(0).split(",")] if rest and "," in rest[0] else [0, 0, 0])
+            rows.setdefault(letter, []).append((point, serial.split(","), shift, rest[0] if rest else ""))
+    return result
 
 
 def _centring(number: int, symbol: str) -> str:
@@ -214,7 +233,56 @@ def _locate(q, number: int, order: int):
     return None
 
 
-def irrep_names(crystal, q, operations, characters, *, gamma="CDML", symprec=1e-5):
+def _place(setting: Setting, q, order: int):
+    """Family, parameters and operation of a reduced wavevector whose little co-group has `order` elements."""
+    # Fold q into the first cell of the standard primitive lattice.
+    wave = setting.wavevector(np.asarray(q, float) - np.rint(q))
+    wave = wave - np.rint(wave @ setting.primitive) @ np.linalg.inv(setting.primitive)
+    return _locate(wave, setting.number, order)
+
+
+def _bradley_cracknell_row(crystal, setting: Setting, family: _Family, parameters):
+    """Point and numbers of Bradley and Cracknell for the irreps of a family.
+
+    Their book divides some lines in two, one part inside the Brillouin zone
+    and one on its surface. Both parts lie on one line of the table, shifted
+    by a reciprocal vector g. The part with the shortest k - g is in the zone.
+    """
+    rows = _bradley_cracknell()[setting.number][family.letter]
+    cell = crystal.lattice @ np.linalg.inv(setting.transformation)
+    reciprocal = np.linalg.inv(cell)
+    a, _, c = np.linalg.norm(cell, axis=0)
+    zone = "a" if (a > c if setting.number < 143 else a * np.sqrt(1.5) > c) else "b"
+    rows = [row for row in rows if row[3] in ("", zone)]
+    k = family.constant + abs(np.asarray(parameters)) @ family.free
+    lengths = np.linalg.norm((k - np.array([row[2] for row in rows])) @ reciprocal, axis=1)
+    return rows[np.flatnonzero(lengths < lengths.min() * (1 + 1e-4) + 1e-12)[0]][:2]
+
+
+def special_point(crystal, q, order: int, symprec: float = 1e-5):
+    """Name in the book of Bradley and Cracknell of a point of high symmetry, or None for another point.
+
+    Parameters
+    ----------
+    crystal
+        Primitive cell as a `Crystal`.
+    q
+        Reduced wavevector.
+    order
+        Number of operations in the little group of q.
+    symprec
+        Symmetry tolerance in Å.
+    """
+    setting = standard_setting(crystal, symprec)
+    if not setting.fits_primitive():
+        return None
+    place = _place(setting, q, order)
+    if place is None or len(place[0].free):
+        return None
+    return _bradley_cracknell_row(crystal, setting, *place[:2])[0]
+
+
+def irrep_names(crystal, q, operations, characters, *, labels="CDML", symprec=1e-5):
     """Standard names of irreps from their characters.
 
     Parameters
@@ -228,8 +296,9 @@ def irrep_names(crystal, q, operations, characters, *, gamma="CDML", symprec=1e-
     characters
         One row per irrep with the characters of {W|w} for functions of Bloch
         phase exp(2πi q·r), such as the values of `symmetry_report(...)["characters"]`.
-    gamma
-        'CDML' or 'Mulliken', the kind of names at Γ.
+    labels
+        'CDML', 'Mulliken' for CDML names with Mulliken names at Γ, or 'BC' for
+        the names of Bradley and Cracknell.
     symprec
         Symmetry tolerance in Å.
 
@@ -244,18 +313,14 @@ def irrep_names(crystal, q, operations, characters, *, gamma="CDML", symprec=1e-
     In the table a translation t has the character exp(2πi k·t). A Bloch
     function has exp(-2πi q·t), so its characters are conjugated first.
     """
-    if gamma not in ("CDML", "Mulliken"):
-        raise ValueError("gamma must be 'CDML' or 'Mulliken'")
+    if labels not in ("CDML", "Mulliken", "BC"):
+        raise ValueError("labels must be 'CDML', 'Mulliken' or 'BC'")
     setting = standard_setting(crystal, symprec)
     matrix, origin = setting.transformation, setting.origin
-    if abs(np.linalg.det(matrix @ np.eye(3)) - np.linalg.det(setting.primitive)) > 1e-4:
-        return None  # not a primitive cell
+    if not setting.fits_primitive():
+        return None
     _, _, rotations, translations, _ = _group(setting.number)
-    # Fold q into the first cell of the standard primitive lattice.
-    vectors = np.linalg.inv(setting.primitive)
-    wave = setting.wavevector(np.asarray(q, float) - np.rint(q))
-    wave = wave - np.rint(wave @ setting.primitive) @ vectors
-    place = _locate(wave, setting.number, len(operations))
+    place = _place(setting, q, len(operations))
     if place is None:
         return None
     family, parameters, arm = place
@@ -290,11 +355,16 @@ def irrep_names(crystal, q, operations, characters, *, gamma="CDML", symprec=1e-
     exact[np.arange(len(best)), best] = 1
     if abs(overlap - exact).max() > 1e-3:
         return None
-    names = family.mulliken if gamma == "Mulliken" and family.letter == "GM" else family.names
+    names = family.names
+    if labels == "Mulliken" and family.letter == "GM":
+        names = family.mulliken
+    elif labels == "BC":
+        point, serial = _bradley_cracknell_row(crystal, setting, family, parameters)
+        names = [point + number for number in serial]
     return [names[i] for i in best]
 
 
-def name_blocks(blocks, crystal, q, operations, *, gamma="CDML", symprec=1e-5):
+def name_blocks(blocks, crystal, q, operations, *, labels="CDML", symprec=1e-5):
     """Replace the serial labels of `IrrepBlock` objects at q by standard names, in place.
 
     The serial labels '#1', '#2', … stay if the table does not apply.
@@ -302,7 +372,7 @@ def name_blocks(blocks, crystal, q, operations, *, gamma="CDML", symprec=1e-5):
     # The matrices carry exp(2πi q·w). Without it the characters refer to {W|w} itself.
     phases = np.exp(-2j * np.pi * np.array([op.translation for op in operations]) @ np.asarray(q, float))
     characters = np.array([block.character for block in blocks]) * phases
-    names = irrep_names(crystal, q, operations, characters, gamma=gamma, symprec=symprec)
+    names = irrep_names(crystal, q, operations, characters, labels=labels, symprec=symprec)
     if names is not None:
         for block, name in zip(blocks, names, strict=True):
             block.label = name
@@ -315,7 +385,7 @@ def latex_symbol(name: str) -> str:
     Parameters
     ----------
     name
-        CDML name such as 'GM4-', Mulliken name such as 'T1u', or point of a
+        CDML name such as 'GM4-', BC name such as "T'1", Mulliken name such as 'T1u', or point of a
         `BandPath` such as 'GM'.
 
     Examples
@@ -324,10 +394,10 @@ def latex_symbol(name: str) -> str:
     >>> latex_symbol("GM4-"), latex_symbol("DT5"), latex_symbol("T1u"), latex_symbol("GM")
     ('$\\Gamma_{4}^{-}$', '$\\Delta_{5}$', '$T_{1u}$', '$\\Gamma$')
     """
-    cdml = re.fullmatch(r"([A-Z]{1,2})(\d+)([+-]?)", name)
+    cdml = re.fullmatch(r"([A-Z]{1,2})('?)(\d+)([+-]?)", name)
     if cdml:
-        letter, serial, parity = cdml.groups()
-        return f"${_GREEK.get(letter, letter)}_{{{serial}}}" + (f"^{{{parity}}}$" if parity else "$")
+        letter, prime, serial, parity = cdml.groups()
+        return f"${_GREEK.get(letter, letter)}{prime}_{{{serial}}}" + (f"^{{{parity}}}$" if parity else "$")
     point = re.fullmatch(r"([A-Z]{1,2})(?:_(\d+))?", name)
     if point:
         letter, index = point.groups()

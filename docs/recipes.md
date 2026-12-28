@@ -287,7 +287,7 @@ GM4- [12.8] THz, infrared: True Raman: False
 GM5+ [11.4] THz, infrared: False Raman: True
 ```
 
-These are the transverse frequencies, without the macroscopic field. For Mulliken names, here $T_{1u}$ and $T_{2g}$, pass `gamma_labels="Mulliken"` to both functions.
+These are the transverse frequencies, without the macroscopic field. For Mulliken names, here $T_{1u}$ and $T_{2g}$, pass `labels="Mulliken"` to both functions.
 
 ### Find the structure behind an unstable mode
 

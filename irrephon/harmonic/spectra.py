@@ -53,7 +53,7 @@ def phonon_spectrum(
     short_range: bool = False,
     symmetrize_tensors: bool = False,
     n_g: int = 300,
-    gamma_labels: str = "CDML",
+    labels: str = "CDML",
 ) -> list[QPointResult]:
     """Phonons and their irreps at a list of wavevectors, with input checks.
 
@@ -114,8 +114,9 @@ def phonon_spectrum(
     n_g
         Approximate number of reciprocal vectors in the dipole sum. Raise it for
         small supercells, as explained in `NonanalyticCorrection`.
-    gamma_labels
-        Names at Γ: 'CDML' as at every other wavevector, or 'Mulliken' as in 'T1u'.
+    labels
+        Names of the irreps: 'CDML', 'Mulliken' for CDML names with Mulliken
+        names at Γ such as 'T1u', or 'BC' for the names of Bradley and Cracknell.
 
     Returns
     -------
@@ -178,7 +179,7 @@ def phonon_spectrum(
         assert_dynamical_symmetry(dynamical, matrices)
         blocks = reduce_representation(matrices)
         if direction is None:
-            name_blocks(blocks, crystal, q_label, operations, gamma=gamma_labels, symprec=symprec)
+            name_blocks(blocks, crystal, q_label, operations, labels=labels, symprec=symprec)
         blocks = assign_time_reversal(
             blocks,
             matrices,
@@ -189,13 +190,13 @@ def phonon_spectrum(
         )
         derivatives = _derivative_blocks(crystal, q_label, phi, matrices, blocks)
         reduced = block_diagonalize(dynamical, blocks)
-        eigenvalues, labels, vectors = _modes(reduced, blocks)
+        eigenvalues, names, vectors = _modes(reduced, blocks)
         results.append(
             QPointResult(
                 q=q,
                 frequencies=eigenvalues_to_thz(eigenvalues),
                 eigenvectors=vectors,
-                irreps=labels,
+                irreps=names,
                 blocks=blocks,
                 derivatives=derivatives,
                 dynamical=dynamical,
@@ -206,7 +207,7 @@ def phonon_spectrum(
     return results
 
 
-def symmetry_report(crystal: Crystal, q: np.ndarray, symprec: float = 1e-5, gamma_labels: str = "CDML") -> dict:
+def symmetry_report(crystal: Crystal, q: np.ndarray, symprec: float = 1e-5, labels: str = "CDML") -> dict:
     """Irreps and number of irreducible derivatives at one wavevector.
 
     `irreps` lists (label, dimension, multiplicity) for the displacements at q.
@@ -232,8 +233,9 @@ def symmetry_report(crystal: Crystal, q: np.ndarray, symprec: float = 1e-5, gamm
         Reduced wavevector, three numbers in units of the reciprocal primitive vectors.
     symprec
         Symmetry tolerance in Å.
-    gamma_labels
-        Names at Γ: 'CDML' as at every other wavevector, or 'Mulliken' as in 'T1u'.
+    labels
+        Names of the irreps: 'CDML', 'Mulliken' for CDML names with Mulliken
+        names at Γ such as 'T1u', or 'BC' for the names of Bradley and Cracknell.
 
     Returns
     -------
@@ -268,7 +270,7 @@ def symmetry_report(crystal: Crystal, q: np.ndarray, symprec: float = 1e-5, gamm
     q = clean_wavevector(q)
     operations, matrices = little_group_matrices(crystal, q, symprec=symprec)
     blocks = name_blocks(
-        reduce_representation(matrices), crystal, q, operations, gamma=gamma_labels, symprec=symprec
+        reduce_representation(matrices), crystal, q, operations, labels=labels, symprec=symprec
     )
     blocks = assign_time_reversal(blocks, matrices, q, crystal=crystal, symprec=symprec)
     kernel = _acoustic_vectors(crystal) if is_gamma(q) else None

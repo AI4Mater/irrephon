@@ -39,7 +39,7 @@ compare = ["ase", "matplotlib", "phonopy>=4.16", "phono3py", "spgrep"]
 packages = ["irrephon", "irrephon.anharmonic", "irrephon.derivatives", "irrephon.harmonic", "irrephon.io", "irrephon.symmetry"]
 
 [tool.setuptools.package-data]
-"irrephon.symmetry" = ["cdml.txt"]
+"irrephon.symmetry" = ["cdml.txt", "bradley_cracknell.txt"]
 
 [tool.setuptools.dynamic]
 version = {attr = "irrephon.__version__"}

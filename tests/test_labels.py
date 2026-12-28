@@ -128,6 +128,45 @@ class TableTests(unittest.TestCase):
                         moved = carried(back, np.zeros(3), group, target, skew.T @ q, characters)
                         self.assertEqual(labels.irrep_names(other, skew.T @ q, target, moved), names)
 
+    def test_bradley_cracknell_names_are_complete(self):
+        for number in range(1, 231):
+            table = labels._bradley_cracknell()[number]
+            families = labels._group(number)[4]
+            self.assertEqual(set(table), {family.letter for family in families})
+            for family in families:
+                for point, serial, _, _ in table[family.letter]:
+                    signed = serial[0][-1] in "+-"
+                    count = len(serial) // 2 if signed else len(serial)
+                    expected = {f"{i + 1}{s}" for i in range(count) for s in ("+-" if signed else [""])}
+                    self.assertEqual((len(serial), set(serial)), (len(family.names), expected), (number, point))
+
+    def test_bradley_cracknell_lines_lie_in_the_zone(self):
+        # The name of a line is that of its part inside the Brillouin zone, for lattices of different shape.
+        rng = np.random.default_rng(2)
+        for number in range(16, 231):
+            _, symbol, _, _, families = labels._group(number)
+            centring = labels._centring(number, symbol)
+            primitive, shifts = labels._PRIMITIVE[centring], labels._reciprocal_translations(centring)
+            for a, b, c in ((4, 5, 6), (6, 5, 4), (5, 6, 4)):
+                cell = np.diag([a, b if number < 75 else a, a if number > 194 else c]).astype(float)
+                if 142 < number < 195:
+                    cell[:2, 1] = -a / 2, a * np.sqrt(0.75)
+                crystal = Crystal(cell @ primitive, ["A"], [[0, 0, 0]], [1.0])
+                setting = labels.Setting(number, symbol, 0, primitive, np.zeros(3), primitive)
+                for family in families:
+                    rows = labels._bradley_cracknell()[number][family.letter]
+                    if len(family.free) != 1 or len({row[0] for row in rows}) < 2:
+                        continue
+                    k = family.constant + rng.uniform(-1.5, 1.5) * family.free[0]
+                    found, parameters, _ = labels._locate(k, number, len(family.little))
+                    self.assertIs(found, family)
+                    name, serial = labels._bradley_cracknell_row(crystal, setting, family, parameters)
+                    k = family.constant + abs(parameters) @ family.free
+                    size = {tuple(row[2]): np.linalg.norm((k - row[2]) @ np.linalg.inv(cell))
+                            for row in rows if row[:2] == (name, serial)}
+                    shortest = np.linalg.norm((k - shifts) @ np.linalg.inv(cell), axis=1).min()
+                    self.assertAlmostEqual(min(size.values()), shortest, msg=f"{number} {name}")
+
     def test_mulliken_names_follow_their_rules(self):
         # Twofold: A and B are even and odd under the main axis. E1 has the character 1 for the sixfold rotation.
         for number in range(1, 231):
@@ -157,10 +196,36 @@ class CrystalTests(unittest.TestCase):
         c = diamond(3.57)
         springs = central_force_model(c, 2.53, 5.0)
         self.assertEqual(self.names(c, [0, 0, 0]), [("GM4-", 3, 1), ("GM5+", 3, 1)])
-        self.assertEqual(self.names(c, [0, 0, 0], gamma_labels="Mulliken"), [("T1u", 3, 1), ("T2g", 3, 1)])
+        self.assertEqual(self.names(c, [0, 0, 0], labels="Mulliken"), [("T1u", 3, 1), ("T2g", 3, 1)])
         result = phonon_spectrum(c, springs, [[0.5, 0.5, 0]])[0]
         self.assertEqual(result.irreps, ["X4", "X4", "X3", "X3", "X1", "X1"])
         self.assertEqual({n for n, *_ in self.names(c, [0.5, 0.5, 0.5])}, {"L1+", "L2-", "L3+", "L3-"})
+
+    def test_bradley_cracknell_names_of_diamond(self):
+        # X2 and X3 change places against CDML. The line from X to U lies on the surface of the zone. There the
+        # book has its own letter S, while CDML continues the line SM from Γ through K.
+        c = diamond(3.57)
+        springs = central_force_model(c, 2.53, 5.0)
+        result = phonon_spectrum(c, springs, [[0.5, 0.5, 0], [0.55, 0.55, 0.1], [0.3, 0.3, 0.6]], labels="BC")
+        self.assertEqual(result[0].irreps, ["X4", "X4", "X2", "X2", "X1", "X1"])
+        self.assertEqual({name[0] for name in result[1].irreps}, {"S"})
+        self.assertEqual({name[:-1] for name in result[2].irreps}, {"SM"})
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", UserWarning)
+            segments = band_structure(c, springs, points=2, labels="BC")
+        self.assertEqual([s.names for s in segments], band_path(c).segments)
+        self.assertEqual({name[:-1] for name in segments[1].irreps}, {"S"})
+        self.assertEqual(set(segments[1].start), {"X1", "X2", "X4"})
+
+    def test_bradley_cracknell_letters_of_the_path(self):
+        # The point Z of the book is M in the CDML table of a body-centred tetragonal crystal.
+        c = Crystal(np.array([[-1.9, 1.9, 1.9], [1.9, -1.9, 1.9], [4.8, 4.8, -4.8]]), ["Ti"], [[0, 0, 0]], [47.9])
+        springs = central_force_model(c, 3.8, 1.0) + central_force_model(c, 5.5, 1.0)
+        corners = {kind: {n for s in band_structure(c, springs, points=2, labels=kind) for n in s.names}
+                   for kind in ("CDML", "BC")}
+        self.assertIn("M", corners["CDML"])
+        self.assertIn("Z", corners["BC"])
+        self.assertNotIn("M", corners["BC"])
 
     def test_origin_exchanges_parity(self):
         q, chlorine = [0.5, 0.5, 0.5], {}
@@ -180,7 +245,7 @@ class CrystalTests(unittest.TestCase):
             self.assertEqual(self.names(moved, q), self.names(c, q))
 
     def test_graphene_out_of_plane_mode(self):
-        self.assertIn(("B2g", 1, 1), self.names(graphene(), [0, 0, 0], gamma_labels="Mulliken"))
+        self.assertIn(("B2g", 1, 1), self.names(graphene(), [0, 0, 0], labels="Mulliken"))
 
     def test_masses_lower_the_symmetry(self):
         c = diamond(3.57)
@@ -191,8 +256,8 @@ class CrystalTests(unittest.TestCase):
     def test_serial_numbers_where_no_name_applies(self):
         doubled = Crystal(np.diag([4.0, 4.0, 10.0]), ["Po"] * 2, [[0, 0, 0], [0, 0, 0.5]], [209.0] * 2)
         self.assertTrue(all(name.startswith("#") for name, *_ in self.names(doubled, [0, 0, 0])))
-        with self.assertRaisesRegex(ValueError, "gamma must be"):
-            symmetry_report(rocksalt(), [0, 0, 0], gamma_labels="BC")
+        with self.assertRaisesRegex(ValueError, "labels must be"):
+            symmetry_report(rocksalt(), [0, 0, 0], labels="Kovalev")
 
     def test_opposite_wavevector_has_its_own_names(self):
         # A threefold screw without an operation from q to -q.
@@ -244,7 +309,13 @@ class CrystalTests(unittest.TestCase):
                         self.assertEqual(name.split("_")[0], family(q).letter)
                 for a, b in path.segments:
                     a, b = path.points[a], path.points[b]
-                    self.assertEqual(len({family(a + t * (b - a)).letter for t in (0.013, 0.27, 0.5, 0.618, 0.98)}), 1)
+                    found = set()
+                    for t in (0.013, 0.27, 0.5, 0.618, 0.98):
+                        q = a + t * (b - a)
+                        place = labels._place(setting, q, len(little_group(operations, q)))
+                        point, serial = labels._bradley_cracknell_row(crystal, setting, *place[:2])
+                        found.add((place[0].letter, point, tuple(serial)))
+                    self.assertEqual(len(found), 1)
 
     def test_default_path(self):
         c = rocksalt()
@@ -304,7 +375,7 @@ class CrystalTests(unittest.TestCase):
 
     def test_symbols(self):
         for name, symbol in (("GM4-", r"$\Gamma_{4}^{-}$"), ("DT5", r"$\Delta_{5}$"), ("X1", "$X_{1}$"),
-                             ("T1u", "$T_{1u}$"), ("A2''", "$A_{2}''$"), ("¹E1g", "${}^{1}E_{1g}$"), ("GM", r"$\Gamma$"), ("SM_0", r"$\Sigma_{0}$"), ("X", "$X$"), ("#2", "#2")):
+                             ("T1u", "$T_{1u}$"), ("A2''", "$A_{2}''$"), ("¹E1g", "${}^{1}E_{1g}$"), ("GM", r"$\Gamma$"), ("SM_0", r"$\Sigma_{0}$"), ("X", "$X$"), ("T'1", "$T'_{1}$"), ("#2", "#2")):
             self.assertEqual(latex_symbol(name), symbol)
 
 

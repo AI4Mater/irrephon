@@ -27,7 +27,7 @@ At $\Gamma$ the frequencies of a polar crystal depend on the direction of approa
 
 ## Branches along a path
 
-`band_structure` follows the standard path of [seekpath](https://seekpath.readthedocs.io), or the corners that you pass as a third argument. It returns one `BandSegment` for each straight piece. A column of `frequencies` follows one branch through crossings with branches of other irreps. Branches of the same irrep are sorted by frequency, so columns exchange their patterns if two of them cross by accident. [Chapter 2](theory/2-symmetry.md#following-a-branch) explains the method. The irreps have their [standard names](conventions.md#names-of-irreps), which belong to one line of the Brillouin zone. End a segment of your own path where it leaves the zone or meets a point of higher symmetry.
+`band_structure` follows the standard path of [seekpath](https://seekpath.readthedocs.io), or the corners that you pass as a third argument. It returns one `BandSegment` for each straight piece. A column of `frequencies` follows one branch through crossings with branches of other irreps. Branches of the same irrep are sorted by frequency, so columns exchange their patterns if two of them cross by accident. [Chapter 2](theory/2-symmetry.md#following-a-branch) explains the method. The irreps have their [standard names](conventions.md#names-of-irreps), by default those of CDML, which belong to one line of the Brillouin zone. End a segment of your own path where it leaves the zone or meets a point of higher symmetry.
 
 ```python
 from irrephon import band_structure
