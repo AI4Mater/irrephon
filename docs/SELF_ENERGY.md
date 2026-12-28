@@ -4,7 +4,7 @@ This guide explains how to calculate the linewidths, lifetimes and frequency shi
 
 **Before you start.** You need a harmonic model and a cubic fit, and a quartic fit for complete shifts. [Interactions and transport](theory/6-interactions-transport.md) explains the processes and derives the formulas.
 
-**In short.** `SelfEnergy(cubic, pairs, mesh)` combines the force constants with an integration mesh. `linewidth(q, temperature)` returns the half width at half maximum $\Gamma$ of each mode in $\mathrm{THz}$. The lifetime is $1/(4\pi\Gamma)$ in $\mathrm{ps}$. Refine the integration mesh until the result converges. When you compare with another code or an experiment, check first whether it gives half or [full widths](theory/6-interactions-transport.md#factors-of-two).
+**In short.** `SelfEnergy(cubic, pairs, mesh)` combines the force constants with an integration mesh. `linewidth(q, temperature).hwhm` is the half width at half maximum $\Gamma$ of each mode in $\mathrm{THz}$. The lifetime is $1/(4\pi\Gamma)$ in $\mathrm{ps}$. Refine the integration mesh until the result converges. When you compare with another code or an experiment, check first whether it gives half or [full widths](theory/6-interactions-transport.md#factors-of-two).
 
 ## Example
 
@@ -58,7 +58,7 @@ The force constants are interpolated with the `"weighted"` packing, which keeps 
 
 Pass a [`HarmonicModel`](HARMONIC.md) with a nonanalytic correction in place of `pairs`. All frequencies and eigenvectors then include the dipole term.
 
-At $\Gamma$ the longitudinal branch depends on the direction of approach. Select it in reduced coordinates with `linewidth(q, T, q_direction=[1, 1, 0])` or `shifts(..., q_direction=...)`. At other wavevectors the direction is ignored. In the linewidth and the bubble, an internal phonon at $\Gamma$ uses the same direction. The loop and the tadpole use zero macroscopic field. The cubic force constants get no separate nonanalytic term.
+At $\Gamma$ the longitudinal branch depends on the direction of approach. Select it in reduced coordinates with `linewidth(q, T, q_direction=[1, 1, 0])` or `shifts(..., q_direction=...)`. The direction sets the frequencies and eigenvectors of the external phonon in all contributions. At other wavevectors it is ignored. In the linewidth and the bubble, an internal phonon at $\Gamma$ uses the same direction. The internal phonons of the loop and the tadpole use zero macroscopic field. The cubic force constants get no separate nonanalytic term.
 
 ## Differences from the thesis
 

@@ -4,7 +4,7 @@ The program chooses the basis in which it lists the coefficients of a fit. This 
 
 **Before you start.** Read [Choice of coordinates](theory/2-symmetry.md#choice-of-coordinates). The [reading companion](reading-fu.md) explains Fu's notation.
 
-**In short.** You supply the displacement pattern of every partner, or let `little_group_partners` choose them. Magnitudes can then be compared. Signs agree only if both sides use the same signs for the partners.
+**In short.** You supply the displacement pattern of every partner, or let `little_group_partners` choose them. A comparison with a table needs the same partners, the same combinations of repeated copies and the same normalization. If the partners differ only by a sign or a phase, the magnitudes still agree. Otherwise compare the Cartesian tensors.
 
 ## Usage
 

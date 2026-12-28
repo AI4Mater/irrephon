@@ -1,6 +1,6 @@
 # Higher strain derivatives
 
-A [Grüneisen parameter](GRUNEISEN.md) is a first derivative of a frequency with respect to strain. This guide explains how to calculate the second and third derivatives of $\omega$ and $\omega^2$ from quartic and quintic force constants.
+A [Grüneisen parameter](GRUNEISEN.md), $\gamma=-\partial\ln\omega/\partial s$, contains the first derivative of a frequency with respect to strain. This guide explains how to calculate the second and third derivatives of $\omega$ and $\omega^2$ from quartic and quintic force constants.
 
 **Before you start.** Read [Strain](theory/5-strain.md#strain) and the guide on [Grüneisen parameters](GRUNEISEN.md). The $r$-th strain derivative needs energy derivatives up to the order $r+2$: cubic terms for the first, quartic for the second, quintic for the third.
 
@@ -32,9 +32,9 @@ print(modes.stiffness_derivatives[2])                  # PRB Fig. 6(c)
 | `modes.stiffness_derivatives` | Derivatives of $m\omega^2$, if all atoms have the same mass $m$, otherwise `None` | $\mathrm{eV}/\mathrm{Å}^2$ |
 | `modes.frequency_derivatives` | Derivatives of the frequency. NaN for unstable and unresolved modes | $\mathrm{THz}$ |
 
-Rows 0, 1 and 2 of the mode arrays are the first, second and third derivatives, without factorials. The columns are the modes. The derivatives of the modes include the coupling between different modes that the strain causes. In a degenerate set the code first diagonalizes the first derivative. If modes remain degenerate, it continues with the second and then the third.
+Rows 0 and 1 of the mode arrays are the first and second derivatives. With quintic force constants, row 2 is the third. No factorials are included. The columns are the modes. The derivatives of the modes include the coupling between different modes that the strain causes. In a degenerate set the code first diagonalizes the first derivative. If modes remain degenerate, it continues with the second and then the third.
 
-`force_derivative` returns the Hermitian part. `raw=True` returns the sum with the first atom as the anchor. The difference is a measure of the error of a small mesh.
+`force_derivative` returns the Hermitian part. `raw=True` returns the sum with the first atom as the anchor. In nonpolar crystals the difference is a measure of the error of a small mesh. In polar crystals `raw=True` also omits the replacement of the dipole part.
 
 ## Strain variables
 
@@ -105,7 +105,7 @@ $$
 \Phi_2[v^{(3)}]=-\Phi_4[v^{(1)},v^{(1)},v^{(1)}]-3\,\Phi_3[v^{(1)},v^{(2)}].
 $$
 
-`internal_derivatives()` returns $z^{(1)}$, $z^{(2)}$ and $z^{(3)}$ in $\mathrm{Å}$, with zero mean over the atoms. The calculation assumes that the forces vanish at zero strain and that the optical modes at $\Gamma$ are stable.
+`internal_derivatives()` returns $z^{(1)}$, $z^{(2)}$ and, with quintic force constants, $z^{(3)}$ in $\mathrm{Å}$, with zero mean over the atoms. The calculation assumes that the forces vanish at zero strain and that the optical modes at $\Gamma$ are stable.
 
 **Checks.** `response.acoustic_residuals` and `response.imbalances` measure violations of the acoustic sum rule and of the balance of forces. Both should be small. They do not show whether the mesh is large enough. Higher derivatives contain higher powers of the distance and need larger meshes than the first, so compare two meshes.
 
@@ -131,7 +131,7 @@ response.derivative([0, 0, 0], 2, q_direction=[0, 0, 1])
 2. Create the response. `z = response.internal_derivatives(variable="log")` contains the shifts of all orders. The code warns that the cells do not follow the higher ones.
 3. Calculate the tensors again in the cells `relaxed_crystal(crystal, s, dimensions, z)`. For third derivatives, repeat this step once more.
 
-Cells relaxed with DFT are also possible and need no iteration. The code uses its own shifts for the positions. It warns if the shifts in the cells differ from them by more than $2\%$, or $10^{-3}\,r!\ \mathrm{Å}$ at order $r$.
+Cells relaxed with DFT are also possible and need no iteration. The code uses its own shifts for the positions. It compares them with the shifts in the cells. The allowed difference at order $r$ is $2\%$ of the largest component or $10^{-3}\,r!\ \mathrm{Å}$, whichever is larger. Beyond it the first order raises an error and higher orders give a warning.
 
 ## Tests
 

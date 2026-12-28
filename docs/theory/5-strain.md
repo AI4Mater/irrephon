@@ -14,7 +14,7 @@ A **strain** is a symmetric $3\times3$ matrix $\varepsilon$ that changes the lat
 | Stretch of one axis | $\varepsilon_{zz}=0.01$ | Lengths along $z$ grow by $1\%$. |
 | Shear | $\varepsilon_{xy}=\varepsilon_{yx}=0.01$ | The angle between $x$ and $y$ shrinks by about $0.02$ radians. |
 
-The matrix is symmetric because an antisymmetric part would only rotate the crystal, which costs no energy.
+The matrix is symmetric because an antisymmetric part describes, to first order, a rotation of the crystal, which costs no energy. For larger deformations every change of the lattice can be written as a symmetric matrix $1+\varepsilon$ followed by a rotation.
 
 ### Strain as a displacement
 
@@ -82,7 +82,7 @@ The **elastic constants** $C$ are second derivatives with respect to strain, as 
 | One axis longer, the others shorter, same volume | $E_g$, two partners | $C_{11}-C_{12}$ |
 | Shear | $T_{2g}$, three partners | $2C_{44}$ |
 
-Here $B$ is the bulk modulus, and the two indices stand for pairs: $1=xx$, $2=yy$, $3=zz$, $4=yz$, $5=xz$, $6=xy$. The terms of third order in the strain, the elastic counterparts of cubic force constants, contain six numbers.
+Here $B$ is the bulk modulus, and the two indices stand for pairs: $1=xx$, $2=yy$, $3=zz$, $4=yz$, $5=xz$, $6=xy$. The terms of third order in the strain, the elastic counterparts of cubic force constants, contain six numbers for crystals with all rotations and mirrors of the cube, such as rocksalt and diamond. Cubic crystals of lower symmetry can have eight.
 
 ## The quasiharmonic approximation
 
@@ -154,7 +154,7 @@ $$
 \Omega\sum_{mn}C_{klmn}\,\varepsilon_{mn}=\frac1{N_q}\sum_{qj}hf_{qj}\left(\bar n_{qj}+\tfrac12\right)\gamma_{qj,kl}.
 $$
 
-The left side is the elastic stress, multiplied by the cell volume. On the right, each mode contributes its mean energy times its Grüneisen parameter. The derivative with respect to temperature gives the **thermal expansion** $\alpha_{mn}=\partial\varepsilon_{mn}/\partial T$, with the heat capacity $C_{qj}$ of each mode:
+The left side is the elastic stress, multiplied by the cell volume. On the right, each mode contributes its mean energy times its Grüneisen parameter. For a first estimate, take $f$ and $\gamma$ from the unstrained crystal. Only $\bar n$ then depends on the temperature, and the derivative gives the **thermal expansion** $\alpha_{mn}=\partial\varepsilon_{mn}/\partial T$, with the heat capacity $C_{qj}$ of each mode:
 
 $$
 \Omega\sum_{mn}C_{klmn}\,\alpha_{mn}=\frac1{N_q}\sum_{qj}C_{qj}\,\gamma_{qj,kl}.
@@ -185,19 +185,19 @@ for t in (50, 100, 200, 300):
 
 * **The expansion is proportional to the heat capacity.** It vanishes at $T=0$ and becomes constant when all modes are excited.
 * **The formula is of first order.** The expansion found from the minimum is larger, because the stretched chain is softer.
-* **Crystals that are not cubic also change their shape.** The elastic constants couple the axes, so a crystal such as graphite can shrink along one direction while it expands along another.
+* **Crystals that are not cubic can also change their shape.** The elastic constants couple the axes, so a crystal such as graphite can shrink along one direction while it expands along another.
 
 ## Elastic constants at finite temperature
 
 The elastic constants at a temperature are the second derivatives of $F$, taken at the new equilibrium. They differ from the static ones for two reasons: the crystal has expanded, and the phonon part of $F$ has a curvature of its own.
 
-There are two kinds. In a slow deformation the temperature stays constant, and the **isothermal** elastic constants apply. In a sound wave the deformation is too fast for heat to flow. The temperature then changes with the strain, and the **adiabatic** elastic constants apply. They are larger:
+There are two kinds. In a slow deformation the temperature stays constant, and the **isothermal** elastic constants apply. In a sound wave the deformation is too fast for heat to flow. The temperature then changes with the strain, and the **adiabatic** elastic constants apply. The crystal is then at least as stiff against every strain:
 
 $$
-C^{\rm ad}_{ijkl}=C^{\rm iso}_{ijkl}+\frac{T}{\Omega\,C_\varepsilon}\,b_{ij}\,b_{kl},\qquad b_{ij}=\frac1{N_q}\sum_{qj}C_{qj}\,\gamma_{qj,ij},
+C^{\rm ad}_{ijkl}=C^{\rm iso}_{ijkl}+\frac{T}{\Omega\,C_\varepsilon}\,b_{ij}\,b_{kl},\qquad b_{ij}=\frac1{N_q}\sum_{\lambda}C_\lambda\,\gamma_{\lambda,ij},
 $$
 
-with the heat capacity $C_\varepsilon$ per cell at fixed strain. In a cubic crystal $b$ has only equal diagonal elements, so $C_{11}$ and $C_{12}$ grow by the same amount and $C_{44}$ stays the same. Compare calculated values with ultrasound measurements in the adiabatic form.
+where $\lambda$ runs over all modes $(q,j)$ and $C_\varepsilon$ is the heat capacity per cell at fixed strain. In a cubic crystal $b$ has only equal diagonal elements, so $C_{11}$ and $C_{12}$ grow by the same amount and $C_{44}$ stays the same. Compare calculated values with ultrasound measurements in the adiabatic form.
 
 The heat capacity also has two kinds. At constant pressure the crystal expands when it is heated, which requires additional energy. In a cubic crystal $C_p-C_V=T\,\Omega\,B\,\alpha_V^2\ge0$.
 

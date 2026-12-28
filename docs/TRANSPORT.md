@@ -4,7 +4,7 @@ This guide explains how to calculate the thermal conductivity due to phonons.
 
 **Before you start.** You need everything that a [linewidth calculation](SELF_ENERGY.md) needs. [Thermal conductivity](theory/6-interactions-transport.md#thermal-conductivity) introduces the relaxation-time approximation (RTA) and the linearized Boltzmann transport equation (LBTE).
 
-**In short.** Start with `result = Transport(calc).solve(temperature)`, where `calc` is a `SelfEnergy` object. `result.rta` is the RTA conductivity tensor in $\mathrm{W}/(\mathrm{m\,K})$. Refine the integration mesh until it converges. Then repeat with `lbte=True` and compare the full solution `result.kappa` with `result.rta`. A large difference means that collisions which conserve the crystal momentum are important.
+**In short.** Start with `result = Transport(calc).solve(temperature)`, where `calc` is a `SelfEnergy` object. `result.rta` is the RTA conductivity tensor in $\mathrm{W}/(\mathrm{m\,K})$. Refine the integration mesh until it converges. Then repeat with `lbte=True` and compare the full solution `result.kappa` with `result.rta`. A large difference means that the scattering into other modes matters. This is typical when most collisions conserve the crystal momentum.
 
 ## Example
 
@@ -27,6 +27,7 @@ For your own force constants use `Transport(SelfEnergy(cubic, pairs, mesh))`. Th
 | `lbte=True` | Also solves the LBTE. The default is the RTA only |
 | `sigma` | Width of Gaussians in $\mathrm{THz}$. The default is linear tetrahedra, see [linewidths](SELF_ENERGY.md#linewidths) |
 | `boundary_mfp_um` | Mean free path in $\mathrm{\mu m}$ for scattering at boundaries. The default is no boundary scattering |
+| `rtol` | Relative limit below which rates and eigenvalues count as zero, by default $10^{-10}$ |
 
 `calc.sweep(temperatures, ...)` takes the same options and returns one result per temperature. It calculates the interactions only once, so additional temperatures cost little in the RTA. The LBTE needs one collision matrix per temperature.
 
@@ -36,7 +37,7 @@ For your own force constants use `Transport(SelfEnergy(cubic, pairs, mesh))`. Th
 
 ## Symmetry
 
-`Transport(engine, symmetry=True)` calculates linewidths only at wavevectors that symmetry does not relate, and reduces the LBTE accordingly. It uses all operations of the space group and time reversal. This saves time and memory. The table shows the numbers for fluorite, with matrices in double precision.
+`Transport(engine, symmetry=True)` calculates linewidths only at wavevectors that symmetry does not relate, and reduces the LBTE accordingly. It uses time reversal and all operations of the space group that map the integration mesh onto itself. This saves time and memory. The table shows the numbers for fluorite, with matrices in double precision.
 
 | Mesh | Wavevectors | Full LBTE matrix | Reduced LBTE matrix |
 |---|---:|---:|---:|
@@ -45,7 +46,7 @@ For your own force constants use `Transport(SelfEnergy(cubic, pairs, mesh))`. Th
 
 With Gaussians, the results with and without symmetry are identical. Linear tetrahedra divide each cell along one diagonal and can break the point group. On coarse meshes of wurtzite the LBTE conductivities differed by up to $0.2\%$. The difference vanishes as the mesh converges. The default is `symmetry=False`.
 
-The code checks that the force constants have the symmetry of the crystal and raises an error otherwise. `symmetry_rtol` sets the [tolerance](HARMONIC.md#density-of-states) for the harmonic ones. Decrease it if the crystal has soft modes.
+The code checks that the force constants have the symmetry of these operations and raises an error otherwise. `symmetry_rtol` sets the [tolerance](HARMONIC.md#density-of-states) for the harmonic and quartic ones. Decrease it if the crystal has soft modes.
 
 ## Four-phonon scattering
 
@@ -55,7 +56,7 @@ In some crystals three-phonon processes are not sufficient. In boron arsenide, a
 from irrephon import FourPhonon, OrderInterpolator, SelfEnergy, Transport
 
 calc = SelfEnergy(cubic, pairs, mesh)
-quartic = OrderInterpolator(model4, coefficients4)   # an OrderMesh of order 4 and its fit
+quartic = OrderInterpolator(model4, coefficients4)   # an OrderMesh of order 4 and its fitted vector
 four = FourPhonon(calc, quartic, symmetry=True)
 result = Transport(calc, symmetry=True, four_phonon=four).solve(1000, sigma=0.3)
 print(result.rta)
@@ -89,7 +90,7 @@ The rates were compared with the [FourPhonon](https://arxiv.org/pdf/2104.04895) 
 | Group velocity | $v_\lambda=\partial\omega_\lambda/\partial k$ | `calc.velocities`, $\mathrm{m}/\mathrm{s}$ |
 | Relaxation rate of the population | $1/\tau_\lambda=4\pi\Gamma_\lambda+\lvert v_\lambda\rvert/\Lambda_{\rm b}$ | `result.rates`, $\mathrm{ps}^{-1}$ |
 
-$\Lambda_{\rm b}$ is the mean free path for boundary scattering. $\Gamma_\lambda$ includes the four-phonon part if there is one. The velocities are analytic derivatives of the dynamical matrix. With $B_\lambda=\sqrt{C_\lambda}\,v_\lambda$,
+The formulas hold in consistent units. With $v$ in $\mathrm{m}/\mathrm{s}$ and $\Lambda_{\rm b}$ in $\mathrm{\mu m}$, the boundary rate is $10^{-6}\,\lvert v\rvert/\Lambda_{\rm b}$ in $\mathrm{ps}^{-1}$. $\Lambda_{\rm b}$ is the mean free path for boundary scattering. $\Gamma_\lambda$ includes the four-phonon part if there is one. The velocities are analytic derivatives of the dynamical matrix. With $B_\lambda=\sqrt{C_\lambda}\,v_\lambda$,
 
 $$
 \kappa_{\alpha\beta}=\frac1{N_q\Omega}\sum_\lambda B_{\lambda\alpha}\,Y_{\lambda\beta},\qquad
@@ -118,11 +119,11 @@ per set. The sum does not depend on the eigenvectors. At a crossing of two branc
 * `calc.frequencies`, `calc.velocities` and `calc.speeds` belong to the points `calc.engine.points`. `velocities` are averages over degenerate sets and `speeds` root mean squares.
 * `result.hwhm` is the three-phonon half width. `result.rates` also contains four-phonon and boundary scattering.
 * `result.mode_rta` and `result.mode_kappa` have the shape (points, branches, 3, 3). Their sum over the first two axes is the conductivity.
-* `result.collision` is the collision matrix and `result.spectral` its eigenvalues and the solution $Y$. With `symmetry=True` the matrix and the eigenvalues belong to the reduced problem.
+* With `lbte=True`, `result.collision` is the collision matrix, and `result.spectral` contains its `eigenvalues` and the `solution` $Y$. In the RTA both are `None`. With `symmetry=True` the matrix and the eigenvalues belong to the reduced problem.
 
 ### Warnings and errors
 
-Modes with a vanishing relaxation rate would give an infinite conductivity. The code discards eigenvalues of $M$ below $10^{-10}$ of the largest. It raises an error if the discarded part contains more than $10^{-7}$ of the heat current $B$, or if a mode that carries heat has no relaxation rate. In this case check the force constants, the mesh and `sigma`.
+Modes with a vanishing relaxation rate would give an infinite conductivity. The RTA and the LBTE therefore raise an error if a mode that carries heat has a rate below `rtol` times the largest rate. The LBTE also discards eigenvalues of $M$ below `rtol` times the largest, and raises an error if the discarded part contains more than $10^{-7}$ of the heat current $B$. A negative eigenvalue that carries less gives a warning. In this case check the force constants, the mesh and `sigma`.
 
 `result.collision_asymmetry` is the relative asymmetry of $A$ before the code symmetrizes it. With Gaussians a value above $0.1\%$ gives a warning. It indicates that the supercell of the cubic force constants is too small, or that `average=False` was used. With tetrahedra some asymmetry is normal.
 

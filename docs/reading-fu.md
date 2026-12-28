@@ -33,10 +33,10 @@ The last column uses the graphene supercell $\hat{\mathbf S}_K$ with three primi
 |---|---|---|
 | Born–von Karman (BvK) supercell | A block of primitive cells. The displacements repeat from one block to the next. | $\hat{\mathbf S}_K$ contains three cells and six atoms. |
 | Finite translation group (FTG) | The different ways to shift the crystal by whole primitive cells, when a shift by a whole supercell counts as no shift. There are as many as there are cells in the supercell. | Three shifts: $(0,0)$, $(1,0)$ and $(0,1)$. |
-| Irreducible representation of the translation group | A wave with one wavevector $q$. A shift by $t$ cells multiplies its amplitude by a phase factor with the angle $2\pi\,t\cdot q$. | The waves at $\Gamma$, $K$ and $\bar K$. |
+| Irreducible representation of the translation group | A wave with one wavevector $q$. If the pattern is shifted by $t$ cells, its amplitude is multiplied by $e^{-2\pi i\,q\cdot t}$. | The waves at $\Gamma$, $K$ and $\bar K$. |
 | Identity representation of the translation group | A product of waves that does not change when the whole crystal is shifted. The energy can contain only such products. The rule is that the wavevectors add up to integers. | $K+K+K=(2,1)$, so $[K,K,K]$ is allowed. |
 | Star | All wavevectors that rotations and reflections of the crystal map onto one another. | $K$ and $\bar K$ |
-| Little group of $q$ | The rotations and reflections that leave the wave with its wavevector $q$, up to integers. | $D_{3h}$ at $K$ |
+| Little group of $q$ | The space-group operations that leave the wave with its wavevector $q$, up to integers. Their rotations and reflections form the little co-group. | Co-group $D_{3h}$ at $K$ |
 | Irreducible representation $\alpha$ and its row $a$ | $\alpha$ labels a set of displacement patterns that symmetry operations transform among themselves. The row $a$ is one pattern of the set. This manual calls the rows *partners*. | $E_{2g}$ at $\Gamma$ has two rows, one for each in-plane axis. |
 | Symmetric direct product | All products of the patterns, where the order of the factors does not matter. One then looks for the combinations that symmetry leaves unchanged. | Three $E_{2g}$ factors give $x^3$, $x^2y$, $xy^2$ and $y^3$. Only $3x^2y-y^3$ is unchanged. |
 | Space group irreducible derivatives | The derivatives that remain independent after symmetry has been used. Every other derivative of the same order on this mesh follows from them. | Six numbers at second order, twelve at third. |

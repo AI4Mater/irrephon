@@ -201,7 +201,7 @@ print(tail.intercept.round(3))
 [-1.]
 ```
 
-If the values of a real calculation follow a straight line against $h^2$, the amplitudes are in the right range. A deviation at small $h$ is due to noise. A deviation at large $h$ is due to terms of order $h^4$ and higher. `quadratic_tail` can also select a subset of the steps by the criterion of Fu's paper, which discards amplitudes that are too small or too large.
+If the values of a real calculation follow a straight line against $h^2$, the amplitudes are in the right range. Scatter at small $h$ usually comes from noise, which the division by $h^r$ amplifies. A smooth curvature at large $h$ indicates terms of order $h^4$ and higher. A single point far from the line can also be a failed calculation. `quadratic_tail` can also select a subset of the steps by the criterion of Fu's paper, which discards amplitudes that are too small or too large.
 
 ## Fitting and its quality
 
@@ -211,7 +211,7 @@ There are usually more equations than unknowns. The coefficients solve the [leas
 * **Condition number.** The ratio $c=s_{\max}/s_{\min}$ of the singular values of $C$ bounds the amplification of relative errors, $\|\delta d\|/\|d\|\lesssim c\,\|\delta y\|/\|y\|$. It is large if a combination of the derivatives has almost no effect on the forces. A coefficient can be poorly determined even if the residual is small.
 * **Noise gain.** For independent force errors of standard deviation $\sigma$, coefficient $i$ has the standard deviation $\sigma\,g_i$. The code reports $g_i$ as `noise_gain`, including the factor $h^{-r}$.
 
-A **holdout** measurement is not used in the fit. Comparing it with the prediction of the fit tests all steps together. `write_order_inputs` always includes one.
+A **holdout** measurement is not used in the fit. Comparing it with the prediction of the fit tests all steps together. `write_order_inputs` includes one in the full supercell by default, and `holdout_seed=None` leaves it out.
 
 ## Truncation of the mesh
 

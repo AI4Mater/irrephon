@@ -108,11 +108,11 @@ The effect remains for arbitrarily long waves. The limit of $\Phi(q)$ for $q\to0
 
 ### The formula
 
-Two quantities are needed, and density functional codes compute both. The **Born effective charge** tensor $Z_\kappa$ gives the dipole per unit displacement of atom $\kappa$. The high-frequency **dielectric tensor** $\varepsilon$ describes how the electrons screen the field. For a Cartesian direction $\hat k$ of approach,
+Two quantities are needed, and density functional codes compute both. The **Born effective charge** tensor $Z_\kappa$ gives the dipole per unit displacement of atom $\kappa$. The high-frequency **dielectric tensor** $\varepsilon_\infty$ describes how the electrons screen the field. For a Cartesian direction $\hat k$ of approach,
 
 $$
 \Phi^{\rm NA}_{\kappa\alpha,\kappa'\beta}(\hat k)=\frac{4\pi e^2}{\Omega}\,
-\frac{(\hat k\cdot Z_\kappa)_\alpha\,(\hat k\cdot Z_{\kappa'})_\beta}{\hat k\cdot\varepsilon\,\hat k},
+\frac{(\hat k\cdot Z_\kappa)_\alpha\,(\hat k\cdot Z_{\kappa'})_\beta}{\hat k\cdot\varepsilon_\infty\,\hat k},
 \qquad e^2=14.39965\ \mathrm{eV\,Å},
 $$
 
@@ -151,8 +151,8 @@ Force constants of such long range cannot be interpolated from a small supercell
 
 $$
 C_{\kappa\alpha,\kappa'\beta}(q)=\frac{4\pi e^2}{\Omega}\sum_{K\ne0}
-\frac{(K\cdot Z_\kappa)_\alpha\,(K\cdot Z_{\kappa'})_\beta}{K\cdot\varepsilon\,K}\;
-e^{-K\cdot\varepsilon K/4\Lambda^2}\;e^{2\pi i\,K\cdot(r_\kappa-r_{\kappa'})}
+\frac{(K\cdot Z_\kappa)_\alpha\,(K\cdot Z_{\kappa'})_\beta}{K\cdot\varepsilon_\infty\,K}\;
+e^{-K\cdot\varepsilon_\infty K/4\Lambda^2}\;e^{2\pi i\,K\cdot(r_\kappa-r_{\kappa'})}
 -\text{on-site term}.
 $$
 
@@ -169,13 +169,13 @@ $$
 ## Exercises
 
 1. In a ring of 4 cells a spring connects an atom to its copy two cells away. To which wavevector-dependent term does it contribute? Why must both copies, at $+2$ and $-2$, get half of it?
-2. For two atoms with charges $\pm Z$ and isotropic screening, show that $\omega_{LO}^2-\omega_{TO}^2=\dfrac{4\pi e^2Z^2}{\Omega\,\varepsilon\,\mu}$ with the reduced mass $\mu$. Insert the numbers of the example.
+2. For two atoms with charges $\pm Z$ and isotropic screening, show that $\omega_{LO}^2-\omega_{TO}^2=\dfrac{4\pi e^2Z^2}{\Omega\,\varepsilon_\infty\,\mu}$ with the reduced mass $\mu$. Insert the numbers of the example.
 
 <details>
 <summary>Solutions</summary>
 
 **1.** The copies at $+2$ and $-2$ are equally close, and the calculation determines only their sum. Giving the full value to one of them would yield a term $e^{4\pi iq}$, which is complex and breaks the mirror symmetry between $q$ and $-q$. Sharing gives $\cos4\pi q$. At the mesh points $q=0,\frac14,\frac12,\frac34$ both choices agree.
 
-**2.** For the optical pattern the masses move with $m_1u_1=-m_2u_2$. The normalized eigenvector is $e=(\sqrt{m_2},-\sqrt{m_1})/\sqrt{m_1+m_2}$. The field adds $\frac{4\pi e^2}{\Omega\varepsilon}\big(\sum_\kappa Z_\kappa e_\kappa/\sqrt{m_\kappa}\big)^2$ to $\omega^2$. The sum is $Z\,\frac{m_2+m_1}{\sqrt{m_1m_2(m_1+m_2)}}=Z/\sqrt\mu$. With $\Omega=2\cdot2.83^3=45.33\ \mathrm{Å^3}$, $\mu=13.95\ \mathrm{amu}$, $Z=1.1$ and $\varepsilon=2.5$ the right side is $0.1385\ \mathrm{eV/(Å^2\,amu)}$. In $\mathrm{THz}^2$, this is $0.1385\times15.633^2=33.9$, and $\sqrt{3.473^2+33.9}=6.78\ \mathrm{THz}$.
+**2.** For the optical pattern the masses move with $m_1u_1=-m_2u_2$. The normalized eigenvector is $e=(\sqrt{m_2},-\sqrt{m_1})/\sqrt{m_1+m_2}$. The field adds $\frac{4\pi e^2}{\Omega\varepsilon_\infty}\big(\sum_\kappa Z_\kappa e_\kappa/\sqrt{m_\kappa}\big)^2$ to $\omega^2$. The sum is $Z\,\frac{m_2+m_1}{\sqrt{m_1m_2(m_1+m_2)}}=Z/\sqrt\mu$. With $\Omega=2\cdot2.83^3=45.33\ \mathrm{Å^3}$, $\mu=13.95\ \mathrm{amu}$, $Z=1.1$ and $\varepsilon_\infty=2.5$ the right side is $0.1385\ \mathrm{eV/(Å^2\,amu)}$. In $\mathrm{THz}^2$, this is $0.1385\times15.633^2=33.9$, and $\sqrt{3.473^2+33.9}=6.78\ \mathrm{THz}$.
 
 </details>

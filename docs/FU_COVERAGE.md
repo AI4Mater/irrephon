@@ -65,7 +65,7 @@ The symmetry analysis is implemented in [mechanical representations](../irrephon
 | 2 | 13–26 | Symmetric powers, space-group operations, translation invariance, acoustic displacements and tensor recovery. [Order $N$](ORDER.md) · [Named derivatives](IRREDUCIBLE.md) |
 | 3 | 27–33 | Fourier transforms, shortest images, phonons and DOS. The thesis uses the first atom as the anchor, `packing="first"`. [DOS](HARMONIC.md) · [Interpolation](ORDER_INTERPOLATION.md) · [Independent force test](../dft/graphene/packing_comparison/README.md) |
 | 4 | 34–55 | Smallest supercells, central differences, LID, BID, HS-BID and the choice of steps. The LID measurements have not been reproduced one by one. [Design](ORDER.md) · [File replay](../irrephon/io/order.py) |
-| 5 | 56–62 | Area and volume response, on-shell cubic linewidth, bubble, loop, tadpole and RTA/direct LBTE. The self-energy guide lists the [differences from the printed formulas](SELF_ENERGY.md#differences-from-the-thesis). [Strain](GRUNEISEN.md) · [Self-energy](SELF_ENERGY.md) · [Transport](TRANSPORT.md) |
+| 5 | 56–62 | Area and volume response, on-shell cubic linewidth, bubble, loop, tadpole and RTA/direct LBTE. The self-energy guide lists the [differences from the printed formulas](SELF_ENERGY.md). [Strain](GRUNEISEN.md) · [Self-energy](SELF_ENERGY.md) · [Transport](TRANSPORT.md) |
 | 6 | 63–97 | The phonon part is implemented in Python. The electronic Hamiltonians, the Hubbard examples and Fu's own software interface are outside the scope of irrephon. |
 | 7 | 98–123 | Applications to materials, listed below. |
 | 8 | 124–126 | Conclusions and research directions. |

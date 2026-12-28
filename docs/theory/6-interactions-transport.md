@@ -21,7 +21,7 @@ u_{q\kappa\alpha}=\frac1{\sqrt{N_q}}\sum_j L_{\kappa\alpha,j}(q)\,\big(a_{qj}+a^
 L_{\kappa\alpha,j}(q)=\sqrt{\frac{\hbar}{2m_\kappa\,\omega_{qj}}}\;e_{\kappa\alpha,j}(q).
 $$
 
-$L$ has the unit $\mathrm{Å}$. It is the zero-point displacement $\sqrt{\hbar/2m\omega}$ of an oscillator, multiplied by the eigenvector. Inserting $u$ in the energy expansion gives the interaction of $r$ phonons. Its strength is
+The creation operator belongs to $-q$ because the displacements in real space are real, so that $u_q^\dagger=u_{-q}$. The eigenvectors at $q$ and $-q$ are chosen as complex conjugates. $L$ has the unit $\mathrm{Å}$. It is the zero-point displacement $\sqrt{\hbar/2m\omega}$ of an oscillator, multiplied by the eigenvector. Inserting $u$ in the energy expansion gives the interaction of $r$ phonons. Its strength is
 
 $$
 \Psi_{1\cdots r}=\frac{N_q^{1-r/2}}{r!}\;D_{q_1\cdots q_r}[L_1,\ldots,L_r],
@@ -83,7 +83,7 @@ $$
 \end{aligned}
 $$
 
-Phonon $a$ has the wavevector $p$ and phonon $b$ has $q-p$. The three wavevectors of $\Psi$ must add up to zero, so it contains $-\lambda=(-q,j)$. The parts of the formula have the following meaning.
+Phonon $a$ has the wavevector $p$ and phonon $b$ has $q-p$. The wavevectors of $\Psi$ must add up to zero, or to a reciprocal lattice vector if they are folded back into the Brillouin zone. It therefore contains $-\lambda=(-q,j)$. The parts of the formula have the following meaning.
 
 * $|\Psi|^2$ is the squared coupling, as in every golden rule.
 * The delta functions express the conservation of energy.
@@ -141,7 +141,7 @@ $$
 \Delta_\lambda^{\rm tadpole}=-\frac{36}{h^2}\sum_\nu\frac{\Psi_{-\lambda,\lambda,\nu}}{f_\nu}\Big[\sum_{pb}(2n_b+1)\,\Psi_{-b,b,\nu}\Big]^* .
 $$
 
-In both sums phonon $b$ has the wavevector $p$. The bracket is proportional to the mean force of the thermal vibrations on the mode $\nu$. It vanishes when symmetry fixes all atomic positions, as in rocksalt and diamond. The loop is
+In the tadpole and the loop, unlike in the bubble, phonon $b$ has the wavevector $p$, and $-b$ has $-p$. The bracket is proportional to the mean force of the thermal vibrations on the mode $\nu$. It vanishes when symmetry fixes all atomic positions, as in rocksalt and diamond. The loop is
 
 $$
 \Delta_\lambda^{\rm loop}=\frac{12}{h}\sum_{pb}\Psi_{-\lambda,\lambda,-b,b}\,(2n_b+1).
@@ -211,7 +211,7 @@ At $300\ \mathrm{K}$ the thermal energy $k_BT$ corresponds to $6.25\ \mathrm{THz
 
 ### Beyond the RTA
 
-A collision changes the populations of several modes. Normal processes conserve the total crystal momentum. They redistribute it among the modes and cannot by themselves reduce the heat current to zero. Umklapp processes, boundaries and defects can. The RTA treats every collision as resistive, and this is one reason why it can underestimate the conductivity.
+A collision changes the populations of several modes. Normal processes conserve the total crystal momentum. They redistribute it among the modes. A heat current that carries crystal momentum therefore cannot decay to zero through normal processes alone. Umklapp processes, boundaries and defects can stop it. The RTA treats every collision as resistive, and this is one reason why it can underestimate the conductivity.
 
 The full solution of the linearized **Boltzmann equation** does not make this approximation. It includes collisions that scatter phonons out of *and into* each mode. With a symmetric **collision matrix** $M$ it reads
 

@@ -8,7 +8,7 @@ A fit gives the energy derivatives at the wavevectors of a mesh. This guide expl
 
 ## Usage
 
-`model4` is an `OrderMesh` of order 4 and `coefficients4` the result of its fit. In this example `u` is the displacement pattern of a mode at $q$, a vector of length $3n_a$, and `engine` is a [`SelfEnergy`](SELF_ENERGY.md) object.
+`model4` is an `OrderMesh` of order 4 and `coefficients4` the fitted vector, `fit.coefficients` after `plan.measure` or `result.fit.coefficients` after `fit_order_manifest`. In this example `u` is the displacement pattern of a mode at $q$, a vector of length $3n_a$, and `engine` is a [`SelfEnergy`](SELF_ENERGY.md) object.
 
 ```python
 import numpy as np
@@ -81,7 +81,7 @@ The copies are stored for pairs and not for whole clusters, which keeps the list
 By default an array may have up to 50 million entries, set by `max_elements`. For larger tensors `backend="auto"` changes from the dense to the blocked storage. The results are the same.
 
 * `backend="dense"` stores the complete array described above.
-* `backend="blocked"` stores each set of free atoms only once, because a permutation of the atoms gives the same force constants. This leaves $\binom{n+N-2}{N-1}(3n_a)^N$ entries. In this mode `blocks` has a different layout, so use `real_space` to read force constants.
+* `backend="blocked"` stores each unordered list of the $N-1$ free cells only once, with all atoms and directions. A permutation of the cells gives the same force constants with permuted axes. This leaves $\binom{n+N-2}{N-1}(3n_a)^N$ entries. In this mode `blocks` has a different layout, so use `real_space` to read force constants.
 
 The limit applies to single arrays. The process needs additional memory for work arrays and for the symmetry basis, which can be the larger part. The blocked mode deletes each basis after use, which saves memory and costs time if it is needed again. For a separate projection, `model.project(representatives, cache_basis=False)` does the same.
 

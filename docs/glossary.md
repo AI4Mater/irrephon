@@ -29,7 +29,7 @@
 | $s_i$ | Singular values of $C$ | |
 | $\{W\vert w\}$ | Space-group operation | `Operation.rotation`, `.translation` |
 | $Z_\kappa$ | Born effective charge, units of $e$ | `born` |
-| $\varepsilon$ | High-frequency dielectric tensor | `dielectric` |
+| $\varepsilon_\infty$ | High-frequency dielectric tensor | `dielectric` |
 | $s$, $E$ | Strain amplitude and the symmetric matrix it multiplies, $\varepsilon=sE$ | `s`, `strain` |
 | $z_\kappa$ | Internal shift of atom $\kappa$ per unit of strain, $\mathrm{Å}$ | `internal` |
 | $N_q$ | Points of the integration mesh | |
@@ -73,7 +73,7 @@ Some letters have a second meaning in one part of the manual. The text says so w
 | $\ell$ | Number of modes in a degenerate set | Transport guide |
 | $\lambda$ | Phonon mode $(q,j)$ | Chapter 6, transport guide |
 | $C$ | Elastic constants, heat capacity | Chapters 1, 5 and 6 |
-| $\varepsilon$ | Strain tensor | Chapter 5 |
+| $\varepsilon$ | Strain tensor | Chapter 5, strain guides |
 | $\kappa$ | Thermal conductivity | Chapter 6 |
 
 ## Units

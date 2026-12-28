@@ -55,7 +55,7 @@ $$
 
 In a degenerate set the code diagonalizes the matrix $e_i^\dagger(\partial\mathcal D/\partial s)e_j$. `mode_derivatives(D, Dprime)` does the last step for matrices from another source.
 
-The cubic force constants use the closest copies of the atoms, seen from atom $\kappa$. This is the `"first"` packing of the [interpolation guide](ORDER_INTERPOLATION.md#choice-of-the-anchor), as in Fu's paper. The code then takes the Hermitian part of the result, which averages over the two choices $\kappa$ and $\kappa'$. `raw=True` returns the matrix without this average.
+The cubic force constants use the closest copies of the atoms, seen from atom $\kappa$. This is the `"first"` packing of the [interpolation guide](ORDER_INTERPOLATION.md#choice-of-the-anchor), as in Fu's paper. The code then takes the Hermitian part of the result, which averages over the two choices $\kappa$ and $\kappa'$. `raw=True` returns the bare sum, without this average, without `repair_asr` and without the replacement of the [dipole part](#polar-crystals).
 
 ## Internal relaxation
 

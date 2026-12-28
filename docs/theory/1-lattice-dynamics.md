@@ -240,7 +240,7 @@ $$
 e^{2\pi i\,q\cdot R}=1+2\pi i\,(q\cdot R)-2\pi^2\,(q\cdot R)^2+\cdots
 $$
 
-The first term contributes no force to an acoustic wave because of the acoustic sum rule. The second contributes none because the terms for $R$ and $-R$ cancel. The leading term is of second order, so $\omega^2\propto|k|^2$ and $\omega\propto|k|$. The slope depends only on the direction of the wave.
+The first term gives no force on a uniform translation, by the acoustic sum rule. With one atom per cell the second term gives none either, because the contributions of $R$ and $-R$ cancel. With several atoms per cell the second term can push the atoms of a cell against each other. The wave then contains a small optical part, proportional to $|k|$, which changes $\omega^2$ only in second order. A contribution of first order to $\omega^2$ itself would be negative for some wave, and the crystal would be unstable. In a stable crystal therefore $\omega^2\propto|k|^2$ and $\omega\propto|k|$. For each acoustic branch the slope depends only on the direction of the wave. An exception is the bending wave of a free sheet, for which the term of second order vanishes as well.
 
 **Sound in any direction.** Elasticity theory gives the slopes from the mass density $\rho$ and the elastic constants $C$. For a wave along the unit vector $\hat k$ with the displacement $u$,
 
@@ -390,7 +390,7 @@ Two simple models explain the shape of the curve.
 
 The **Einstein model** gives all modes the same frequency $\omega_E$, which describes flat optical branches well. When $k_BT$ falls below $\hbar\omega_E$, all modes freeze together. The heat capacity then decreases much faster than in a real crystal, because the model has no acoustic modes of low frequency.
 
-The **Debye model** replaces all branches by sound waves with constant speed, up to a frequency $f_D$ chosen to give the correct number of modes. At low temperature only sound waves are excited. The model is then exact, and the heat capacity grows as $T^3$. At high temperature all models with the same number of modes agree. In between, the actual density of states matters.
+The **Debye model** replaces all branches by sound waves with constant speed, up to a frequency $f_D$ chosen to give the correct number of modes. At low temperature only sound waves of long wavelength are excited, and the heat capacity of a three-dimensional crystal grows as $T^3$. The model gives this law exactly if its speed is the appropriate average over the branches and directions. At high temperature every mode contributes $k_B$, and all models with the same number of modes give the same heat capacity. In between, the actual density of states matters.
 
 ### Seeing phonons with neutrons
 
@@ -412,7 +412,7 @@ $$
 The peak at $-\omega_j$, where a phonon is absorbed, has $\bar n_j$ instead of $\bar n_j+1$. It vanishes at low temperature, where no phonons are present. The formula leads to three rules:
 
 * The factor $Q\cdot e$ selects atoms that move along $Q$. A transverse wave is invisible when $Q$ is parallel to $q$.
-* The phases $e^{-iQ\cdot x}$ describe interference between the atoms of a cell. Where the Bragg peak at $G$ is strong, all atoms scatter in phase, and the acoustic modes nearby are strong. Where the Bragg peak is forbidden, only modes in which the atoms move against each other are visible.
+* The phases $e^{-iQ\cdot x}$ describe interference between the atoms of a cell. In a long acoustic wave all atoms of a cell move together. Its amplitude near $G$ then contains the same sum over atoms as the Bragg peak at $G$. The acoustic modes are strong near a strong peak and weak near a forbidden one, where mainly modes with relative motion of the atoms are visible.
 * The **Debye–Waller factor** $e^{-W}$ reduces the intensity at large $Q$, because the thermal motion weakens the interference.
 
 We follow the longitudinal waves of the diamond model along $Q=(h,0,0)$, in units of $2\pi/a$ of the cubic cell:

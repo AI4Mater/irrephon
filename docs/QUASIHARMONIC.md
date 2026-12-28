@@ -16,7 +16,7 @@ $$
 
 $V$ is the energy per primitive cell with the atoms at rest, and $h$ is Planck's constant. The phonons are harmonic in each strained cell, but their frequencies depend on the strain. Without stress the crystal has the strain at which $F$ is smallest.
 
-**Symmetry reduces the work.** A strain and its image under an operation of the point group have the same energy and the same free energy. Expanded in powers of the strain, both functions therefore contain only polynomials that the point group leaves unchanged. A cubic crystal has $1$, $3$, $6$ and $11$ independent ones at orders $1$ to $4$. Without symmetry there would be $6$, $21$, $56$ and $126$. `design_strains` looks for a small set of strains that determines them all. A calculated stress has six components and an energy is one number, so stresses need fewer cells. For all orders up to four, a cubic crystal needs $13$ cells with stresses and $45$ with energies.
+**Symmetry reduces the work.** A strain and its image under an operation of the point group have the same energy and the same free energy. Expanded in powers of the strain, both functions therefore contain only polynomials that the point group leaves unchanged. A cubic crystal with all rotations and mirrors of the cube, such as rocksalt, has $1$, $3$, $6$ and $11$ independent ones at orders $1$ to $4$. Without symmetry there would be $6$, $21$, $56$ and $126$. `design_strains` looks for a small set of strains that determines them all. A calculated stress has six components and an energy is one number, so stresses need fewer cells. For all orders up to four, such a cubic crystal needs $13$ cells with stresses and $45$ with energies.
 
 ## Example
 
@@ -76,7 +76,7 @@ static elastic constants in GPa
 
 The misfit measures the terms above fourth order. It decreases rapidly with the amplitude. Order four needs at least two amplitudes.
 
-The second step is the phonons. Their free energy is one number for each cell, so this design uses `source="energy"`. Second order in the strain is the default of `Quasiharmonic`.
+The second step is the phonons. Their free energy is one number for each cell, so this design uses `source="energy"`. `Quasiharmonic` fits it to second order in the strain by default, and to fourth order if you pass a [`StrainExpansion`](#expansion-of-the-force-constants-in-the-strain) instead of a list of models.
 
 ```python
 from irrephon import Quasiharmonic
@@ -190,6 +190,6 @@ For the phonons, build each strained cell, plan its harmonic calculation with `d
 
 ## Limits
 
-The phonons are harmonic at each strain. The method does not include the shifts and widths of the phonons due to their interactions, which grow with temperature. It needs real frequencies in every strained cell and stops at an unstable mode.
+The phonons are harmonic at each strain. The method does not include the shifts and widths of the phonons due to their interactions, which grow with temperature. It needs real frequencies in every strained cell. It stops if any mode other than the three acoustic ones at $\Gamma$ is unstable or below `cutoff`.
 
 `python -m benchmarks.reproduce_quasiharmonic` starts from the derivatives of $\mathrm{ThO_2}$ printed in the paper and calculates the lattice parameter and the adiabatic elastic constants at $0$ and $300\ \mathrm{K}$. For three density functionals the lattice parameters agree with the printed ones within $0.001\ \mathrm{Å}$ and the elastic constants within $1\ \mathrm{GPa}$.

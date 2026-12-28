@@ -323,8 +323,10 @@ $$
 with one Hermitian block $\phi^{(\alpha)}$ of size $m_\alpha\times m_\alpha$ per irrep, repeated for each of the $\ell_\alpha$ partners. Three facts follow.
 
 * Every phonon belongs to an irrep and is at least $\ell_\alpha$-fold degenerate.
-* If $m_\alpha=1$, symmetry alone determines the displacement pattern of the mode.
-* If $m_\alpha>1$, the mode is a combination of the $m_\alpha$ copies that depends on the force constants. The entries of the block are the second-order irreducible derivatives.
+* If $m_\alpha=1$, symmetry alone determines the space of the $\ell_\alpha$ patterns of the mode. For $\ell_\alpha=1$ this is a single pattern. For $\ell_\alpha>1$ every combination of the partners is also a mode.
+* If $m_\alpha>1$, the mode is a combination of the $m_\alpha$ copies. The combination depends on the force constants and, after division by $\sqrt{m_\kappa m_{\kappa'}}$, on the masses. At $\Gamma$ the uniform translations are fixed in advance.
+
+The entries of the blocks are the second-order irreducible derivatives.
 
 **Time reversal.** The equations of motion do not change when time is reversed. Time reversal maps $q$ to $-q$ and conjugates the amplitudes. Combined with a spatial operation that maps $-q$ to $q$, it can make the block $\phi^{(\alpha)}$ real. The block then has $m_\alpha(m_\alpha+1)/2$ parameters instead of the $m_\alpha^2$ of a complex Hermitian matrix. Time reversal can also join two irreps into one degenerate set, as in the [screw axis](nonsymmorphic.md#unfolding-a-screw-axis). The code handles these cases.
 

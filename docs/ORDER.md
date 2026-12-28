@@ -146,7 +146,19 @@ largest error before 0.009
 largest error after  0.0
 ```
 
-The other derivatives keep their bundled values. Write the calculations with `write_order_inputs(again, folder, holdout_seed=None)`. They are static calculations, since only the energy is needed. Some derivatives contribute to every energy together with others of the same wavevector. `design_lone` then stops and names the ones to select as well.
+The other derivatives keep their bundled values. With a DFT program, use the same functions as for any other plan. `holdout_seed=None` is required, because the other derivatives would also contribute to a holdout, and two steps need `select=False`:
+
+```python
+from irrephon import fit_order_manifest, write_order_inputs
+
+steps = [0.01, 0.02]
+write_order_inputs(again, "again", steps, holdout_seed=None)
+# Run a static calculation in every folder.
+result = fit_order_manifest(again, "again", steps, holdout_seed=None, select=False)
+hybrid = again.replace(bundled, result.fit)
+```
+
+Only the energies are needed. Some derivatives contribute to every energy together with others of the same wavevector. `design_lone` then stops and names the ones to select as well.
 
 ### Finite differences and extrapolation
 
@@ -160,7 +172,7 @@ With four or more steps, `quadratic_tail` fits $a+bh^2$ to each component of the
 | `select=False` | All steps. Required with fewer than four steps. A single step is used without extrapolation |
 | `select=False, weight_by_step=True` | All steps, with squared residuals weighted by $h^{2r}$. This suits a force error that does not depend on the step |
 
-**Tolerances.** The fit warns if the relative residual of a pattern exceeds $1\%$ and raises an error above $10\%$. Forces that vanish by symmetry contain only noise, and their relative residual is large. To avoid false alarms, pass `force_atol`, the uncertainty of a force component in $\mathrm{eV}/\mathrm{Å}$. The code calculates how this uncertainty propagates through the differences and the extrapolation, and applies the limits only to residuals above it. For `plan.fit`, pass `response_atol` in $\mathrm{eV}/\mathrm{Å}^N$. The tolerances do not change the fitted values.
+**Tolerances.** The fit warns if the relative residual of a pattern exceeds $1\%$ and raises an error above $10\%$. Forces that vanish by symmetry contain only noise, and their relative residual is large. To avoid false alarms, pass `force_atol`, the uncertainty of one input value: a force component in $\mathrm{eV}/\mathrm{Å}$, an energy in $\mathrm{eV}$ or a force constant in $\mathrm{eV}/\mathrm{Å}^2$. The code calculates how this uncertainty propagates through the differences and the extrapolation, and applies the limits only to residuals above it. For `plan.fit`, pass `response_atol` in $\mathrm{eV}/\mathrm{Å}^N$. The tolerances do not change the fitted values.
 
 ## Calculations with VASP, LAMMPS or Quantum ESPRESSO
 
@@ -260,6 +272,6 @@ $$
 \text{ratio}=\frac{\|\mathtt{noise\_gain}\|_2\;\mathtt{force\_atol}}{\|\mathtt{coefficients}\|_2}.
 $$
 
-It is the relative error due to noise if `force_atol` is the standard deviation of a force component. A value above $0.1$ gives a warning, even if the residual is small. Without `force_atol` it is `None`.
+If `force_atol` is the standard deviation of independent errors, this is the expected relative error due to noise. The error of a particular fit can differ from it. A value above $0.1$ gives a warning, even if the residual is small. Without `force_atol` it is `None`.
 
 A small residual, a small noise ratio and a good prediction of the holdout together show that the fit describes the forces in this supercell. They do not test the [range of the interactions](theory/3-measurement.md#truncation-of-the-mesh), which needs a second mesh.

@@ -27,7 +27,7 @@ At $\Gamma$ the frequencies of a polar crystal depend on the direction of approa
 
 ## Branches along a path
 
-`band_structure` returns one `BandSegment` for each straight piece of a path. Every column of `frequencies` is one branch, also through crossings. [Chapter 2](theory/2-symmetry.md#following-a-branch) explains the method.
+`band_structure` returns one `BandSegment` for each straight piece of a path. A column of `frequencies` follows one branch through crossings with branches of other irreps. Branches of the same irrep are sorted by frequency, so columns exchange their patterns if two of them cross by accident. [Chapter 2](theory/2-symmetry.md#following-a-branch) explains the method.
 
 ```python
 from irrephon import band_structure
@@ -80,7 +80,7 @@ The free energy and the energy include the zero-point part. `displacements` hold
 
 * **Volume.** All values belong to the fixed cell of the force constants. For thermal expansion see [this guide](QUASIHARMONIC.md).
 * **Mesh.** The three acoustic modes at $\Gamma$ have zero frequency and are left out. Their share vanishes as the mesh grows, slowest for the displacements, whose error at $T>0$ falls as the inverse of the mesh division in three dimensions. Compare two meshes. In a sheet or a chain the harmonic displacements at $T>0$ grow without limit as the mesh is refined.
-* **Soft and unstable modes.** Modes below `cutoff`, by default $0.01\ \mathrm{THz}$, are left out, with a warning if they are not the acoustic ones. An unstable mode raises an error, since it has no harmonic free energy.
+* **Soft and unstable modes.** Imaginary frequencies are counted as negative. Modes between $-$`cutoff` and `cutoff`, by default $0.01\ \mathrm{THz}$, are left out, with a warning if there are more than the three acoustic ones at $\Gamma$. A frequency below $-$`cutoff` raises an error, since the mode has no harmonic free energy.
 
 ## Neutron intensities
 
