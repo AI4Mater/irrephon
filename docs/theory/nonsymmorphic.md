@@ -6,10 +6,10 @@
 
 A space group is **symmorphic** if, for some choice of origin, every translation $w$ is a lattice vector. In a nonsymmorphic group some operations contain a fractional translation that no choice of origin removes, as in a screw axis or a glide plane. Rocksalt is symmorphic and diamond is not.
 
-Do a glide twice. The reflections cancel, but the two half steps add up to a full lattice vector $T$. For a wave at $q$ this is not the identity but the phase $e^{-2\pi iq\cdot T}$. In general
+Do a glide twice. The reflections cancel, but the two half steps add up to a full lattice vector $L$. For a wave at $q$ this is not the identity but the phase $e^{-2\pi iq\cdot L}$. In general
 
 $$
-\Gamma_q(g)\,\Gamma_q(h)=e^{-2\pi iq\cdot T(g,h)}\,\Gamma_q(gh) .
+\Gamma_q(g)\,\Gamma_q(g')=e^{-2\pi iq\cdot L(g,g')}\,\Gamma_q(gg') .
 $$
 
 The matrices multiply like the operations only up to a phase. Such a representation is called **projective**. Books on lattice dynamics often say **multiplier representation** or ray representation, and call the phase the **multiplier**.
@@ -84,9 +84,9 @@ Do both, in either order:
 
 ![Inversion and glide of rutile applied in the two possible orders end one cell diagonal apart](../_static/rutile_orders.svg)
 
-*Rutile seen along $z$. The same atom is moved by the inversion and the glide. The two orders end at equivalent atoms that differ by the lattice vector $T=(1,1,1)$.*
+*Rutile seen along $z$. The same atom is moved by the inversion and the glide. The two orders end at equivalent atoms that differ by the lattice vector $L=(1,1,1)$.*
 
-First $\mathcal I$, then $g$ gives $(x+\frac12,\,-y+\frac12,\,-z+\frac12)$. The other order gives $(x-\frac12,\,-y-\frac12,\,-z-\frac12)$. The difference is $T=(1,1,1)$, and a wave at $X$ changes by $e^{-2\pi i\,X\cdot T}=-1$ over this distance. The two matrices anticommute, and by the argument above no irrep of dimension one exists. At $\Gamma$ the phase is $+1$ and one-dimensional irreps are allowed.
+First $\mathcal I$, then $g$ gives $(x+\frac12,\,-y+\frac12,\,-z+\frac12)$. The other order gives $(x-\frac12,\,-y-\frac12,\,-z-\frac12)$. The difference is $L=(1,1,1)$, and a wave at $X$ changes by $e^{-2\pi i\,X\cdot L}=-1$ over this distance. The two matrices anticommute, and by the argument above no irrep of dimension one exists. At $\Gamma$ the phase is $+1$ and one-dimensional irreps are allowed.
 
 How many different doublets are there? The mirror $m_z$ has no translation here and commutes with all eight operations at $X$. By Schur's lemma it is $+1$ or $-1$ on a whole irrep. All atoms lie on mirror planes, at $z=0$ or $z=\frac12$. Motion in the plane is therefore even, and motion along $z$ is odd:
 
@@ -154,7 +154,7 @@ Maradudin and Vosko, Warren and Worlton, and Eckold describe nonsymmorphic cryst
 
 $$
 T_q(g)=e^{2\pi i\,q\cdot w}\,\Gamma_q(g),\qquad
-T_q(g)\,T_q(h)=e^{2\pi i\,(q-W_g^{\mathsf T}q)\cdot w_h}\;T_q(gh) .
+T_q(g)\,T_q(g')=e^{2\pi i\,(q-W_g^{\mathsf T}q)\cdot w_{g'}}\;T_q(gg') .
 $$
 
 The factor in the second equation is the multiplier. It is one in two cases. In a symmorphic group all $w$ vanish for a suitable origin. And for $q$ *inside* the Brillouin zone every operation of the little group returns exactly $q$, so $q-W_g^{\mathsf T}q=0$. Only on the zone boundary can this difference be a reciprocal lattice vector. The result is a useful rule: **multipliers matter only for nonsymmorphic groups on the zone boundary.** Elsewhere the irreps are those of an ordinary point group, times the factor $e^{-2\pi i\,q\cdot w}$.
@@ -163,7 +163,7 @@ The factor in the second equation is the multiplier. It is one in two cases. In 
 
 ```python
 def multipliers(q):
-    """Size of the little group and all phases in T(g) T(h) = phase * T(gh)."""
+    """Size of the little group and all phases in T(g) T(g') = phase * T(gg')."""
     little = []
     for g in operations:
         difference = g.rotation.T @ q - q
@@ -211,6 +211,6 @@ Show that $ab=-ba$ for invertible matrices $a,b$ requires an even dimension.
 <details>
 <summary>Solution</summary>
 
-Take determinants: $\det a\det b=(-1)^d\det b\det a$. This requires $(-1)^d=1$, so $d$ is even.
+Take determinants: $\det a\det b=(-1)^\ell\det b\det a$ for matrices of dimension $\ell$. This requires $(-1)^\ell=1$, so $\ell$ is even.
 
 </details>

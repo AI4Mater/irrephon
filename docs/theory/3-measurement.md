@@ -96,11 +96,11 @@ Interactive figure. Build the manual and open this page in a browser to use it.
 
 Fu et al. (2019) introduced these names. In `design_order` the option is `overbundle`. It is on for harmonic force constants and off at higher orders unless you ask for it. [Bandi and Marianetti (2023)](https://doi.org/10.1103/PhysRevB.107.174302) write BID for HS-BID, and LID$_0$ or LID$_1$ for LID with energies or forces, which are `derivative=0` and `derivative=1` here.
 
-For phonons they also predict the number of patterns without a computer search. Suppose an irrep $\alpha$ of dimension $\ell_\alpha$ occurs $a_\alpha$ times at $\mathbf q$. Different irreps do not couple, so one pattern can contain all of them. Copies of the same irrep do couple, but copies placed on different partners can still share a pattern. The wavevector therefore needs
+For phonons they also predict the number of patterns without a computer search. Suppose an irrep $\alpha$ of dimension $\ell_\alpha$ occurs $m_\alpha$ times at $q$. Different irreps do not couple, so one pattern can contain all of them. Copies of the same irrep do couple, but copies placed on different partners can still share a pattern. The wavevector therefore needs
 
-$$N_m=\max_\alpha\left\lceil\frac{a_\alpha}{\ell_\alpha}\right\rceil$$
+$$N_m=\max_\alpha\left\lceil\frac{m_\alpha}{\ell_\alpha}\right\rceil$$
 
-patterns. If a symmetry operation takes $\mathbf q$ to a different wavevector $-\mathbf q$, the cosine and sine waves act as two more partners and $\ell_\alpha$ becomes $2\ell_\alpha$. At $\Gamma$ the three uniform translations are left out of $a_\alpha$. Adding the counts of all wavevectors in the irreducible zone gives plain HS-BID.
+patterns. If a symmetry operation takes $q$ to a different wavevector $-q$, the cosine and sine waves act as two more partners and $\ell_\alpha$ becomes $2\ell_\alpha$. At $\Gamma$ the three uniform translations are left out of $m_\alpha$. Adding the counts of all wavevectors in the irreducible zone gives plain HS-BID.
 
 LID patterns are real standing waves made from a wave and its complex conjugate. They excite single partners of the irreps.
 

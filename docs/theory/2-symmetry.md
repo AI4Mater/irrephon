@@ -20,29 +20,29 @@ A finite group of atoms shows all the ideas without wavevectors. Our example is 
 
 A **symmetry operation** $g$ maps the molecule at rest onto itself. The triangle has six: the identity, rotations by $120^\circ$ and $240^\circ$, and three mirrors. They form the point group $C_{3v}$.
 
-Apply $g$ to the displaced molecule. Atom $j$ goes to the site of an equivalent atom $i=g(j)$, and its displacement is rotated by the $2\times2$ matrix $R(g)$. The new displacement vector is $\Gamma(g)u$ with
+Apply $g$ to the displaced molecule. Atom $\kappa$ goes to the site of an equivalent atom, written $g\kappa$, and its displacement is rotated by the $2\times2$ matrix $\mathsf R$ of the operation. The new displacement vector is $\Gamma(g)u$. The matrix $\Gamma(g)$ has one $2\times2$ block for every pair of atoms:
 
 $$
-\Gamma(g)_{i\alpha,j\beta}=\begin{cases}R(g)_{\alpha\beta}&\text{if }i=g(j),\\0&\text{otherwise.}\end{cases}
+\Gamma(g)_{\kappa',\kappa}=\begin{cases}\mathsf R&\text{if }\kappa'=g\kappa,\\0&\text{otherwise.}\end{cases}
 $$
 
-If $gh$ denotes $h$ followed by $g$, then $\Gamma(g)\Gamma(h)=\Gamma(gh)$. Matrices that multiply like the operations are a **representation** of the group. This one, built on the atomic displacements, is the **mechanical representation**.
+If $gg'$ denotes $g'$ followed by $g$, then $\Gamma(g)\Gamma(g')=\Gamma(gg')$. Matrices that multiply like the operations are a **representation** of the group. This one, built on the atomic displacements, is the **mechanical representation**.
 
 ### Irreducible representations
 
-A **displacement pattern** is a normalized vector $p$ that gives every atom a displacement. Six orthonormal patterns form a basis, and any displacement is a sum $u=\sum_jc_jp_j$ with amplitudes $c_j$. We look for the basis in which all six matrices $\Gamma(g)$ are as simple as possible.
+A **displacement pattern** is a normalized vector $p$ that gives every atom a displacement. Six orthonormal patterns form a basis, and any displacement is a sum $u=\sum_jh_jp_j$ with amplitudes $h_j$. We look for the basis in which all six matrices $\Gamma(g)$ are as simple as possible.
 
-A set of patterns is **invariant** if every operation turns each of them into a linear combination of the same set. It is **irreducible** if no basis splits it into smaller invariant sets. For an irreducible set $p_1,\ldots,p_d$,
+A set of patterns is **invariant** if every operation turns each of them into a linear combination of the same set. It is **irreducible** if no basis splits it into smaller invariant sets. For an irreducible set $p_1,\ldots,p_\ell$,
 
 $$
-\Gamma(g)\,p_\lambda=\sum_{\mu=1}^dp_\mu\,\rho_{\mu\lambda}(g).
+\Gamma(g)\,p_\nu=\sum_{\mu=1}^{\ell}p_\mu\,\rho_{\mu\nu}(g).
 $$
 
-The matrices $\rho(g)$ are an **irreducible representation**, or **irrep**, of dimension $d$, and the patterns are its **partners**. Two sets that transform with the same matrices belong to the same irrep.
+The matrices $\rho(g)$ are an **irreducible representation**, or **irrep**, of dimension $\ell$, and the patterns are its **partners**. Two sets that transform with the same matrices belong to the same irrep.
 
 The six displacements of the triangle split into four irreducible sets:
 
-| Set | Irrep | $d$ | Behaviour |
+| Set | Irrep | $\ell$ | Behaviour |
 |---|---|---|---|
 | Breathing | $A_1$ | 1 | Unchanged by all operations |
 | Rotation of the molecule | $A_2$ | 1 | Unchanged by rotations, reversed by mirrors |
@@ -59,7 +59,7 @@ In this basis every $\Gamma(g)$ is block diagonal with blocks of size 1, 1, 2 an
 Interactive figure. Build the manual and open this page in a browser to use it.
 </div>
 
-*An operation moves every atom to its new corner and rotates its displacement. The numbers are the amplitudes $c_j$ before and after.*
+*An operation moves every atom to its new corner and rotates its displacement. The numbers are the amplitudes $h_j$ before and after.*
 
 **Try it.** Apply each operation to breathing, to rotation and to a partner of $E$. Then start from one displaced atom. The amplitudes of the two partners mix, but nothing is exchanged between different irreps.
 
@@ -132,7 +132,7 @@ The harmonic energy is $V=\frac12u^T\Phi u$. It is the same for $u$ and $\Gamma(
 
 One symmetric $m_\alpha\times m_\alpha$ block is left per irrep. In the triangle, $A_1$ has one number, $A_2$ one and $E$ three, five instead of the 21 of a general symmetric matrix. A free molecule has fewer still, because translations and rotations cost no energy. Only breathing and the $E$ vibration remain, with *one number each*.
 
-For springs of stiffness $K$ between the atoms, these numbers follow from the bond lengths. In the normalized breathing pattern each atom moves outwards by $1/\sqrt3$, and each of the three bonds becomes longer by 1. The second derivative of the energy is $3K$, so $\omega^2_{A_1}=3K/m$ for atoms of mass $m$. In the same way $\omega^2_E=3K/2m$. The second frequency occurs twice. In general, the **degeneracy** of a level is the dimension of its irrep. With $K=m=1$:
+For springs of stiffness $K$ between the atoms, these numbers follow from the bond lengths. In the normalized breathing pattern each atom moves outwards by $1/\sqrt3$, and each of the three bonds becomes longer by 1. The second derivative of the energy is $3K$, so $\omega^2_{A_1}=3K/m_\kappa$ for atoms of mass $m_\kappa$. In the same way $\omega^2_E=3K/2m_\kappa$. The second frequency occurs twice. In general, the **degeneracy** of a level is the dimension of its irrep. With $K=m_\kappa=1$:
 
 ```python
 springs = np.zeros((6, 6))
@@ -189,7 +189,7 @@ $$
 
 The combination $3x^2y-y^3$ is also the first term in Eq. (24) of Fu's paper on graphene. The optical vibration of graphene at $\Gamma$ transforms in the same way under rotations by $120^\circ$.
 
-The second derivatives $m\omega^2_{A_1}$ and $m\omega_E^2$ and the third derivatives $d_1$, $d_2$ and $d_3$ are the **irreducible derivatives** of the triangle. They are found in two steps: *sort the patterns by irrep, then count the products that contain the identity irrep.* A crystal is treated in the same way.
+The second derivatives $m_\kappa\omega^2_{A_1}$ and $m_\kappa\omega_E^2$ and the third derivatives $d_1$, $d_2$ and $d_3$ are the **irreducible derivatives** of the triangle. They are found in two steps: *sort the patterns by irrep, then count the products that contain the identity irrep.* A crystal is treated in the same way.
 
 ## Part II: a crystal
 
@@ -309,7 +309,7 @@ From here on, everything found for the triangle applies to the little group. The
 $$
 \Gamma_q\cong\bigoplus_\alpha m_\alpha\,\alpha,\qquad
 m_\alpha=\frac1{|G_q|}\sum_{g\in G_q}\chi_\alpha(g)^*\,\mathrm{Tr}\,\Gamma_q(g),\qquad
-\sum_\alpha m_\alpha d_\alpha=3n_a .
+\sum_\alpha m_\alpha\ell_\alpha=3n_a .
 $$
 
 The first formula says "block diagonal, with $m_\alpha$ copies of irrep $\alpha$". The last one counts the displacement components.
@@ -317,12 +317,12 @@ The first formula says "block diagonal, with $m_\alpha$ copies of irrep $\alpha$
 By [Schur's lemma](linear-algebra.md#symmetries-that-do-not-commute), the force-constant matrix in a symmetry-adapted basis is
 
 $$
-\Phi(q)\cong\bigoplus_\alpha \phi^{(\alpha)}\otimes \mathbf 1_{d_\alpha},
+\Phi(q)\cong\bigoplus_\alpha \phi^{(\alpha)}\otimes \mathbf 1_{\ell_\alpha},
 $$
 
-with one Hermitian block $\phi^{(\alpha)}$ of size $m_\alpha\times m_\alpha$ per irrep, repeated for each of the $d_\alpha$ partners. Three facts follow.
+with one Hermitian block $\phi^{(\alpha)}$ of size $m_\alpha\times m_\alpha$ per irrep, repeated for each of the $\ell_\alpha$ partners. Three facts follow.
 
-* Every phonon belongs to an irrep and is at least $d_\alpha$-fold degenerate.
+* Every phonon belongs to an irrep and is at least $\ell_\alpha$-fold degenerate.
 * If $m_\alpha=1$, symmetry alone fixes the displacement pattern. No calculation of forces is needed to know how the atoms move.
 * If $m_\alpha>1$, patterns of the same type mix, and the forces decide how. The entries of the block are the second-order irreducible derivatives.
 
@@ -331,15 +331,15 @@ with one Hermitian block $\phi^{(\alpha)}$ of size $m_\alpha\times m_\alpha$ per
 <details>
 <summary>How time reversal acts, in more detail (can be skipped on first reading)</summary>
 
-Let $S$ be an operation that takes $-q$ to $q$, and let $K_0$ denote complex conjugation. From $\Phi(-q)=\Phi(q)^*$ follows
+Let $g$ be an operation that takes $-q$ to $q$, and let $K_0$ denote complex conjugation. From $\Phi(-q)=\Phi(q)^*$ follows
 
 $$
-\Gamma_q(S)\,\Phi(q)^*\,\Gamma_q(S)^\dagger=\Phi(q) .
+\Gamma_q(g)\,\Phi(q)^*\,\Gamma_q(g)^\dagger=\Phi(q) .
 $$
 
-In words, $\Gamma_q(S)\,K_0$ commutes with $\Phi(q)$: first conjugate, then apply $S$. This is one more symmetry, on top of the little group. Two examples show what it does.
+In words, $\Gamma_q(g)\,K_0$ commutes with $\Phi(q)$: first conjugate, then apply $g$. This is one more symmetry, on top of the little group. Two examples show what it does.
 
-* **Every atom is a centre of inversion,** as in rocksalt. Take $S$ to be the inversion. It moves no atom to another site, and the matrix with the phase at the atomic positions, $e^{-2\pi i\,q\cdot x_\kappa}\,\Phi_{\kappa\kappa'}(q)\,e^{2\pi i\,q\cdot x_{\kappa'}}$, is real at *every* $q$.
+* **Every atom is a centre of inversion,** as in rocksalt. Take $g$ to be the inversion. It moves no atom to another site, and the matrix with the phase at the atomic positions, $e^{-2\pi i\,q\cdot x_\kappa}\,\Phi_{\kappa\kappa'}(q)\,e^{2\pi i\,q\cdot x_{\kappa'}}$, is real at *every* $q$.
 * **The tetragonal crystal of the [example below](#example-a-crystal-by-hand)** at $q=(h,0,0)$. The mirror $m_y$ keeps $q$ and forbids the $xy$ and $yz$ entries for atom 1. The $xz$ entry may still be any complex number. The half turn takes $-q$ to $q$ and reverses the sign of this entry. Together with the conjugation it requires $\Phi_{xz}=-\Phi_{xz}^*$, so the entry is purely imaginary:
 
 $$
@@ -399,7 +399,7 @@ A $2\times2\times2$ mesh of rocksalt therefore needs $1+4+6=11$ numbers at secon
 <img src="../_static/schur.svg" alt="Rocksalt force-constant matrix at X in the Cartesian basis versus the block-diagonal symmetry-adapted basis.">
 </div>
 
-*Left: the $6\times 6$ Cartesian force-constant matrix $\Phi(q)$ of rocksalt. Middle: the same matrix in the symmetry-adapted basis $U^\dagger\Phi(q)U = \bigoplus_\alpha \phi^{(\alpha)}\otimes\mathbf{1}_{d_\alpha}$. Right: frequencies and $\mathrm{Na}/\mathrm{Cl}$ eigenvector shares.*
+*Left: the $6\times 6$ Cartesian force-constant matrix $\Phi(q)$ of rocksalt. Middle: the same matrix in the symmetry-adapted basis $U^\dagger\Phi(q)U = \bigoplus_\alpha \phi^{(\alpha)}\otimes\mathbf{1}_{\ell_\alpha}$. Right: frequencies and $\mathrm{Na}/\mathrm{Cl}$ eigenvector shares.*
 
 **Try it.** At $L$ every multiplicity is one. Changing $d_1$ or $d_2$ shifts the frequencies and never the patterns. At $X$ the multiplicities are two. Drag the coupling $d_{12}$ and watch Na and Cl mix in the longitudinal block, while the two transverse blocks (teal) stay identical.
 
@@ -514,7 +514,7 @@ print(sorted((d, m) for _, d, m in report["irreps"]), report["n_irreducible_deri
 The patterns themselves come from a **projection operator**. Take any displacement, apply all operations to it, and add the results with the characters as weights:
 
 $$
-P^{(\alpha)}=\frac{d_\alpha}{|G_q|}\sum_{g\in G_q}\chi_\alpha(g)^*\,\Gamma_q(g) .
+P^{(\alpha)}=\frac{\ell_\alpha}{|G_q|}\sum_{g\in G_q}\chi_\alpha(g)^*\,\Gamma_q(g) .
 $$
 
 Everything that does not belong to $\alpha$ cancels. For example, start with atom 3 moving along $x$. Written with $x_3$ for this displacement, $A_1$ gives
@@ -533,7 +533,7 @@ The eight atoms move together, each arrow being the image of the first. Repeat t
 
 **Try it.** Start from $z_1$ and go through all irreps: only $A_1$ survives. Start from $x_1$: only $E$ survives. Then start from $x_3$ and compare $A_1$, $A_2$, $B_1$ and $B_2$. All of them leave atoms 1 and 2 at rest.
 
-For a two-dimensional irrep the characters do not separate the partners. Replacing $\chi_\alpha(g)$ by the diagonal matrix element $\tau^{(\alpha)}_{\lambda\lambda}(g)$ gives partner $\lambda$ alone. The figure does this for $E$.
+For a two-dimensional irrep the characters do not separate the partners. Replacing $\chi_\alpha(g)$ by the diagonal matrix element $\rho^{(\alpha)}_{\mu\mu}(g)$ gives partner $\mu$ alone. The figure does this for $E$.
 
 ### Following a branch
 
@@ -542,7 +542,7 @@ A calculation returns the frequencies at each $q$ in ascending order. To draw br
 **From a point to a line.** A step away from $\Gamma$ breaks some of the operations. The little group of the line is a subgroup of that of the point, and one irrep $\alpha$ of the point can fall apart into several irreps $\beta$ of the line. The number of times each occurs is found by counting with characters over the smaller group:
 
 $$
-c_\beta=\frac1{|G_{\rm line}|}\sum_{g\in G_{\rm line}}\chi_\beta(g)^*\,\chi_\alpha(g).
+m_\beta=\frac1{|G_{\rm line}|}\sum_{g\in G_{\rm line}}\chi_\beta(g)^*\,\chi_\alpha(g).
 $$
 
 These rules are called **compatibility relations**. For rocksalt they can be read from the dimensions alone:
@@ -795,7 +795,7 @@ The first three lines are the special directions of the figure. The number of va
 
 **3.** The mirror reverses $x$ and keeps $b$ and $y$, so $b\,xy$ changes sign.
 
-**4.** The two irreps of the line are even ($+1$) and odd ($-1$) under the mirror. The counting gives $c_\pm=\frac12(1\cdot2\pm1\cdot0)=1$, so the pair splits into one even and one odd branch.
+**4.** The two irreps of the line are even ($+1$) and odd ($-1$) under the mirror. The counting gives $m_\pm=\frac12(1\cdot2\pm1\cdot0)=1$, so the pair splits into one even and one odd branch.
 
 </details>
 

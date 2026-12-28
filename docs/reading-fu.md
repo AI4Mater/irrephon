@@ -101,9 +101,9 @@ The last column uses the graphene supercell $\hat{\mathbf S}_K$ with three primi
 | $\tilde G_q$ | Little group of $q$ | $G_q$ | §II C |
 | $\tilde s_q$, $\tilde s_{BZ}$ | Star of $q$, and the set of all stars | star | §II C |
 | $\tilde q_{IBZ}$ | One wavevector from each star | representatives of the mesh | §II C |
-| $\alpha$, $a$ | Name of an irrep, and one of its rows | irrep, partner | §II E |
+| $\alpha$, $a$ | Name of an irrep, and one of its rows | irrep $\alpha$, partner $\mu$ | §II E |
 | $\mathcal U_q$ | List of the irreps of the displacements at $q$. Repeated irreps are listed repeatedly. | `symmetry_report(crystal, q)["irreps"]` | (19) |
-| $a_q^\alpha$ | How often irrep $\alpha$ occurs at $q$ | multiplicity in the same output | (44) |
+| $a_q^\alpha$ | How often irrep $\alpha$ occurs at $q$ | $m_\alpha$, multiplicity in the same output | (44) |
 
 ### Products of waves
 

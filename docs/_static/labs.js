@@ -1660,9 +1660,9 @@ if (typeof document !== "undefined") (() => {
         draw(g, "rect", { x: 572, y: y + 4, width: 138, height: 14, rx: 3, fill: ORANGE });
         draw(g, "rect", { x: 572, y: y + 4, width: 138 * m.naShare, height: 14, rx: 3, fill: BLUE });
         lab.tag(572, y + 30, `\\(\\mathrm{Na}\\ ${Math.round(100 * m.naShare)}\\%\\)`, "left muted");
-        lab.tag(710, y + 30, `\\(d_\\alpha = ${m.deg}\\)`, "right muted");
+        lab.tag(710, y + 30, `\\(\\ell_\\alpha = ${m.deg}\\)`, "right muted");
       });
-      lab.tag(302, 294, "Blue: positive, orange: negative; outlined blocks are irrep sectors \\(\\phi^{(\\alpha)} \\otimes \\mathbf{1}_{d_\\alpha}\\).", "muted");
+      lab.tag(302, 294, "Blue: positive, orange: negative; outlined blocks are irrep sectors \\(\\phi^{(\\alpha)} \\otimes \\mathbf{1}_{\\ell_\\alpha}\\).", "muted");
       lab.renderTags();
       const summary = point === "Gamma"
         ? `\\(\\Phi(\\Gamma)\\cong \\phi^{(T_{1u})}\\otimes\\mathbf{1}_3\\): \\(1\\) optical derivative (uniform translations vanish).`
@@ -2272,7 +2272,7 @@ if (typeof document !== "undefined") (() => {
 
       // Right panel: weights table + symbolic result + sparsity blocks of 30x30 U
       const rx = 360;
-      lab.tag(rx, 24, `Weights \\(\\tau^{(${res.info.label})}_{\\lambda\\lambda}(g)\\) across \\(4mm\\)`, "left bold");
+      lab.tag(rx, 24, `Weights \\(\\rho^{(${res.info.label})}_{\\mu\\mu}(g)\\) across \\(4mm\\)`, "left bold");
       res.ops.forEach((op, i) => {
         const bx = rx + i * 42, w = res.info.weights[i];
         const fill = w > 0 ? "#e3f0fd" : w < 0 ? "#fdeae0" : "#f2f4f7";
@@ -2287,7 +2287,7 @@ if (typeof document !== "undefined") (() => {
         fill: res.vanishes ? "#fff5f0" : "#f5faf8", stroke: res.vanishes ? ORANGE : AQUA, "stroke-width": 1.4 });
       const axisName = ["x", "y", "z"][axisIdx];
       let symFormula = `P^{(${res.info.label})}\\,${axisName}_{${atomIdx + 1}} = 0`;
-      lab.tag(rx + 12, activeBoxY + 22, `Irrep \\(${res.info.label}\\): dim \\(d=${res.info.dim}\\), multiplicity \\(m=${res.info.mult}\\)`, "left bold");
+      lab.tag(rx + 12, activeBoxY + 22, `Irrep \\(${res.info.label}\\): dimension \\(\\ell=${res.info.dim}\\), multiplicity \\(m=${res.info.mult}\\)`, "left bold");
       if (res.vanishes) {
         lab.tag(rx + 12, activeBoxY + 52, `\\(P^{(${res.info.label})}\\,${axisName}_{${atomIdx + 1}} = 0\\) `, "left bold");
         lab.tag(rx + 12, activeBoxY + 78, "This seed has zero overlap with the chosen irrep.", "left muted");
@@ -2329,10 +2329,10 @@ if (typeof document !== "undefined") (() => {
       });
       lab.tag(rx + 165, 336, "\\(5 + 3 + 3 + 3 + 8 + 8 = 30\\) coordinates", "muted");
       lab.renderTags();
-      lab.eq(`\\(P^{(\\alpha)}_{\\lambda\\lambda} = \\frac{d_\\alpha}{|G|}\\sum_{g\\in 4mm}\\tau^{(\\alpha)*}_{\\lambda\\lambda}(g)\\,\\Gamma(g),\\qquad ${symFormula}\\)`);
+      lab.eq(`\\(P^{(\\alpha)}_{\\mu\\mu} = \\frac{\\ell_\\alpha}{|G|}\\sum_{g\\in 4mm}\\rho^{(\\alpha)*}_{\\mu\\mu}(g)\\,\\Gamma(g),\\qquad ${symFormula}\\)`);
       lab.say(res.vanishes
         ? `Applying \\(P^{(${res.info.label})}\\) to \\(${axisName}_{${atomIdx + 1}}\\) cancels to zero across the eight operations of \\(4mm\\). In particular, atoms 1 and 2 sit on the fourfold axis and can never move in any \\(A_2\\), \\(B_1\\), or \\(B_2\\) phonon.`
-        : `The projection operator averages \\(\\Gamma(g)\\) over all 8 operations of \\(4mm\\) weighted by \\(\\tau^{(${res.info.label})}(g)\\), turning one local displacement \\(${axisName}_{${atomIdx + 1}}\\) into an exact symmetry coordinate of \\(${res.info.label}\\).`);
+        : `The projection operator averages \\(\\Gamma(g)\\) over all 8 operations of \\(4mm\\) weighted by \\(\\rho^{(${res.info.label})}(g)\\), turning one local displacement \\(${axisName}_{${atomIdx + 1}}\\) into an exact symmetry coordinate of \\(${res.info.label}\\).`);
     };
     lab.update();
   };

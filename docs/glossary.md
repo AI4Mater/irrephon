@@ -8,16 +8,24 @@
 | $x_\kappa$ | Fractional position of atom $\kappa$ | `crystal.frac[k]` |
 | $n_a$ | Atoms per primitive cell | `crystal.n_atoms` |
 | $S$ | Integer supercell matrix, vectors in columns | `mesh`, `supercell` |
+| $R$ | Lattice vector of a cell, in units of $A$ | `cells_in_supercell(S)` |
 | $n$ | Primitive cells in the supercell, $\lvert\det S\rvert$ | `len(model.points)` |
 | $q$ | Reduced wavevector | `q`, rows of `model.points` |
 | $u$ | Displacement, $\mathrm{Å}$ | `u`, `pattern`, `directions` |
-| $h$ | Displacement amplitude that multiplies a pattern, $\mathrm{Å}$ | `step`, `steps` |
+| $p_j$ | Displacement pattern, a normalized displacement of all atoms | `pattern` |
+| $h$, $h_j$ | Displacement amplitude that multiplies a pattern, $\mathrm{Å}$ | `step`, `steps` |
+| $V$ | Potential energy of the periodic sample, $\mathrm{eV}$ | |
 | $N$ | Order of the derivative | `model.order` |
 | $\Phi(q)$ | Harmonic force constants, $\mathrm{eV}/\mathrm{Å}^2$ | `model.force_constants(q)` |
+| $m_\kappa$ | Mass of atom $\kappa$, $\mathrm{amu}$ | `crystal.masses` |
+| $\omega$, $f$ | Angular and cyclic frequency, $\omega=2\pi f$ | frequencies are $f$ in $\mathrm{THz}$ |
+| $e_j$ | Eigenvector of $\mathcal D(q)$ for branch $j$ | |
 | $\mathcal D(q)$ | Dynamical matrix, $\mathrm{eV}/(\mathrm{Å}^2\,\mathrm{amu})$ | `model.dynamical(q)` |
 | $D_{q_1\cdots q_N}$ | Dynamical tensor of order $N$, $\mathrm{eV}/\mathrm{Å}^N$ | `interpolator.tensor(points)` |
 | $d_i$ | Irreducible derivatives, $\mathrm{eV}/\mathrm{Å}^N$ | `fit.coefficients` |
+| $y$ | Measured responses, $y=Cd$ | |
 | $C$ | Design matrix | `plan.matrix` |
+| $s_i$ | Singular values of $C$ | |
 | $\{W\vert w\}$ | Space-group operation | `Operation.rotation`, `.translation` |
 | $Z_\kappa$ | Born effective charge, units of $e$ | `born` |
 | $\varepsilon$ | High-frequency dielectric tensor | `dielectric` |
@@ -26,6 +34,37 @@
 | $\Gamma$ | Half width at half maximum, $\mathrm{THz}$. Also the zone centre | `widths.hwhm` |
 | $\Psi$ | Phonon interaction energy, $\mathrm{eV}$ | `SelfEnergy` |
 | $\Omega$ | Volume of the primitive cell, $\mathrm{Å}^3$ | `transport.volume` |
+
+### Symmetry
+
+| Symbol | Meaning | In the code |
+|---|---|---|
+| $g$, $G$, $\lvert G\rvert$ | Symmetry operation, group, number of operations | `Operation` |
+| $G_q$ | Little group of $q$ | |
+| $\mathsf R$ | Rotation or reflection in Cartesian form, $AWA^{-1}$ | |
+| $\Gamma(g)$, $\Gamma_q(g)$ | Matrix of $g$ acting on displacements | |
+| $U$ | Matrix with the patterns $p_j$ in columns | |
+| $\alpha$, $\beta$ | Irrep | |
+| $\ell_\alpha$ | Dimension of irrep $\alpha$ | `dimension` |
+| $m_\alpha$ | Multiplicity of irrep $\alpha$ | `multiplicity` |
+| $\mu$, $\nu$ | Partner of an irrep | |
+| $\rho^{(\alpha)}(g)$ | Matrix of $g$ in irrep $\alpha$ | |
+| $\chi_\alpha(g)$ | Character, the trace of $\rho^{(\alpha)}(g)$ | |
+| $\phi^{(\alpha)}$ | Block of $\Phi$ for irrep $\alpha$, of size $m_\alpha\times m_\alpha$ | `block_diagonalize` |
+
+Some letters have a second meaning in one part of the manual. The text says so where it happens.
+
+| Symbol | Second meaning | Where |
+|---|---|---|
+| $\alpha$, $\beta$ | Cartesian directions | Chapters 1, 4, 5 and 6 |
+| $M$ | Christoffel matrix, collision matrix | Chapters 1 and 6 |
+| $n$ | Number of phonons in a mode | Chapters 1 and 6 |
+| $h$ | Planck's constant | Chapters 5 and 6 |
+| $F$, $S$ | Free energy, entropy | Chapters 1 and 5 |
+| $G$ | Reciprocal lattice vector | Chapters 1 and 4 |
+| $C$ | Elastic constants, heat capacity | Chapters 1, 5 and 6 |
+| $\varepsilon$ | Strain tensor | Chapter 5 |
+| $\kappa$ | Thermal conductivity | Chapter 6 |
 
 ## Units
 
