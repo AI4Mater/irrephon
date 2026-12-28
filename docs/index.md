@@ -75,7 +75,7 @@ Then write the structures for VASP, LAMMPS or Quantum ESPRESSO with [`write_orde
 | continue from phonopy, or follow an unstable mode | [Recipes](recipes.md) |
 | find the right function | [Task table](api.md#which-function-do-i-need) |
 | compare numbers with another program | [Conventions](conventions.md) |
-| read Fu's paper or thesis | [Companion to Fu's paper and thesis](reading-fu.md) |
+| read Fu's paper or thesis | [Reading companion](reading-fu.md) |
 
 irrephon implements the method of L. Fu, M. Kornbluth, Z. Cheng and C. A. Marianetti, [Phys. Rev. B **100**, 014303 (2019)](https://doi.org/10.1103/PhysRevB.100.014303). Please cite this paper if you use irrephon.
 
@@ -86,10 +86,10 @@ irrephon implements the method of L. Fu, M. Kornbluth, Z. Cheng and C. A. Marian
 installation
 tutorial
 theory/index
-reading-fu
 recipes
 conventions
 glossary
+reading-fu
 ```
 
 ```{toctree}

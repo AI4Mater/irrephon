@@ -60,7 +60,7 @@ print(len(mesh_points(mesh)))
 8
 ```
 
-The paper and the thesis describe the same object as a finite translation group. The [companion to Fu's paper and thesis](../reading-fu.md) translates their symbols.
+The paper and the thesis describe the same object as a finite translation group. The [reading companion](../reading-fu.md) translates their symbols.
 
 ## Energy expansion
 
