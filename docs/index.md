@@ -72,11 +72,11 @@ Then write the structures for VASP, LAMMPS or Quantum ESPRESSO with [`write_orde
 
 | Part | Open it when | What it contains |
 |---|---|---|
-| 1. [Tutorial](tutorial.md) | you are new to irrephon | One complete calculation, from forces to thermal conductivity |
-| 2. [Recipes](recipes.md) | you want to calculate your own crystal | Short code for the most common tasks |
-| 3. [Guides](guides.md) | a recipe does not cover your case | All options, formulas and limits of one kind of calculation |
-| 4. [Theory](theory/index.md) | you want to know why it works | A course that starts from a chain of atoms |
-| 5. [Reference](reference.md) | you look up a function, a symbol or a convention | Lists and tables |
+| [Tutorial](tutorial.md) | you are new to irrephon | One complete calculation, from forces to thermal conductivity |
+| [Recipes](recipes.md) | you want to calculate your own crystal | Short code for the most common tasks |
+| [Guides](guides.md) | a recipe does not cover your case | All options, formulas and limits of one kind of calculation |
+| [Theory](theory/index.md) | you want to know why it works | A course that starts from a chain of atoms |
+| [Reference](reference.md) | you look up a function, a symbol or a convention | Lists and tables |
 
 irrephon implements the method of L. Fu, M. Kornbluth, Z. Cheng and C. A. Marianetti, [Phys. Rev. B **100**, 014303 (2019)](https://doi.org/10.1103/PhysRevB.100.014303). Please cite this paper if you use irrephon.
 
