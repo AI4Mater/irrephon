@@ -64,7 +64,7 @@ Some letters have a second meaning in one part of the manual. The text says so w
 | $M$ | Christoffel matrix, collision matrix | Chapters 1 and 6 |
 | $n$ | Number of phonons in a mode | Chapters 1, 5 and 6 |
 | $h$ | Planck's constant | Chapters 1, 5 and 6 |
-| $F$, $S$ | Free energy, entropy | Chapters 1 and 5 |
+| $F$, $S$ | Free energy, entropy | Chapters 1, 5 and 6 |
 | $G$ | Reciprocal lattice vector | Chapters 1 and 4 |
 | $W_\kappa$ | Exponent of the Debye–Waller factor | Chapter 1 |
 | $\rho$ | Mass density | Chapter 1 |

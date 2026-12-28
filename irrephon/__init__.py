@@ -7,6 +7,7 @@ translations, so every space group is supported.
 
 from .anharmonic.elastic import design_strains, fit_strain_energy
 from .anharmonic.four_phonon import FourPhonon
+from .anharmonic.free_energy import anharmonic_properties
 from .anharmonic.gruneisen import StrainResponse, internal_response, relaxed_crystal
 from .anharmonic.higher_strain import HigherStrainResponse, mode_strain
 from .anharmonic.quasiharmonic import Quasiharmonic, StrainedPhonons
@@ -53,6 +54,7 @@ __all__ = [
     "SymmetryCoordinates",
     "Transport",
     "BandPath",
+    "anharmonic_properties",
     "band_path",
     "band_structure",
     "central_difference",

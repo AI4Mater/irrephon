@@ -1,8 +1,8 @@
 # Linewidths and frequency shifts
 
-This guide explains how to calculate the linewidths, lifetimes and frequency shifts that phonons acquire through their interactions.
+This guide explains how to calculate the linewidths, lifetimes and frequency shifts that phonons acquire through their interactions, and the corrections to the free energy, entropy and heat capacity.
 
-**Before you start.** You need a harmonic model and a cubic fit, and a quartic fit for complete shifts. [Interactions and transport](theory/6-interactions-transport.md) explains the processes and derives the formulas.
+**Before you start.** You need a harmonic model and a cubic fit, and a quartic fit for complete shifts and free energies. [Interactions and transport](theory/6-interactions-transport.md) explains the processes and derives the formulas.
 
 **In short.** `SelfEnergy(cubic, pairs, mesh)` combines the force constants with an integration mesh. `linewidth(q, temperature).hwhm` is the half width at half maximum $\Gamma$ of each mode in $\mathrm{THz}$. The lifetime is $1/(4\pi\Gamma)$ in $\mathrm{ps}$. Refine the integration mesh until the result converges. When you compare with another code or an experiment, check first whether it gives half or [full widths](theory/6-interactions-transport.md#factors-of-two).
 
@@ -50,6 +50,34 @@ Modes whose frequencies differ by less than $10^{-7}\ \mathrm{THz}$ count as deg
 * **`epsilon`** is the parameter $\epsilon$ in $P(x)=x/(x^2+\epsilon^2)$, in $\mathrm{THz}$. Decrease it together with the mesh spacing until the bubble converges.
 * **The loop needs quartic force constants.** Pass `quartic=OrderInterpolator(model4, x4)`. Without them `loop` is `None`, and `total` raises an error. A pair `quartic=(model4, x4)` is also possible if $q$ and all points of the integration mesh lie on the mesh of the quartic fit.
 
+## Free energy, entropy and heat capacity
+
+`anharmonic_properties` returns the corrections that the interactions add to the [harmonic values](HARMONIC.md#free-energy-heat-capacity-and-displacements) at a fixed cell. [Chapter 6](theory/6-interactions-transport.md#anharmonic-free-energy) derives the formulas.
+
+```python
+from irrephon import SelfEnergy, anharmonic_properties, thermal_properties
+
+temperatures = [0, 100, 300, 600]
+harmonic = thermal_properties(crystal, model, [16, 16, 16], temperatures)
+change = anharmonic_properties(SelfEnergy(cubic, model, [8, 8, 8]), temperatures, quartic=quartic)
+print(harmonic.free_energy + change.free_energy)       # eV per primitive cell
+print(harmonic.heat_capacity + change.heat_capacity)   # eV/K per primitive cell
+```
+
+Here `model` is a `HarmonicModel`, and `cubic` and `quartic` are an `OrderInterpolator` of third and fourth order.
+
+| Attribute | Meaning |
+|---|---|
+| `bubble`, `tadpole` | Free energy from two cubic interactions |
+| `loop` | Free energy from one quartic interaction |
+| `free_energy` | Sum of the three |
+| `energy`, `entropy`, `heat_capacity` | Corrections that follow from the sum |
+
+* **Quartic force constants** are needed for the sums, because the loop is as large as the cubic terms and often has the opposite sign. Without `quartic` you get only `bubble` and `tadpole`.
+* **Mesh.** The harmonic values and the corrections can use different meshes. Increase both until the results converge. No broadening is needed.
+* **Symmetry.** The interactions are calculated at symmetry-distinct wavevectors only. The force constants must have the symmetry of the crystal, as for the [density of states](HARMONIC.md). `symmetry=False` uses all wavevectors.
+* **Heat capacity.** The result is $C_V$ at the cell of the force constants. [Thermal expansion](QUASIHARMONIC.md) adds the difference $C_p-C_V$.
+
 ## Interpolation of the interactions
 
 The force constants are interpolated with the `"weighted"` packing, which keeps permutation symmetry and the acoustic sum rule. `SelfEnergy(..., average=False)` uses the first atom as the anchor instead, as in Fu's paper. The [interpolation guide](ORDER_INTERPOLATION.md#choice-of-the-anchor) explains the difference. If the two results differ, the supercell of the force constants is too small.
@@ -58,7 +86,7 @@ The force constants are interpolated with the `"weighted"` packing, which keeps 
 
 Pass a [`HarmonicModel`](HARMONIC.md) with a nonanalytic correction in place of `pairs`. All frequencies and eigenvectors then include the dipole term.
 
-At $\Gamma$ the longitudinal branch depends on the direction of approach. Select it in reduced coordinates with `linewidth(q, T, q_direction=[1, 1, 0])` or `shifts(..., q_direction=...)`. The direction sets the frequencies and eigenvectors of the external phonon in all contributions. At other wavevectors it is ignored. In the linewidth and the bubble, an internal phonon at $\Gamma$ uses the same direction. The internal phonons of the loop and the tadpole use zero macroscopic field. The cubic force constants get no separate nonanalytic term.
+At $\Gamma$ the longitudinal branch depends on the direction of approach. Select it in reduced coordinates with `linewidth(q, T, q_direction=[1, 1, 0])` or `shifts(..., q_direction=...)`. The direction sets the frequencies and eigenvectors of the external phonon in all contributions. At other wavevectors it is ignored. In the linewidth and the bubble, an internal phonon at $\Gamma$ uses the same direction. The internal phonons of the loop and the tadpole, and all phonons at $\Gamma$ in the free energy, use zero macroscopic field. The cubic force constants get no separate nonanalytic term.
 
 ## Differences from the thesis
 

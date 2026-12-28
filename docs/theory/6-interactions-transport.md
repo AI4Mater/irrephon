@@ -159,6 +159,38 @@ These are shifts at a fixed cell. [Thermal expansion](5-strain.md#thermal-expans
 
 **Try it.** Raise the temperature: at high $T$ the width and the shifts grow linearly. Then increase the quartic coupling $\Psi_4$. The positive loop first cancels the negative bubble and then reverses the sign of the net shift. Switch the **tadpole** on, as for a crystal with a free internal coordinate. Here it lowers the frequency further. In a real crystal it can have either sign.
 
+## Anharmonic free energy
+
+*This section can be skipped on first reading.*
+
+The interactions also change the free energy of the crystal, and with it the entropy and the heat capacity. The leading correction at a fixed cell has the same three parts as the frequency shift: loop, tadpole and bubble.
+
+**Loop.** In first-order perturbation theory the correction is the thermal average of the quartic energy. The average of four displacements of independent oscillators is a sum over the three ways to group them in pairs. Each pair $-\lambda,\lambda$ contributes $2n_\lambda+1$, so per primitive cell
+
+$$
+F_{\rm loop}=\frac{3}{N_q}\sum_{\lambda\mu}\Psi_{-\lambda,\lambda,-\mu,\mu}\,(2n_\lambda+1)(2n_\mu+1).
+$$
+
+**Tadpole and bubble.** The average of the cubic energy is zero, because the number of displacements is odd. It therefore contributes in second order, where each intermediate state is divided by its energy difference:
+
+$$
+\begin{aligned}
+F_{\rm tadpole}&=-\frac{9}{N_q}\sum_\nu\frac{1}{hf_\nu}\Big|\sum_\lambda\Psi_{-\lambda,\lambda,\nu}\,(2n_\lambda+1)\Big|^2,\\
+F_{\rm bubble}&=-\frac{6}{hN_q}\sum_{abc}|\Psi_{abc}|^2\left[\frac{(1+n_a)(1+n_b+n_c)+n_bn_c}{f_a+f_b+f_c}+3\,\frac{n_a(1+n_b+n_c)-n_bn_c}{f_b+f_c-f_a}\right].
+\end{aligned}
+$$
+
+The optical modes $\nu$ are at $\Gamma$, and the wavevectors of $a$, $b$ and $c$ add up to a reciprocal lattice vector. Both cubic terms are negative. In the bubble the last numerator equals $(1+n_b+n_c)\,[n(f_a)-n(f_b+f_c)]$. It vanishes together with its denominator, so the sum needs no broadening $\epsilon$.
+
+**Relation to the frequency shift.** The change of $N_qF$ with the occupation of one mode is $h\Delta_\lambda$, the shift of the previous section times $h$. Two consequences help in practice.
+
+* **Entropy.** To leading order, the harmonic formula for the entropy with the shifted frequencies $f_\lambda+\Delta_\lambda$ gives the correct result.
+* **Free energy.** The same replacement in the harmonic formula for $F$ is wrong. For the loop it gives $\frac{1}{N_q}\sum_\lambda(n_\lambda+\frac12)h\Delta_\lambda^{\rm loop}$, which is $2F_{\rm loop}$. The interaction of two modes shifts both frequencies and would be counted twice.
+
+At high temperature $n\approx k_BT/hf$, and all three terms grow as $T^2$. With $F\approx-A\,T^2$, the entropy changes by $2AT$ and the heat capacity by the same amount, $C_V=-T\,\partial^2F/\partial T^2=2AT$. The harmonic $C_V$ approaches the constant $3n_ak_B$ per primitive cell, so at high temperature the interactions cause a change that is linear in $T$. The sign depends on the balance between the loop and the two negative cubic terms.
+
+A single oscillator at zero temperature is again a check. The formulas give $F=3\Psi_4-11\Psi_3^2/(hf)$, the textbook result for the ground state. The bubble contributes $-2$ and the tadpole $-9$ to the factor $-11$. [Cowley (1963)](https://doi.org/10.1080/00018736300101333) derives the general theory. The function [`anharmonic_properties`](../SELF_ENERGY.md#free-energy-entropy-and-heat-capacity) evaluates these terms.
+
 ## Thermal conductivity
 
 ### Kinetic theory
@@ -241,7 +273,7 @@ The two results differ most when normal collisions are frequent and the others r
 ## Summary
 
 * Cubic terms lead to decay and absorption of phonons. The golden rule gives the half width $\Gamma$, and the lifetime is $1/(4\pi\Gamma)$.
-* Two cubic vertices and one quartic vertex shift the frequency at the same order.
+* Two cubic vertices and one quartic vertex shift the frequency at the same order. The same three terms correct the free energy.
 * In the RTA, each mode contributes in proportion to its heat capacity, squared velocity along the chosen direction and lifetime. The linearized Boltzmann equation also includes the coupling of the modes by collisions.
 
 ## Exercises

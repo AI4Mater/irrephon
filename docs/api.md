@@ -47,6 +47,7 @@ Import the public classes and functions listed here from `irrephon`. Call method
 | Get Grüneisen parameters | {py:class}`~irrephon.StrainResponse` | [Strain](theory/5-strain.md#strain) |
 | Get thermal expansion, elastic constants and sound velocities | {py:class}`~irrephon.Quasiharmonic` | [Guide](QUASIHARMONIC.md) |
 | Get linewidths and lifetimes | {py:meth}`SelfEnergy.linewidth <irrephon.SelfEnergy.linewidth>`, then `.hwhm` and `.lifetime_ps` for one temperature | [Linewidth](theory/6-interactions-transport.md#linewidth) |
+| Correct free energy, entropy and heat capacity for interactions | {py:func}`~irrephon.anharmonic_properties` | [Anharmonic free energy](theory/6-interactions-transport.md#anharmonic-free-energy) |
 | Get thermal conductivity | {py:meth}`Transport.solve <irrephon.Transport.solve>` | [Conductivity](theory/6-interactions-transport.md#thermal-conductivity) |
 
 The [tutorial](tutorial.md) builds two models from the same force calculator.
@@ -184,12 +185,14 @@ There are two ways to calculate strain derivatives. `StrainResponse` and `Higher
 
 ## Linewidths and transport
 
-`SelfEnergy` holds the force constants and the integration mesh. Its methods return {py:class}`~irrephon.anharmonic.self_energy.Widths` and {py:class}`~irrephon.anharmonic.self_energy.Shifts`. `Transport` uses it for the conductivity and returns a {py:class}`~irrephon.anharmonic.transport.Conductivity`. `FourPhonon` adds the rates of four-phonon processes.
+`SelfEnergy` holds the force constants and the integration mesh. Its methods return {py:class}`~irrephon.anharmonic.self_energy.Widths` and {py:class}`~irrephon.anharmonic.self_energy.Shifts`. `anharmonic_properties` uses it for the free energy and returns {py:class}`~irrephon.anharmonic.free_energy.AnharmonicProperties`. `Transport` uses it for the conductivity and returns a {py:class}`~irrephon.anharmonic.transport.Conductivity`. `FourPhonon` adds the rates of four-phonon processes.
 
 ```{eval-rst}
 .. currentmodule:: irrephon
 
 .. autoclass:: SelfEnergy
+
+.. autofunction:: anharmonic_properties
 
 .. autoclass:: FourPhonon
 

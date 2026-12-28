@@ -11,7 +11,7 @@ Its unknowns are the **space-group irreducible derivatives**, the independent nu
 | [Mode symmetry](recipes.md#infrared-and-raman-active-modes) | Irreducible representations (irreps), infrared and Raman activity, structures that follow from an unstable mode |
 | [Strain](GRUNEISEN.md) | Grüneisen parameters and strain derivatives through third order |
 | [Thermal expansion](QUASIHARMONIC.md) | Lattice parameters, elastic constants and sound velocities at any temperature and stress |
-| [Phonon interactions](SELF_ENERGY.md) | Linewidths, lifetimes and frequency shifts |
+| [Phonon interactions](SELF_ENERGY.md) | Linewidths, lifetimes, frequency shifts and anharmonic free energy |
 | [Thermal conductivity](TRANSPORT.md) | Relaxation-time approximation or full linearized Boltzmann equation, with three- and four-phonon scattering |
 
 Forces can come from VASP, LAMMPS, Quantum ESPRESSO or [any Python function](recipes.md#phonons-with-a-machine-learning-potential), such as a machine-learning potential. You can also [start from a phonopy calculation](recipes.md#start-from-a-phonopy-calculation).

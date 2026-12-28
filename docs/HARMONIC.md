@@ -79,7 +79,7 @@ print(thermal.displacements[2, 0])                                   # Å², ato
 
 The free energy and the energy include the zero-point part. `displacements` holds the tensors $\langle u_\alpha u_\beta\rangle$ in Cartesian axes. For an isotropic site the crystallographic factor is $B=8\pi^2\langle u_x^2\rangle$.
 
-* **Volume.** All values belong to the fixed cell of the force constants. For thermal expansion see [this guide](QUASIHARMONIC.md).
+* **Volume.** All values belong to the fixed cell of the force constants. For thermal expansion see [this guide](QUASIHARMONIC.md), and for the effect of the interactions between phonons [this one](SELF_ENERGY.md#free-energy-entropy-and-heat-capacity).
 * **Mesh.** The three acoustic modes at $\Gamma$ have zero frequency and are left out. Their share vanishes as the mesh grows, slowest for the displacements, whose error at $T>0$ falls as the inverse of the mesh division in three dimensions. Compare two meshes. In a sheet or a chain the harmonic displacements at $T>0$ grow without limit as the mesh is refined.
 * **Soft and unstable modes.** Imaginary frequencies are counted as negative. Modes between $-$`cutoff` and `cutoff`, by default $0.01\ \mathrm{THz}$, are left out, with a warning if there are more than the three acoustic ones at $\Gamma$. A frequency below $-$`cutoff` raises an error, since the mode has no harmonic free energy.
 

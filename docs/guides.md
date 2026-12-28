@@ -8,7 +8,7 @@ Each guide covers one kind of calculation in full: all options, the formulas beh
 | calculate dispersions, densities of states, thermal properties or neutron intensities | [Harmonic properties](HARMONIC.md) |
 | know how the frequencies change with volume or strain | [Grüneisen parameters](GRUNEISEN.md) |
 | calculate the crystal and its elastic constants at a temperature and pressure | [Thermal expansion and elastic constants](QUASIHARMONIC.md) |
-| calculate lifetimes, linewidths or the shift of a frequency with temperature | [Linewidths and frequency shifts](SELF_ENERGY.md) |
+| calculate lifetimes, linewidths, frequency shifts or the anharmonic part of the free energy | [Linewidths and frequency shifts](SELF_ENERGY.md) |
 | calculate the thermal conductivity, with three- or four-phonon scattering | [Lattice thermal conductivity](TRANSPORT.md) |
 
 Three guides treat special questions. In the sidebar they appear below the guide that they extend.

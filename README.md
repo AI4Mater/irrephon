@@ -28,6 +28,7 @@ Its unknowns are the **space-group irreducible derivatives**, the independent nu
 **Anharmonic properties**
 
 - Phonon linewidths, lifetimes and frequency shifts
+- Anharmonic free energy, entropy and heat capacity
 - Lattice thermal conductivity from the relaxation-time approximation or the full linearized Boltzmann equation, with three- and four-phonon scattering
 - Mode Grüneisen parameters and strain derivatives through third order
 - Thermal expansion, elastic constants and sound velocities at any temperature and stress
