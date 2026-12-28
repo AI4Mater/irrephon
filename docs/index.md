@@ -25,7 +25,7 @@ Forces can come from VASP, LAMMPS, Quantum ESPRESSO or [any Python function](rec
 - **Few calculations.** Every displaced supercell determines many derivatives at once. Ten displaced structures give all cubic force constants of a 64-atom $\mathrm{NaCl}$ supercell.
 - **Small supercells.** Each set of wavevectors is calculated in its smallest commensurate supercell. Phonons of $\mathrm{NaCl}$ on a $4\times4\times4$ mesh need at most 8 atoms per calculation instead of 128, which brings hybrid functionals and other expensive methods within reach.
 - **Exact symmetry.** Space-group, translational and permutation symmetry hold by construction, even with noisy forces.
-- **Only independent parameters.** The 7 million cubic force constants of the 64-atom supercell reduce to 758 irreducible derivatives, which are easy to store, share and compare.
+- **Only independent parameters.** Symmetry relates the force constants to each other. In the 64-atom $\mathrm{NaCl}$ supercell, 758 numbers determine every cubic force constant, and irrephon calculates only these 758.
 - **Strain without strained cells.** Grüneisen parameters follow from the cubic force constants, without calculations at other volumes.
 
 ## Get started
