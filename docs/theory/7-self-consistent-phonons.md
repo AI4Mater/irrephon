@@ -185,7 +185,7 @@ $$
 $$
 
 * **The second term is negative,** because $\mathcal L$ is. A structure can therefore be unstable although all self-consistent frequencies are positive. It becomes unstable at the temperature at which one eigenvalue reaches zero.
-* **Without $\Phi_4$ in the bracket** the second term is the bubble at zero frequency. A positive $\Phi_4$ makes the bracket larger than one and weakens the effect. In strongly anharmonic crystals the bubble alone can predict an instability that does not exist, as [Monacelli](https://doi.org/10.1103/8611-5k5v) shows for $\mathrm{CsSnI_3}$.
+* **Without $\Phi_4$ in the bracket** the second term is the bubble at zero frequency. A positive $\Phi_4$ makes the bracket larger than one and weakens the effect. In strongly anharmonic crystals the bubble alone can predict an instability that does not exist, as [Monacelli](https://doi.org/10.1103/8611-5k5v) shows for $\mathrm{CsSnI_3}$. ALAMODE (from version 2, `BUBBLE = 4`) and the SSCHA program calculate this curvature too. SSCHA calls it the free energy Hessian and includes $\Phi_4$ only on request (`include_v4=True`).
 
 The [guide](../THERMAL_PHONONS.md#stability-of-the-structure) follows a mode through its instability.
 
@@ -226,7 +226,7 @@ The choice changes the result even for the same potential. In molecular dynamics
 
 | Method | Calculated quantity | Distribution | Calculation of the average |
 |---|---|---|---|
-| [ALAMODE](https://doi.org/10.1103/PhysRevB.92.054301), SCPH mode | force constants | effective phonons | sum over modes |
+| [ALAMODE](https://github.com/alamode-code/alamode), SCPH mode ([theory](https://doi.org/10.1103/PhysRevB.92.054301)) | force constants | effective phonons | sum over modes |
 | [Xiao and Marianetti](https://doi.org/10.1103/PhysRevB.107.094303) | irreducible derivatives | effective phonons | sum over modes |
 | **irrephon**, `scph_from_force_constants` | irreducible derivatives | effective phonons | sum over modes |
 | [SSCHA](https://arxiv.org/abs/2103.03973) | forces and energies | effective phonons | random displacements, minimization of the free energy |
@@ -242,7 +242,17 @@ The choice changes the result even for the same potential. In molecular dynamics
 
 **One displacement in place of many.** A random sample needs many supercells to represent the thermal average. The special displacement method uses a single one. Each mode is displaced by its root-mean-square amplitude, and the signs are chosen such that the errors of the modes cancel each other. The approximation improves with the size of the supercell. [Zacharias and co-workers](https://doi.org/10.1103/PhysRevB.108.035155) calculate the second derivatives at this displacement by finite differences and then restore the symmetry of the crystal. Their program ZG.x moves each atom of the displaced supercell forwards and backwards along three axes. A round therefore takes six force calculations per atom of the supercell, or 240 for 40 atoms. The authors also give a formula that uses only the forces of the displaced supercell itself. It follows from the same integration by parts as above.
 
-**The first guess.** A mode with an imaginary frequency has no thermal amplitude, so the first round needs a rule for it. The same authors relax a supercell into its distorted ground state, whose phonons are real, and average them over the symmetry of the undistorted crystal. With mixing, three to four rounds are then enough in their examples. ALAMODE and `scph_from_forces` need no relaxation. They start by treating an unstable mode like a stable one with the same absolute frequency. `scph_from_force_constants` makes the trial force constants stiffer until all frequencies are real.
+**One set of forces for several steps.** SSCHA changes the effective force constants in small steps down the free energy. After a step the old supercells no longer have the right distribution. Each supercell $s$ therefore receives a weight $w_s$, the ratio of its probability under the new and under the old force constants. The averages are taken with these weights, and no new forces are needed. When the weights become too unequal, only a few supercells still count. This is measured by the effective number of samples
+
+$$
+N_{\rm eff}=\frac{\left(\sum_s w_s\right)^2}{\sum_s w_s^2} .
+$$
+
+By default the program draws new supercells when $N_{\rm eff}$ falls below half of their number.
+
+**The orders of the fit.** TDEP fits the orders one after another. The second order is fitted to the forces, the third order to what the lower orders leave over, and the fourth order to what then remains. `scph_from_forces` fits the second to fourth orders together.
+
+**The first guess.** A mode with an imaginary frequency has no thermal amplitude, so the first round needs a rule for it. The same authors relax a supercell into its distorted ground state, whose phonons are real, and average them over the symmetry of the undistorted crystal. With mixing, three to four rounds are then enough in their examples. ALAMODE, SSCHA and `scph_from_forces` can start without a relaxation. They treat an unstable mode like a stable one with the same absolute frequency. TDEP can start from simple model force constants that match a given Debye temperature. `scph_from_force_constants` makes the trial force constants stiffer until all frequencies are real.
 
 **Average positions and cell.** They change with temperature as well. SSCHA relaxes both, and ALAMODE does so [from the Taylor series](https://doi.org/10.1103/PhysRevB.106.224104). QSCAILD adjusts the cell to a pressure. ZG.x can update the positions in each round, and TDEP can fit the average forces that show where the atoms move. irrephon keeps the positions fixed, which is exact where symmetry fixes them. [Chapter 5](5-strain.md#thermal-expansion) explains how the cell follows from the free energy.
 
