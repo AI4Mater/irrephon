@@ -5,6 +5,7 @@ general order. Little-group representations carry the phases of nonsymmorphic
 translations, so every space group is supported.
 """
 
+from .anharmonic.corrected import corrected_free_energy
 from .anharmonic.curvature import free_energy_curvature
 from .anharmonic.elastic import design_strains, fit_strain_energy
 from .anharmonic.four_phonon import FourPhonon
@@ -61,6 +62,7 @@ __all__ = [
     "band_path",
     "band_structure",
     "central_difference",
+    "corrected_free_energy",
     "density_of_states",
     "design_lone",
     "design_order",

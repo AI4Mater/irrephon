@@ -268,9 +268,37 @@ By default the program draws new supercells when $N_{\rm eff}$ falls below half 
 
 **Which way to choose.** A Taylor series is the better choice if fourth order is enough and you need many temperatures. Displaced supercells are the better choice for strong anharmonicity, or if the quartic force constants are too expensive. The [guide](../THERMAL_PHONONS.md#self-consistent-phonons) shows both.
 
+## Correcting the free energy
+
+The trial free energy is an upper bound. How far is it from the exact value? Let $\delta V=V-V_{\rm harm}$ be the difference between the potential of a supercell and that of its effective phonons. The classical free energies of both follow from integrals over all displacements $u$,
+
+$$
+F=-k_BT\ln\int e^{-V/k_BT}\,\mathrm du+\dots,\qquad F_{\rm harm}=-k_BT\ln\int e^{-V_{\rm harm}/k_BT}\,\mathrm du+\dots
+$$
+
+The dots stand for the kinetic energy, which is the same in both. Insert $V=V_{\rm harm}+\delta V$ into the first integral and divide by the second. The ratio is an average over the vibrations of the effective phonons:
+
+$$
+F=F_{\rm harm}-k_BT\ln\big\langle e^{-\delta V/k_BT}\big\rangle .
+$$
+
+This is the formula of [Zwanzig](https://doi.org/10.1063/1.1740409), known as free-energy perturbation. It contains all orders of the potential. Its expansion for small $\delta V$,
+
+$$
+F=F_{\rm harm}+\langle\delta V\rangle-\frac{\langle\delta V^2\rangle-\langle\delta V\rangle^2}{2k_BT}+\dots ,
+$$
+
+begins with the trial free energy of the variational principle. The next term is never positive, so the first order lies above the exact value.
+
+**Sampling.** Displace supercells as the effective phonons prescribe and calculate their energies. Supercell $s$ enters the average with the weight $w_s=e^{-\delta V_s/k_BT}$. The effective number $N_{\rm eff}$ [defined above](#programs) tells how many of them count.
+
+**Hidden wells.** The weights only compare energies at displacements that occur. Take a triple well with barriers of $100\ \mathrm{meV}$ at $300\ \mathrm{K}$. The effective phonon stays in the central well, and more than $70\,\%$ of the samples count. The result is nevertheless $18\ \mathrm{meV}$ too high, because no sample reaches the side wells. The exact average does not depend on the effective phonons, so a second calculation with softer phonons reveals the error.
+
+**Quantum statistics.** The vibrations of the effective phonons are quantized, and $F_{\rm harm}$ contains their zero-point energy. The formula treats only the correction classically. This is accurate if $hf\ll k_BT$ for the modes with strong anharmonicity. The [guide](../THERMAL_PHONONS.md#corrected-free-energy) shows a calculation.
+
 ## Range of validity
 
-* **The distribution is Gaussian.** An atom in a deep double well at low temperature stays near one of the minima for a long time. Its distribution has two peaks, which no harmonic oscillator describes. Start then from a distorted structure.
+* **The distribution is Gaussian.** An atom in a deep double well at low temperature stays near one of the minima for a long time. Its distribution has two peaks, which no harmonic oscillator describes. Start then from a distorted structure, or [correct the free energy](#correcting-the-free-energy).
 * **There is no linewidth.** The effective phonons are harmonic and live forever. Lifetimes follow from the bubble, and from four-phonon processes.
 
 ## Summary

@@ -77,12 +77,36 @@ def _lattice_waves(crystal, supercell):
     return points, np.exp(2j * np.pi * cells @ points.T) / np.sqrt(len(cells))
 
 
-def thermal_displacements(model, supercell, temperature, count, *, seed=0):
+def _supercell_modes(model, supercell):
+    """Frequencies in THz of all modes of a supercell but the uniform translations.
+
+    Returns the frequencies, the eigenvectors as columns and the masses for all components.
+    """
+    points, phases = _lattice_waves(model.crystal, supercell)
+    n, a = len(points), model.crystal.n_atoms
+    matrices = np.array([model.dynamical(q) for q in points])
+    full = np.einsum("rq,qij,sq->risj", phases, matrices, phases.conj(), optimize=True).real
+    full = full.reshape(3 * a * n, 3 * a * n)
+    masses = np.tile(np.repeat(model.crystal.masses, 3), n)
+    uniform = np.sqrt(masses / masses[::3].sum())[:, None] * np.tile(np.eye(3), (a * n, 1))
+    # Move the three uniform translations away from all other modes and leave them out.
+    values, vectors = np.linalg.eigh(full + 10 * max(abs(full).sum(axis=1).max(), 1e-6) * uniform @ uniform.T)
+    return eigenvalues_to_thz(values[:-3]), vectors[:, :-3], masses
+
+
+def _mean_squares(f, temperature, quantum):
+    """Mean squares in amu Å² of normal coordinates with frequencies in THz."""
+    if not quantum:
+        return KB * temperature * EV_OVER_AMU_TO_THZ2 / f**2
+    n_bose = bose(H * f / (KB * temperature)) if temperature > 0 else 0.0
+    return H * EV_OVER_AMU_TO_THZ2 * (2 * n_bose + 1) / (2 * f)
+
+
+def thermal_displacements(model, supercell, temperature, count, *, seed=0, quantum=True, floor=0.1):
     """Random displacements of a supercell with the thermal distribution of a harmonic model.
 
     An unstable mode gets the amplitude of a stable mode with the same
-    absolute frequency. Very soft modes are treated as if they had a tenth of
-    the median frequency.
+    absolute frequency.
 
     Parameters
     ----------
@@ -96,6 +120,12 @@ def thermal_displacements(model, supercell, temperature, count, *, seed=0):
         Number of displaced supercells.
     seed
         Seed of the random numbers.
+    quantum
+        Include the zero-point motion. False gives classical vibrations.
+    floor
+        Lowest frequency for the size of the displacements, as a fraction of
+        the median frequency. It limits the displacements of very soft modes.
+        Use 0 for `corrected_free_energy`.
 
     Returns
     -------
@@ -106,25 +136,19 @@ def thermal_displacements(model, supercell, temperature, count, *, seed=0):
         raise ValueError("expected a positive number of displaced supercells")
     if not np.isfinite(temperature) or temperature < 0:
         raise ValueError("expected a nonnegative temperature in K")
-    points, phases = _lattice_waves(model.crystal, _supercell(supercell))
-    n, a = len(points), model.crystal.n_atoms
-    matrices = np.array([model.dynamical(q) for q in points])
-    full = np.einsum("rq,qij,sq->risj", phases, matrices, phases.conj(), optimize=True).real
-    full = full.reshape(3 * a * n, 3 * a * n)
-    masses = np.tile(np.repeat(model.crystal.masses, 3), n)
-    uniform = np.sqrt(masses / masses[::3].sum())[:, None] * np.tile(np.eye(3), (a * n, 1))
-    # Move the three uniform translations away from all other modes and leave them out.
-    values, vectors = np.linalg.eigh(full + 10 * max(abs(full).sum(axis=1).max(), 1e-6) * uniform @ uniform.T)
-    keep = np.arange(len(values) - 3)
-    f = abs(eigenvalues_to_thz(values[keep]))
+    if not np.isfinite(floor) or floor < 0:
+        raise ValueError("expected a nonnegative floor")
+    f, vectors, masses = _supercell_modes(model, _supercell(supercell))
+    f = abs(f)
     if np.median(f) < 1e-3:
         raise ValueError("most modes have no stiffness, give a harmonic model that sets the size of the displacements")
-    f = np.maximum(f, 0.1 * np.median(f))
-    n_bose = bose(H * f / (KB * temperature)) if temperature > 0 else 0.0
-    legs = vectors[:, keep] / np.sqrt(masses)[:, None] * np.sqrt(H * EV_OVER_AMU_TO_THZ2 * (2 * n_bose + 1) / (2 * f))
+    f = np.maximum(f, floor * np.median(f))
+    if f.min() < 1e-3:
+        raise ValueError("a mode has no stiffness, use a positive floor")
+    legs = vectors / np.sqrt(masses)[:, None] * np.sqrt(_mean_squares(f, temperature, quantum))
     # The symmetric square root does not depend on the choice of degenerate eigenvectors.
-    normal = np.random.default_rng(seed).normal(size=(count, 3 * a * n))
-    return (normal @ (vectors[:, keep] @ legs.T)).reshape(count, n, a, 3)
+    normal = np.random.default_rng(seed).normal(size=(count, len(masses)))
+    return (normal @ (vectors @ legs.T)).reshape(count, -1, model.crystal.n_atoms, 3)
 
 
 def _harmonic_forces(model, supercell, u):
