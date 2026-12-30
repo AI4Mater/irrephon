@@ -296,9 +296,37 @@ begins with the trial free energy of the variational principle. The next term is
 
 **Quantum statistics.** The vibrations of the effective phonons are quantized, and $F_{\rm harm}$ contains their zero-point energy. The formula treats only the correction classically. This is accurate if $hf\ll k_BT$ for the modes with strong anharmonicity. The [guide](../THERMAL_PHONONS.md#corrected-free-energy) shows a calculation.
 
+## Sampling the distribution
+
+The formula above fails if the effective phonons do not reach all wells. The remedy is to change the potential in small steps. Let the potential of a window be
+
+$$
+V_{ab}=a\,V+b\,V_{\rm harm} .
+$$
+
+The window $(0,1)$ contains the effective phonons and the window $(1,0)$ the real potential. Windows between them, such as $(\tfrac13,\tfrac23)$, overlap with their neighbours, so the free-energy difference of each pair follows from the energies of the samples. [Shirts and Chodera](https://doi.org/10.1063/1.2978177) derived the estimate with the smallest error from all windows together.
+
+**Random walk.** Each window needs samples of its own distribution. The Metropolis rule produces them. Propose new displacements, calculate the energy, and accept them with the probability
+
+$$
+\min\left(1,\,e^{-\Delta/k_BT}\right) .
+$$
+
+If the proposal mixes the old displacements with a random vibration of the window's harmonic part, as the cosine and sine of an angle, the harmonic part drops out, and $\Delta$ is the change of $a\,(V-V_{\rm harm})$ alone. If $V=V_{\rm harm}$, every such step is accepted.
+
+**Crossing barriers.** At low temperature a random walk stays in one well. Two windows may exchange their displacements by a similar rule. A supercell then travels to the window of the effective phonons, forgets its well and comes back. To reach wells far from the effective phonons, the series continues beyond the real potential to $(\tfrac1s,0)$ and $(0,\tfrac1s)$ with $s>1$. There the barriers are lower by the factor $s$, and the vibrations wider by $\sqrt s$. The last window is harmonic again, which gives a test: the free-energy difference between $(0,1)$ and $(0,\tfrac1s)$ is known.
+
+For the triple well above, this series finds the side wells and gives the exact free energy within a statistical error of about $1\ \mathrm{meV}$.
+
+**Quantum nuclei.** [Feynman's path integral](https://doi.org/10.1103/RevModPhys.20.367) replaces each quantum particle by a ring of $P$ classical beads. Neighbouring beads are connected by springs, and each bead feels the potential divided by $P$. For $P\to\infty$ the free energy of the ring is that of the quantum particle, and $P=1$ is classical mechanics. The springs and the effective phonons together are still harmonic, so the same series of windows works. A light atom at low temperature needs more beads. The number needed grows with $hf/k_BT$ of the highest anharmonic frequency.
+
+**Strain.** The cell can take part in the random walk. When the strain changes, the atoms move with their sites. The displacements relative to the sites then have the volume element $\det(1+\epsilon)$ for each atom but one, because the centre of mass is fixed.
+
+**Holding a distortion.** Let $Q$ be the amplitude of a symmetry mode in a supercell of $N$ primitive cells. If $Q$ is held at a value and everything else is sampled, the result is the free energy $F(Q)$ per cell. The probability to find $Q$ in the free crystal is proportional to $e^{-NF(Q)/k_BT}$. In a large crystal this is sharply peaked at the minimum of $F(Q)$, which is the stable structure. Near a first-order transition $F(Q)$ has two minima, and the structure changes where they are equally deep. The position of a minimum can move with the temperature as well.
+
 ## Range of validity
 
-* **The distribution is Gaussian.** An atom in a deep double well at low temperature stays near one of the minima for a long time. Its distribution has two peaks, which no harmonic oscillator describes. Start then from a distorted structure, or [correct the free energy](#correcting-the-free-energy).
+* **The distribution is Gaussian.** An atom in a deep double well at low temperature stays near one of the minima for a long time. Its distribution has two peaks, which no harmonic oscillator describes. Start then from a distorted structure, or [sample the distribution](#sampling-the-distribution).
 * **There is no linewidth.** The effective phonons are harmonic and live forever. Lifetimes follow from the bubble, and from four-phonon processes.
 
 ## Summary

@@ -12,8 +12,9 @@ from .anharmonic.four_phonon import FourPhonon
 from .anharmonic.free_energy import anharmonic_properties
 from .anharmonic.gruneisen import StrainResponse, internal_response, relaxed_crystal
 from .anharmonic.higher_strain import HigherStrainResponse, mode_strain
-from .anharmonic.quasiharmonic import Quasiharmonic, StrainedPhonons
+from .anharmonic.quasiharmonic import Quasiharmonic, StrainedPhonons, VibrationalFreeEnergy
 from .anharmonic.renormalized import scph_from_force_constants, shifted_phonons
+from .anharmonic.sampling import free_energy_landscape, sampled_free_energy, switched_free_energy
 from .anharmonic.self_energy import SelfEnergy
 from .anharmonic.strain_expansion import StrainExpansion
 from .anharmonic.thermal_average import scph_from_forces, thermal_displacements
@@ -57,6 +58,7 @@ __all__ = [
     "StrainedPhonons",
     "SymmetryCoordinates",
     "Transport",
+    "VibrationalFreeEnergy",
     "BandPath",
     "anharmonic_properties",
     "band_path",
@@ -72,6 +74,7 @@ __all__ = [
     "fit_order_manifest",
     "fit_strain_energy",
     "free_energy_curvature",
+    "free_energy_landscape",
     "internal_response",
     "invariance_residual",
     "invariant_counts",
@@ -86,11 +89,13 @@ __all__ = [
     "read_order_plan",
     "read_strain",
     "relaxed_crystal",
+    "sampled_free_energy",
     "scph_from_force_constants",
     "scph_from_forces",
     "shifted_phonons",
     "standard_cells",
     "standard_setting",
+    "switched_free_energy",
     "symmetry_report",
     "thermal_displacements",
     "thermal_properties",

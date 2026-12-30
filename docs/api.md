@@ -174,6 +174,8 @@ There are two ways to calculate strain derivatives. `StrainResponse` and `Higher
 
 .. autofunction:: fit_strain_energy
 
+.. autoclass:: VibrationalFreeEnergy
+
 .. autoclass:: Quasiharmonic
 
 .. autoclass:: StrainedPhonons
@@ -187,7 +189,7 @@ There are two ways to calculate strain derivatives. `StrainResponse` and `Higher
 
 ## Phonons at high temperature
 
-`scph_from_force_constants` returns {py:class}`~irrephon.anharmonic.renormalized.SelfConsistentPhonons`, `scph_from_forces` returns {py:class}`~irrephon.anharmonic.thermal_average.SelfConsistentFit`, `shifted_phonons` a `HarmonicModel`, and `corrected_free_energy` returns {py:class}`~irrephon.anharmonic.corrected.CorrectedFreeEnergy`. The [guide](THERMAL_PHONONS.md) has a complete example.
+`scph_from_force_constants` returns {py:class}`~irrephon.anharmonic.renormalized.SelfConsistentPhonons`, `scph_from_forces` returns {py:class}`~irrephon.anharmonic.thermal_average.SelfConsistentFit`, `shifted_phonons` a `HarmonicModel`, and `corrected_free_energy` returns {py:class}`~irrephon.anharmonic.corrected.CorrectedFreeEnergy`, and `sampled_free_energy` {py:class}`~irrephon.anharmonic.sampling.SampledFreeEnergy`, and `free_energy_landscape` {py:class}`~irrephon.anharmonic.sampling.FreeEnergyLandscape`. The [guide](THERMAL_PHONONS.md) has a complete example.
 
 ```{eval-rst}
 .. currentmodule:: irrephon
@@ -201,6 +203,12 @@ There are two ways to calculate strain derivatives. `StrainResponse` and `Higher
 .. autofunction:: thermal_displacements
 
 .. autofunction:: corrected_free_energy
+
+.. autofunction:: sampled_free_energy
+
+.. autofunction:: switched_free_energy
+
+.. autofunction:: free_energy_landscape
 
 .. autofunction:: free_energy_curvature
 ```

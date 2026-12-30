@@ -10,6 +10,7 @@ from ..derivatives.design import OrderCell
 from ..derivatives.interpolate import OrderInterpolator
 from ..derivatives.order import OrderMesh
 from ..harmonic.dynamical import eigenvalues_to_thz
+from ..harmonic.interpolate import mesh_points
 from ..harmonic.model import HarmonicModel, as_harmonic
 from ..harmonic.modes import EV_OVER_AMU_TO_THZ2, KB, H, bose
 from ..symmetry.supercell import cells_in_supercell
@@ -70,9 +71,9 @@ def _supercell(supercell):
     raise ValueError("expected three positive integer divisions or an invertible integer 3×3 supercell matrix")
 
 
-def _lattice_waves(crystal, supercell):
+def _lattice_waves(supercell):
     """Wavevectors of a supercell and their phases in each cell."""
-    points = OrderMesh(crystal, supercell, 2).points
+    points = np.array(mesh_points(supercell))
     cells = np.asarray(cells_in_supercell(supercell), int)
     return points, np.exp(2j * np.pi * cells @ points.T) / np.sqrt(len(cells))
 
@@ -82,7 +83,7 @@ def _supercell_modes(model, supercell):
 
     Returns the frequencies, the eigenvectors as columns and the masses for all components.
     """
-    points, phases = _lattice_waves(model.crystal, supercell)
+    points, phases = _lattice_waves(supercell)
     n, a = len(points), model.crystal.n_atoms
     matrices = np.array([model.dynamical(q) for q in points])
     full = np.einsum("rq,qij,sq->risj", phases, matrices, phases.conj(), optimize=True).real
@@ -92,6 +93,17 @@ def _supercell_modes(model, supercell):
     # Move the three uniform translations away from all other modes and leave them out.
     values, vectors = np.linalg.eigh(full + 10 * max(abs(full).sum(axis=1).max(), 1e-6) * uniform @ uniform.T)
     return eigenvalues_to_thz(values[:-3]), vectors[:, :-3], masses
+
+
+def _stable_modes(model, supercell):
+    """The modes of a supercell, for models with a finite free energy."""
+    f, vectors, masses = _supercell_modes(model, supercell)
+    if f.min() <= 1e-2:
+        raise ValueError(f"mode at {f.min():.4g} THz in the supercell, give self-consistent phonons without unstable modes")
+    uniform = np.tile(np.eye(3), (model.crystal.n_atoms, 1)) * np.sqrt(np.repeat(model.crystal.masses, 3) / model.crystal.masses.sum())[:, None]
+    if eigenvalues_to_thz(np.linalg.norm(model.dynamical([0, 0, 0]) @ uniform, axis=0)).max() > 1e-2:
+        raise ValueError("the uniform translations of the model have a frequency, apply `enforce_invariance` to its force constants")
+    return f, vectors, masses
 
 
 def _mean_squares(f, temperature, quantum):
@@ -152,7 +164,7 @@ def thermal_displacements(model, supercell, temperature, count, *, seed=0, quant
 
 
 def _harmonic_forces(model, supercell, u):
-    points, phases = _lattice_waves(model.crystal, supercell)
+    points, phases = _lattice_waves(supercell)
     blocks = np.array([model.force_constants(q) for q in points])
     waves = np.einsum("rq,srj->sqj", phases.conj(), u.reshape(len(u), len(points), -1), optimize=True)
     return -np.einsum("rq,qij,sqj->sri", phases, blocks, waves, optimize=True).real.reshape(u.shape)

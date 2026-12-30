@@ -7,6 +7,7 @@ import numpy as np
 
 from ..harmonic.dynamical import eigenvalues_to_thz
 from ..harmonic.modes import KB, H, bose, heat_capacity
+from ..harmonic.thermal import thermal_properties
 from ..symmetry.operations import grid_symmetry
 from .elastic import (
     GPA,
@@ -70,6 +71,96 @@ class StrainedPhonons:
         else:
             terms = [self.response.derivative(q, n, variable=self._variable) for n in range(1, self._orders + 1)]
         return eigenvalues_to_thz(np.linalg.eigvalsh(self.harmonic.dynamical(q) + taylor(t, terms)))
+
+
+class VibrationalFreeEnergy:
+    r"""Vibrational free energy of one strained cell at several temperatures.
+
+    Use it in place of a `HarmonicModel` of the strained cell in `Quasiharmonic`,
+    with the free energies of `scph_from_force_constants`,
+    `corrected_free_energy` or `sampled_free_energy`.
+
+    Parameters
+    ----------
+    crystal
+        Strained primitive cell. The strain is read from its lattice.
+    temperatures
+        Temperatures in K.
+    free_energies
+        Free energies in eV per primitive cell, relative to the atoms at rest in the strained cell.
+    model, mesh
+        `HarmonicModel` without unstable modes at the same strain, for example
+        self-consistent phonons at one of the temperatures, and its wavevector mesh.
+    errors
+        Standard errors of the free energies in eV. The default gives all the same weight.
+    degree
+        Degree of the polynomial in the temperature.
+
+    Attributes
+    ----------
+    residual
+        Root mean square misfit in eV, or in units of the errors if they are given.
+
+    Notes
+    -----
+    A least-squares fit describes the difference from the free energy of the model:
+
+    .. math:: F(T) = F_\mathrm{model}(T) + \sum_{k=0}^{K} c_k T^k .
+
+    The entropy and the heat capacity are derivatives of this function. With
+    a free energy at zero temperature, c₁ = 0, so that the entropy vanishes
+    there. If all cells have errors, `Quasiharmonic` gives each of them the
+    inverse of its error as weight in the fit of the strain.
+    """
+
+    def __init__(self, crystal, temperatures, free_energies, model, mesh, *, errors=None, degree=2):
+        t, f = np.asarray(temperatures, float), np.asarray(free_energies, float)
+        if t.ndim != 1 or f.shape != t.shape or not np.isfinite([t, f]).all() or np.any(t < 0) or len(np.unique(t)) < len(t):
+            raise ValueError("expected one finite free energy for each of several different temperatures")
+        if not isinstance(degree, (int, np.integer)) or not 1 <= degree < len(t):
+            raise ValueError(f"expected a degree between 1 and {len(t) - 1} for {len(t)} temperatures")
+        if np.max(abs(model.crystal.lattice - crystal.lattice)) > 1e-6:
+            raise ValueError("the model belongs to another cell")
+        if model.crystal.species != crystal.species or not np.allclose(model.crystal.masses, crystal.masses):
+            raise ValueError("the model has other atoms")
+        if errors is not None:
+            errors = np.asarray(errors, float)
+            if errors.shape != t.shape or not np.isfinite(errors).all() or np.any(errors <= 0):
+                raise ValueError("expected one positive error for each free energy")
+        self.crystal, self.temperatures, self.free_energies, self.errors = crystal, t, f, errors
+        self.model, self.mesh, self.degree = model, mesh, degree
+        self._middle, self._scale = (t.max() + t.min()) / 2, (t.max() - t.min()) / 2
+        weight = np.ones(len(t)) if errors is None else 1 / errors
+        rest = (f - self._harmonic(t)[0]) * weight
+        if t.min() == 0:
+            if degree < 2:
+                raise ValueError("a table that starts at 0 K needs a degree of at least 2, since its entropy vanishes there")
+            self._middle, self._scale = 0.0, t.max()
+        rows = np.vander((t - self._middle) / self._scale, degree + 1, increasing=True) * weight[:, None]
+        used = np.arange(degree + 1) != (1 if t.min() == 0 else -1)
+        self._x = np.zeros(degree + 1)
+        self._x[used] = np.linalg.lstsq(rows[:, used], rest, rcond=None)[0]
+        self.residual = float(np.sqrt(np.mean((rows @ self._x - rest) ** 2)))
+
+    def _harmonic(self, t):
+        found = thermal_properties(self.model.crystal, self.model, self.mesh, t)
+        return np.array([found.free_energy, found.entropy, found.heat_capacity])
+
+    def sample(self, t):
+        """Free energy in eV, entropy and heat capacity in eV/K at one temperature."""
+        low, high = self.temperatures.min(), self.temperatures.max()
+        if not low - 1e-9 <= t <= high + 1e-9:
+            raise ValueError(f"no free energy at {t:g} K, only between {low:g} and {high:g} K")
+        change = np.polynomial.Polynomial(self._x, domain=[self._middle - self._scale, self._middle + self._scale])
+        slope = change.deriv()
+        return self._harmonic(t)[:, 0] + [change(t), -slope(t), -t * slope.deriv()(t)]
+
+    def resampled(self, rng):
+        """The same table with a random error added to each free energy."""
+        if self.errors is None:
+            raise ValueError("a resampled table needs the errors of the free energies")
+        return VibrationalFreeEnergy(self.crystal, self.temperatures, self.free_energies + self.errors * rng.normal(size=len(self.errors)),
+                                     self.model, self.mesh, errors=self.errors, degree=self.degree)
 
 
 @dataclass
@@ -155,9 +246,12 @@ class Quasiharmonic:
     phonons
         `HarmonicModel` of several strained primitive cells, or `StrainedPhonons`.
         The strain is read from the lattice of each. Or one `StrainExpansion`,
-        which is evaluated at as many strains as `order` needs.
+        which is evaluated at as many strains as `order` needs. Or a
+        `VibrationalFreeEnergy` of several strained cells, which includes the
+        interactions of the phonons. `state` then accepts only temperatures
+        between those of the tables.
     mesh
-        Three divisions of the wavevector mesh.
+        Three divisions of the wavevector mesh. None for `VibrationalFreeEnergy`.
     order
         Order in the strain of the vibrational free energy. The default is 2
         for a list of models and 4 for a `StrainExpansion`.
@@ -177,7 +271,8 @@ class Quasiharmonic:
     Attributes
     ----------
     residual
-        Relative misfit of the vibrational free energy at zero temperature.
+        Relative misfit of the vibrational free energy at zero temperature, or
+        at the lowest temperature of the tables.
 
     Notes
     -----
@@ -189,12 +284,21 @@ class Quasiharmonic:
     anharmonic part gets its own polynomial.
     """
 
-    def __init__(self, crystal, energy, phonons, mesh, *, order=None, symmetric=False, cutoff=1e-2,
+    def __init__(self, crystal, energy, phonons, mesh=None, *, order=None, symmetric=False, cutoff=1e-2,
                  anharmonic=None, anharmonic_order=2):
         if not np.allclose(energy.invariants.crystal.lattice, crystal.lattice, atol=1e-8, rtol=0):
             raise ValueError("the elastic energy belongs to another reference cell")
         if energy.invariants.symmetric and not symmetric:
             raise ValueError("the elastic energy covers only symmetric strains, set symmetric=True")
+        if not isinstance(phonons, StrainExpansion):
+            phonons = list(phonons)
+        tables = not isinstance(phonons, StrainExpansion) and any(isinstance(x, VibrationalFreeEnergy) for x in phonons)
+        if tables:
+            if not all(isinstance(x, VibrationalFreeEnergy) for x in phonons):
+                raise ValueError("give either phonons or tables of free energies for all strained cells")
+            if mesh is not None or anharmonic is not None:
+                raise ValueError("tables of free energies contain the mesh and the interactions, leave out `mesh` and `anharmonic`")
+            mesh = (1, 1, 1)
         mesh = np.asarray(mesh)
         if mesh.shape != (3,) or not np.issubdtype(mesh.dtype, np.integer) or np.any(mesh <= 0):
             raise ValueError("expected three positive integer mesh divisions")
@@ -214,9 +318,14 @@ class Quasiharmonic:
         self.strains = np.array([biot_strain(crystal, m.crystal) for m in phonons])
         # Fails early if the cells do not determine the polynomial.
         fit_invariants(self.invariants, self.strains, np.zeros(len(self.strains)))
-        self.modes = [self._modes(m, e, cutoff) for m, e in zip(phonons, self.strains, strict=True)]
+        self.tables = phonons if tables else None
+        self._weights = None
+        if tables and all(x.errors is not None for x in phonons):
+            self._weights = [1 / np.sqrt(np.mean(x.errors**2)) for x in phonons]
+        self.modes = None if tables else [self._modes(m, e, cutoff) for m, e in zip(phonons, self.strains, strict=True)]
+        lowest = max(x.temperatures.min() for x in phonons) if tables else 0.0
         self.extent = float(np.max(np.linalg.norm(self.strains, axis=(1, 2))))
-        self.residual = float(fit_invariants(self.invariants, self.strains, self._sample(0.0)[0])[1])
+        self.residual = float(fit_invariants(self.invariants, self.strains, self._sample(lowest)[0])[1])
         self._corrections = None
         if anharmonic is not None:
             self._corrections = self._correct(list(anharmonic), anharmonic_order, symmetric)
@@ -249,6 +358,8 @@ class Quasiharmonic:
 
     def _sample(self, t):
         """Vibrational free energy, entropy and heat capacity of every strained cell."""
+        if self.tables is not None:
+            return np.array([x.sample(t) for x in self.tables]).T
         rows = []
         for x, w in self.modes:
             free, entropy, capacity = w @ x / 2, 0.0, 0.0
@@ -263,7 +374,7 @@ class Quasiharmonic:
 
     def _expand(self, t):
         """Functions of the strain for free energy, entropy and heat capacity at one temperature."""
-        parts = [(self.invariants, fit_invariants(self.invariants, self.strains, self._sample(t).T)[0])]
+        parts = [(self.invariants, fit_invariants(self.invariants, self.strains, self._sample(t).T, weights=self._weights)[0])]
         if self._corrections is not None:
             temperatures, invariants, x = self._corrections
             found = np.flatnonzero(np.isclose(temperatures, t, rtol=1e-9, atol=1e-9))
@@ -288,6 +399,17 @@ class Quasiharmonic:
             )
 
         return at
+
+    def resampled(self, seed=0):
+        """The same calculation with a random error added to every free energy of the tables.
+
+        The scatter of the states of several such copies is their standard error.
+        """
+        if self.tables is None:
+            raise ValueError("only tables of free energies have errors")
+        rng = np.random.default_rng(seed)
+        return Quasiharmonic(self.crystal, self.energy, [x.resampled(rng) for x in self.tables], None, order=self.invariants.order,
+                             symmetric=self.invariants.symmetric)
 
     def state(self, temperature, *, pressure=None, stress=None):
         """Equilibrium at a temperature and a pressure or stress.
@@ -354,6 +476,9 @@ class Quasiharmonic:
         velocity = tensor(rate) @ np.linalg.inv(cell)
         volume = rest * np.linalg.det(cell)
         isothermal = adiabatic = None
+        if t > 0 and capacity <= 0 and self.tables is not None:
+            warnings.warn(f"the heat capacity at {t:g} K is not positive, use more accurate free energies or a lower `degree`; "
+                          "without it `adiabatic` equals `isothermal`", RuntimeWarning, stacklevel=2)
         if not self.invariants.symmetric:
             isothermal = elastic_tensor(slope, curve, strain, rest)
             adiabatic = isothermal.copy()

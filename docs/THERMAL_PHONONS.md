@@ -4,7 +4,7 @@ This guide explains how to calculate phonons whose frequencies depend on tempera
 
 **Before you start.** You need harmonic force constants, and a force calculator or cubic and quartic force constants, depending on the method. [Chapter 7](theory/7-self-consistent-phonons.md) explains the theory and compares it with other methods.
 
-**In short.** Four functions return the phonons at a temperature as a `HarmonicModel`. You can use it for everything that a harmonic model can do: bands, irreps, linewidths and thermal conductivity. `corrected_free_energy` then calculates the free energy with all orders of the potential.
+**In short.** Four functions return the phonons at a temperature as a `HarmonicModel`. You can use it for everything that a harmonic model can do: bands, irreps, linewidths and thermal conductivity. `corrected_free_energy` and `sampled_free_energy` then calculate the free energy with all orders of the potential.
 
 | Function | Use it if | Needs |
 |---|---|---|
@@ -192,7 +192,7 @@ def energy(S, u):
     return -sum(w / 2 * np.sum(forces(S, (x + 1) / 2 * u) * u) for x, w in zip(points, weights))
 
 
-for t in [600, 800]:
+for t in [600, 700]:
     model = scph_from_forces(crystal, harmonic, forces, supercell, [2, 2, 2], t).harmonic
     c = corrected_free_energy(model, energy, supercell, [2, 2, 2], 600, samples=1000)
     print(f"phonons of {t} K  first order {c.first_order:.3f} eV  "
@@ -201,16 +201,95 @@ for t in [600, 800]:
 
 ```text
 phonons of 600 K  first order -0.214 eV  corrected -0.221 eV  effective number 131
-phonons of 800 K  first order -0.213 eV  corrected -0.221 eV  effective number 46
+phonons of 700 K  first order -0.214 eV  corrected -0.221 eV  effective number 112
 ```
 
 Both lines are the free energy at $600\ \mathrm{K}$, calculated with two different phonon models. The first-order values depend on the model, the corrected values do not. The standard error is in `c.error`. [Chapter 7](theory/7-self-consistent-phonons.md#correcting-the-free-energy) derives both formulas.
 
-* **Compare two models.** This is the most important test. If the crystal has a well that the displacements never reach, the result is wrong although its standard error is small. A softer model, for example one from a higher temperature, reaches farther. If the two results differ by more than their errors, use the model with the lower `first_order` and more samples, or start from the distorted structure.
+* **Compare two models.** This is the most important test. If the crystal has a well that the displacements never reach, the result is wrong although its standard error is small. A softer model, for example one from a higher temperature, reaches farther. If the two results differ by more than their errors, [sample the distribution](#sampled-free-energy) instead.
 * **Mesh.** For this comparison give the wavevectors of the supercell as `mesh`, both here and for the self-consistent phonons. A finer mesh adds the long waves with the frequencies of the model. Test the size of the supercell separately.
 * **Number of supercells.** `c.effective_samples` tells how many supercells contribute. The function warns if they are fewer than $20$ or fewer than a tenth of all, and if a few large weights decide the result. The correction grows with the size of the supercell, and the effective number falls.
 * **Zero-point motion.** The phonons of the model are quantum mechanical and the correction is classical. With `quantum=True` the displacements include the zero-point motion, and the result is `c.first_order`, the upper bound.
 * **Energies from files.** Write the displacements of `thermal_displacements(model, supercell, 600, 1000, quantum=False, floor=0)` to files. Subtract the energy of the undisplaced supercell from the calculated energies, and pass both as `data=(u, energies)` with `None` in place of the function.
+
+## Sampled free energy
+
+`corrected_free_energy` displaces the atoms as the phonons prescribe. If the crystal has several wells, or if the zero-point motion of an anharmonic mode matters, sample the distribution of the potential itself with `sampled_free_energy`. It needs many energies and is made for fast potentials, for example machine-learned ones.
+
+```python
+from irrephon import sampled_free_energy
+
+model = scph_from_forces(crystal, harmonic, forces, supercell, [2, 2, 2], 300).harmonic
+s = sampled_free_energy(model, energy, supercell, [2, 2, 2], 300, sweeps=200, softening=1)
+print(f"F = {s.free_energy:.3f} eV from {s.calls} energies")
+```
+
+```text
+F = -0.015 eV from 4621 energies
+```
+
+At this temperature `corrected_free_energy` gives a warning, because only a few percent of its samples count.
+
+The function samples a series of windows at once. The first window contains the phonon model, whose free energy is known, and later ones more and more of the potential. The windows exchange their displacements. With the default `softening=20` the series continues to a potential twenty times weaker, in which the atoms cross barriers easily. This finds wells that the phonons do not show, for five to six times as many energies. The example leaves it out to be short.
+
+* **Convergence.** `s.error` is the standard error from independent runs. With `softening` the series starts and ends with a model whose free energy is known, and `s.closure` is the error of this known difference. It should be zero within `s.closure_error`. The function warns if the runs disagree or neighbouring windows hardly exchange. Increase `sweeps` then.
+* **Quantum nuclei.** Set `beads` to include the zero-point motion of all anharmonic modes by a path integral. Increase the number until the free energy converges. The cost grows in proportion.
+* **Strain.** With `strain="symmetric"` or `strain="all"` the cell fluctuates as well, at the given `pressure`. The energy function takes the strain as third argument, and `elastic` gives approximate elastic constants. `s.strains` contains the strains of the samples. Their mean at several temperatures gives the thermal expansion. Their covariance is $k_BT/\Omega$ times the inverse of the elastic constants in $\mathrm{eV}/\mathrm{Å}^3$, where $\Omega$ is the volume of the supercell.
+* **Atoms that change places.** With a potential in which atoms can move to another site, the softened windows can start diffusion. A warning reports atoms that move by more than half the distance to their neighbour. In a crystal without diffusion reduce `softening`.
+* **Distorted structures.** To follow the free energy from one structure to another, use a [landscape](#free-energy-along-a-distortion).
+* **Samples.** `s.displacements` and `s.energies` have the distribution of the potential. Use them to look at the wells, or as training data.
+* **More than one phase.** If the supercell can transform to another structure, the samples contain both, and the free energy belongs to both together. Look at the displacements to find out.
+
+**From a fast potential to DFT.** `switched_free_energy` replaces the potential after the sampling. It needs the accurate energy of a few samples only:
+
+```python
+from irrephon import switched_free_energy
+
+
+def accurate(S, u):  # your DFT calculation
+    return 1.02 * energy(S, u)
+
+
+free, error, effective = switched_free_energy(s, accurate, samples=50)
+print(f"F = {free:.3f} eV, effective number {effective:.0f} of 50")
+```
+
+```text
+F = -0.014 eV, effective number 50 of 50
+```
+
+## Free energy along a distortion
+
+`free_energy_landscape` holds the amplitude $Q$ of a distortion, samples all other motion and returns the free energy $F(Q)$ at each amplitude. Its minima are the stable and metastable structures. If two minima are equally deep at the transition, with a barrier between them that remains in larger supercells, the transition is of first order.
+
+```python
+from irrephon import free_energy_landscape
+
+two = [1, 1, 2]
+patterns = np.zeros((3, 2, 2, 3))
+for i in range(3):  # B moves against A along x, y or z, at fixed centre of mass
+    patterns[i, :, 0, i], patterns[i, :, 1, i] = -1 / 3, 2 / 3
+q = [[0, 0, z] for z in (0, 0.1, 0.2, 0.3)]
+for t in [600, 100]:
+    model = scph_from_forces(crystal, harmonic, forces, supercell, [2, 2, 2], t, samples=20).harmonic
+    f = free_energy_landscape(model, energy, two, two, t, patterns, q, sweeps=100, runs=2, softening=1)
+    print(f"{t} K ", (1000 * (f.free_energies - f.free_energies[0])).round(1), "meV")
+```
+
+```text
+600 K  [ 0.  -5.2 -7.9 -1.8] meV
+100 K  [  0.   -4.4 -13.6 -19.9] meV
+```
+
+At $100\ \mathrm{K}$ the free energy falls along the whole path, and the crystal distorts. At $600\ \mathrm{K}$ the minimum is shallower and lies at a smaller distance. The statistical errors, in `f.errors`, are up to $2$ meV.
+
+The example uses two cells to save time. A quantitative result needs a larger supercell. The distances in the patterns are in $\mathrm{Å}$, so $Q$ is here the distance between A and B in $\mathrm{Å}$ relative to the undistorted structure. For a distortion with a larger cell, take the patterns and the supercell from [`distortions`](recipes.md).
+
+* **Degenerate modes.** Hold all partners, as here, with one row of amplitudes for each point. If only the motion along $z$ is held, the crystal can still distort along $x$ or $y$.
+* **Strain.** With `strains` each point has its own cell, which gives $F(Q,\epsilon)$. The energy function then takes the strain as third argument.
+* **Definition.** The displacements are $u=Qp+w$, with $\sum_\kappa m_\kappa\,p_\kappa\cdot w_\kappa=0$ for the held pattern $p$. The free energy leaves out the motion along $p$. This part is $k_BT\ln(hf/k_BT)$ per supercell for a frequency $f$ and disappears for large supercells.
+* **Quantum nuclei.** With several beads, $Q$ is the amplitude of the mean position of the beads. With one bead, differences such as $F(Q)-F(0)$ do not depend on the model, but the absolute value does, because the quantum part comes from the model.
+* **Curvature.** `free_energy_curvature` gives the second derivative at $Q=0$ without sampling, in the approximation of self-consistent phonons.
 
 ## Stability of the structure
 

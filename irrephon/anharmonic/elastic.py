@@ -385,8 +385,11 @@ class StrainEnergy:
         return GPA * elastic_tensor(slope, curve, strain, abs(np.linalg.det(self.invariants.crystal.lattice)))
 
 
-def fit_invariants(invariants, strains, values, derivative=0):
-    """Least-squares coefficients for one or several right-hand sides, with residual and condition number."""
+def fit_invariants(invariants, strains, values, derivative=0, weights=None):
+    """Least-squares coefficients for one or several right-hand sides, with residual and condition number.
+
+    Energies can have one weight for each strain, the inverse of its error.
+    """
     y = invariants.coordinates(np.asarray(strains, float))
     scale = max(np.max(np.linalg.norm(y, axis=1), initial=0), 1e-12)
     rows = np.moveaxis(invariants.rows(y / scale, derivative), 1, -1).reshape(-1, sum(invariants.counts))
@@ -397,7 +400,8 @@ def fit_invariants(invariants, strains, values, derivative=0):
     if len(sv) < used.sum() or sv[-1] < 1e-8 * sv[0]:
         raise ValueError(f"these strains do not determine all {used.sum()} invariants, see design_strains")
     x = np.zeros((rows.shape[1], values.shape[1]))
-    x[used] = np.linalg.lstsq(rows[:, used], values, rcond=None)[0]
+    weights = np.ones(len(rows)) if weights is None else np.asarray(weights) / np.max(weights)
+    x[used] = np.linalg.lstsq(weights[:, None] * rows[:, used], weights[:, None] * values, rcond=None)[0]
     spread = values - values.mean(axis=0) if not derivative else values
     residual = np.linalg.norm(values - rows @ x) / max(np.linalg.norm(spread), 1e-300)
     return x * (scale ** (derivative - degree))[:, None], residual, sv[0] / sv[-1]

@@ -70,6 +70,23 @@ def classical_correction(well, k, t):
     return -KB * t * np.log(np.exp(-well(x) / (KB * t)).sum() / np.exp(-k * x**2 / (2 * KB * t)).sum())
 
 
+def bond_energy(bonds):
+    """Energy of the bonds, also for many supercells at once."""
+    origins = np.asarray(cells_in_supercell(np.diag(MESH)), int)
+    lookup = {tuple(r % MESH): i for i, r in enumerate(origins)}
+    others = [[lookup[tuple((r + c) % MESH)] for r in origins] for c in bonds.cells]
+
+    def energy(_, u):
+        total = 0
+        for other, axis, spring in zip(others, bonds.axes, bonds.springs, strict=True):
+            d = u[..., other, 1, :] - u[..., :, 0, :]
+            s = d @ axis
+            total = total + (np.einsum("...i,ij,...j", d, spring, d) / 2 + CUBIC * s**3 / 6 + QUARTIC * s**4 / 24).sum(-1)
+        return total
+
+    return energy
+
+
 class CorrectedFreeEnergyTests(unittest.TestCase):
     def test_no_correction_for_the_model_itself(self):
         model = oscillators(2.0)
@@ -128,18 +145,7 @@ class CorrectedFreeEnergyTests(unittest.TestCase):
         """45 coupled modes of a crystal against thermodynamic integration from the model to the potential."""
         t, kt = 700.0, KB * 700.0
         bonds = Bonds({3: CUBIC, 4: QUARTIC})
-        origins = np.asarray(cells_in_supercell(np.diag(MESH)), int)
-        lookup = {tuple(r % MESH): i for i, r in enumerate(origins)}
-        others = [[lookup[tuple((r + c) % MESH)] for r in origins] for c in bonds.cells]
-
-        def energy(_, u):
-            total = 0
-            for other, axis, spring in zip(others, bonds.axes, bonds.springs, strict=True):
-                d = u[..., other, 1, :] - u[..., :, 0, :]
-                s = d @ axis
-                total = total + (np.einsum("...i,ij,...j", d, spring, d) / 2 + CUBIC * s**3 / 6 + QUARTIC * s**4 / 24).sum(-1)
-            return total
-
+        energy = bond_energy(bonds)
         model = scph_from_force_constants(bonds.crystal, bonds.pairs, bonds.interpolator(4), MESH, t).harmonic
         found = corrected_free_energy(model, energy, MESH, MESH, t, samples=3000)
         f, vectors, masses = _supercell_modes(model, np.diag(MESH))
@@ -226,6 +232,10 @@ class CorrectedFreeEnergyTests(unittest.TestCase):
             corrected_free_energy(model, energy, ONE, ONE, 300.0, samples=100, data=(u, saved))
         with self.assertRaisesRegex(ValueError, "mean square"):
             corrected_free_energy(model, None, ONE, ONE, 300.0, data=(u * np.sqrt([0.25, 1.75, 1]), saved))
+        for quantum in (False, True):
+            wrong = thermal_displacements(model, ONE, 300.0, 400, quantum=not quantum, floor=0)
+            with self.assertRaisesRegex(ValueError, "classical statistics" if quantum else "quantum statistics"):
+                corrected_free_energy(model, None, ONE, ONE, 300.0, quantum=quantum, data=(wrong, np.zeros(400)))
         # A spring that holds the crystal in place gives the translations a frequency.
         pairs = [Pair(k, k, np.zeros(3, int), 1e-3 * np.eye(3)) for k in (0, 1)]
         with self.assertRaisesRegex(ValueError, "translations"):

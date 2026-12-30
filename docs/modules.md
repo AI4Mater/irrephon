@@ -62,7 +62,7 @@ Folder `irrephon/derivatives`. These modules work for any order. Harmonic force 
 
 ## Phonon interactions, transport and strain
 
-Folder `irrephon/anharmonic`. `self_energy` covers three-phonon processes and `four_phonon` covers four-phonon processes. `free_energy` corrects the free energy for the interactions. `renormalized` gives self-consistent phonons from force constants and shifted phonons, `thermal_average` gives self-consistent phonons from the forces in displaced supercells, `corrected` the free energy with all orders of the potential, and `curvature` the stability of the structure. `gruneisen` gives the first strain derivatives and `higher_strain` those up to third order. `elastic` fits the elastic energy and `quasiharmonic` gives thermal expansion and elastic constants. `strain_expansion` expands the force constants in a general strain.
+Folder `irrephon/anharmonic`. `self_energy` covers three-phonon processes and `four_phonon` covers four-phonon processes. `free_energy` corrects the free energy for the interactions. `renormalized` gives self-consistent phonons from force constants and shifted phonons, `thermal_average` gives self-consistent phonons from the forces in displaced supercells, `corrected` and `sampling` the free energy with all orders of the potential, and `curvature` the stability of the structure. `gruneisen` gives the first strain derivatives and `higher_strain` those up to third order. `elastic` fits the elastic energy and `quasiharmonic` gives thermal expansion and elastic constants. `strain_expansion` expands the force constants in a general strain.
 
 ```{eval-rst}
 .. autosummary::
@@ -76,6 +76,7 @@ Folder `irrephon/anharmonic`. `self_energy` covers three-phonon processes and `f
    irrephon.anharmonic.quasiharmonic
    irrephon.anharmonic.free_energy
    irrephon.anharmonic.renormalized
+   irrephon.anharmonic.sampling
    irrephon.anharmonic.curvature
    irrephon.anharmonic.self_energy
    irrephon.anharmonic.strain_expansion

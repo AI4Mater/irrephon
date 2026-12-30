@@ -7,7 +7,7 @@ import numpy as np
 
 from ..harmonic.modes import EV_OVER_AMU_TO_THZ2, KB
 from ..harmonic.thermal import thermal_properties
-from .thermal_average import _mean_squares, _supercell, _supercell_modes, thermal_displacements
+from .thermal_average import _mean_squares, _stable_modes, _supercell, thermal_displacements
 
 
 @dataclass
@@ -29,8 +29,9 @@ class CorrectedFreeEnergy:
     free_energy
         Free energy with the full classical correction, or None with `quantum=True`.
     error
-        Standard error of `free_energy`, or None. It covers only the part of
-        the potential that the displacements reach.
+        Standard error of `free_energy` from the number of samples, or None.
+        It does not contain the classical treatment of the correction or
+        wells that the displacements never reach.
     effective_samples
         Effective number of supercells in the weighted average, or None.
     displacements
@@ -121,11 +122,7 @@ def corrected_free_energy(model, energies, supercell, mesh, temperature, *, samp
         raise ValueError("expected an energy function or data")
     if energies is not None and (not isinstance(samples, (int, np.integer)) or samples < 1):
         raise ValueError("expected a positive number of samples")
-    f, vectors, masses = _supercell_modes(model, supercell)
-    if f.min() <= 1e-2:
-        raise ValueError(f"mode at {f.min():.4g} THz in the supercell, give self-consistent phonons without unstable modes")
-    if np.sort(abs(model.frequencies([0, 0, 0])))[2] > 1e-2:
-        raise ValueError("the uniform translations of the model have a frequency, apply `enforce_invariance` to its force constants")
+    f, vectors, masses = _stable_modes(model, supercell)
     harmonic = thermal_properties(model.crystal, model, mesh, temperature).free_energy[0]
     n, a = len(masses) // (3 * model.crystal.n_atoms), model.crystal.n_atoms
     u, values = np.empty((0, n, a, 3)), np.empty(0)
@@ -153,23 +150,35 @@ def corrected_free_energy(model, energies, supercell, mesh, temperature, *, samp
         if abs(off[worst]) > 6:
             raise ValueError(f"the displacements have {ratio[worst]:.3g} times the mean square of this model at {temperature:g} K; use "
                              "`thermal_displacements` with the same model, supercell, temperature and `quantum`, and with `floor=0`")
+    if temperature > 0:
+        # The other statistics must not describe the displacements better.
+        other = _mean_squares(f, temperature, not quantum)
+        gain = np.sum(square * (1 / square_model - 1 / other) + np.log(square_model / other)) / 2
+        if gain > 7:
+            raise ValueError(f"the displacements have {'classical' if quantum else 'quantum'} statistics, use the same `quantum` for both")
     difference = values - square @ f**2 / (2 * EV_OVER_AMU_TO_THZ2)
     first = harmonic + difference.mean() / n
     first_error = difference.std(ddof=1) / np.sqrt(len(u)) / n
     if quantum:
         return CorrectedFreeEnergy(float(temperature), float(harmonic), float(first), float(first_error), None, None, None, u, values)
     kt = KB * temperature
-    lowest = difference.min()
+    change, error, effective = _reweight(difference, kt)
+    return CorrectedFreeEnergy(float(temperature), float(harmonic), float(first), float(first_error), float(harmonic + change / n),
+                               float(error / n), float(effective), u, values)
+
+
+def _reweight(difference, kt):
+    """Free energy of a change of the potential from its values, standard error and effective number of samples."""
+    count, lowest = len(difference), difference.min()
     weights = np.exp(-(difference - lowest) / kt)
-    free = harmonic + (lowest - kt * np.log(weights.mean())) / n
-    error = kt * weights.std(ddof=1) / weights.mean() / np.sqrt(len(u)) / n
+    error = kt * weights.std(ddof=1) / weights.mean() / np.sqrt(count)
     effective = weights.sum() ** 2 / (weights @ weights)
-    if effective < max(min(20, len(u) / 2), 0.1 * len(u)) or _tail_index(weights) > 0.7:
-        warnings.warn(f"too few supercells contribute to the corrected free energy (effective number {effective:.1f} of {len(u)}, tail "
-                      f"index {_tail_index(weights):.2f}), so neither it nor its error is reliable; use more samples or a better model",
-                      RuntimeWarning, stacklevel=2)
-    return CorrectedFreeEnergy(float(temperature), float(harmonic), float(first), float(first_error), float(free), float(error),
-                               float(effective), u, values)
+    index = _tail_index(weights)
+    if effective < max(min(20, count / 2), 0.1 * count) or index > 0.7:
+        warnings.warn(f"too few supercells contribute to the free energy (effective number {effective:.1f} of {count}, tail index "
+                      f"{index:.2f}), so neither it nor its error is reliable; use more samples or a better model",
+                      RuntimeWarning, stacklevel=3)
+    return lowest - kt * np.log(weights.mean()), error, effective
 
 
 def _tail_index(weights):

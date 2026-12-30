@@ -12,7 +12,7 @@ from irrephon import (
     scph_from_forces,
     thermal_displacements,
 )
-from irrephon.anharmonic.thermal_average import _supercell
+from irrephon.anharmonic.thermal_average import _supercell, _supercell_modes
 from irrephon.harmonic.modes import EV_OVER_AMU_TO_THZ2, KB, H
 from irrephon.symmetry.supercell import cells_in_supercell
 
@@ -61,6 +61,17 @@ class ThermalAverageTests(unittest.TestCase):
         # An unstable mode moves like a stable one.
         soft = thermal_displacements(HarmonicModel(crystal, quartic_oscillator(-2.0)[1]), (1, 1, 1), 300.0, 40000)
         np.testing.assert_allclose(soft.std(axis=0), u.std(axis=0), atol=1e-10)
+
+    def test_supercell_of_lower_symmetry(self):
+        """Doubling a cubic crystal along one axis breaks its symmetry."""
+        bonds = Bonds({3: CUBIC})
+        model = HarmonicModel(bonds.crystal, bonds.pairs)
+        for supercell in (np.diag([1, 1, 2]), np.array([[1, 1, 0], [0, 1, 0], [0, 0, 1]])):
+            found = np.sort(_supercell_modes(model, supercell)[0])
+            size = round(abs(np.linalg.det(supercell)))
+            points = [[0, 0, 0], [0, 0, 0.5]][:size]
+            wanted = np.sort(np.concatenate([model.frequencies(q) for q in points]))
+            np.testing.assert_allclose(found, np.delete(wanted, np.argsort(abs(wanted))[:3]), atol=1e-6)
 
     def test_quartic_potential_is_exact(self):
         """The smallest number of supercells recovers the force constants of a potential of fourth order."""

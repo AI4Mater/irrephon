@@ -20,6 +20,7 @@
 | $\Phi^{\rm eff}$ | Self-consistent force constants at a temperature, $\mathrm{eV}/\mathrm{Å}^2$ | `scph_from_force_constants`, `scph_from_forces` |
 | $\mathcal R$ | Average positions of the atoms at a temperature, $\mathrm{Å}$ | |
 | $\mathcal L$ | Change of the displacement correlations $\langle uu\rangle$ per change of the force constants, $\mathrm{Å}^4/\mathrm{eV}$ | |
+| $a$, $b$ | Weights of the potential and of the effective phonons in a window of the sampling | `windows` |
 | $\delta V$ | Potential energy of a displaced supercell minus that of its effective phonons, $\mathrm{eV}$ | |
 | $w_s$, $N_{\rm eff}$ | Weight of the displaced supercell $s$, and the effective number of supercells in a weighted average | `effective_samples` |
 | $\mathcal G_0(\omega)$, $\mathcal G(\omega)$ | Harmonic and full propagator of a phonon | |

@@ -186,6 +186,39 @@ The object is used as before, for example `with_interactions(fit, [0, 100, 300, 
 * **Number of cells.** The anharmonic part has its own polynomial in the strain, of the order `anharmonic_order`, by default $2$. It is a small correction, so it can use fewer and other cells than the phonons. For the thermal expansion alone, use `symmetric=True`. A cubic crystal then needs three volumes. With `anharmonic_order=1` the part contributes a stress that depends on temperature, but no curvature to the elastic constants.
 * **Atoms that can move.** The tadpole term contains the energy that the crystal gains when the atoms move from the minimum of $V$ to that of $F$ at a fixed cell, to leading order.
 
+## Crystals with unstable phonons
+
+Some crystals are stable only because of the thermal motion of the atoms. Their harmonic phonons are unstable, and the sum over harmonic modes does not exist. [Self-consistent phonons](THERMAL_PHONONS.md) and the [corrected](THERMAL_PHONONS.md#corrected-free-energy) or [sampled](THERMAL_PHONONS.md#sampled-free-energy) free energy still give $F$ at a fixed cell. Calculate it in several strained cells and at several temperatures, and put one `VibrationalFreeEnergy` for each cell in place of the phonons.
+
+In the following function, `phonons(cell, t)` returns self-consistent phonons of a strained cell and `potential(strain)` the energy function of its supercell. Both stand for your own calculations.
+
+```python
+from irrephon import VibrationalFreeEnergy, corrected_free_energy
+from irrephon.anharmonic.elastic import deformed_crystal
+
+
+def from_free_energies(phonons, potential, temperatures, supercell, mesh):
+    tables = []
+    for strain in design_strains(crystal, order=2, amplitudes=(0.02,), source="energy"):
+        cell = deformed_crystal(crystal, strain)
+        seed = 1000 * len(tables)  # independent samples for each strain and temperature
+        found = [corrected_free_energy(phonons(cell, t), potential(strain), supercell, mesh, t, seed=seed + i)
+                 for i, t in enumerate(temperatures)]
+        values, errors = [x.free_energy for x in found], [x.error for x in found]
+        reference = phonons(cell, temperatures[-1])
+        tables.append(VibrationalFreeEnergy(cell, temperatures, values, reference, mesh, errors=errors))
+    return Quasiharmonic(crystal, energy, tables)
+```
+
+The object is used as before, for example `from_free_energies(phonons, potential, [300, 400, 500, 600], [2, 2, 2], [8, 8, 8]).state(450)`.
+
+* **What to put in.** The free energies are per primitive cell, relative to the atoms at rest in the *same* strained cell. This is what the functions above return. The energy of the atoms at rest enters once, through `energy`.
+* **Temperatures.** `state` accepts any temperature within the tables. A table describes the difference from the free energy of the reference phonons by a polynomial in $T$, by default of second degree, and `residual` is its misfit. The entropy and the heat capacity are derivatives of this function, so errors of $F$ matter more for them, most of all at the two ends of the table. Repeat the fit with another `degree` or without the last temperature to see how much they change. Use at least four temperatures, spread over a few hundred kelvin. Below about $50\ \mathrm{K}$ a crystal with several wells can have a free energy that no low polynomial describes.
+* **Errors.** `q.resampled(seed)` repeats the calculation with random errors added to every free energy. The scatter of the results of about 30 copies is the standard error of the lattice, the expansion or an elastic constant. It contains the statistical errors, provided that they are independent, and not the misfit of the polynomials. Cells with a larger error have less weight in the fit of the strain.
+* **Size of the strain.** An error $\sigma$ of the free energy gives an error of about $\sigma/\varepsilon$ in the stress and $\sigma/\varepsilon^2$ in the elastic constants. Sampled free energies therefore need larger strains than harmonic ones, about $0.02$ to $0.03$.
+* **Same settings.** Use the same supercell, mesh and number of beads for every strain, so that their errors cancel.
+* **Atoms that can move.** Sampling lets the atoms move to new mean positions in the strained cell. For self-consistent phonons, relax the positions in each cell first.
+
 ## Choice of the strained cells
 
 * **Only thermal expansion.** Pass `symmetric=True` to `design_strains`, `fit_strain_energy` and `Quasiharmonic`. The strains then keep the full symmetry of the crystal, and a cubic crystal needs just a few volumes. Elastic constants need the lower symmetry.
@@ -215,6 +248,6 @@ For the phonons, build each strained cell, plan its harmonic calculation with `d
 
 ## Limits
 
-Without `anharmonic` the phonons are harmonic at each strain. With it, the [interactions](#interactions-between-phonons) enter in the leading order of perturbation theory. Crystals in which they are strong need higher orders. The method needs real frequencies in every strained cell. It stops if any frequency, with imaginary ones counted as negative, is below $-$`cutoff`. Exactly three modes at $\Gamma$, the translations, and none elsewhere may lie at or below `cutoff`.
+Without `anharmonic` the phonons are harmonic at each strain. With it, the [interactions](#interactions-between-phonons) enter in the leading order of perturbation theory. Crystals in which they are strong, or with unstable modes, need [tables of free energies](#crystals-with-unstable-phonons). With a list of phonons the method needs real frequencies in every strained cell. It stops if any frequency, with imaginary ones counted as negative, is below $-$`cutoff`. Exactly three modes at $\Gamma$, the translations, and none elsewhere may lie at or below `cutoff`.
 
 `python -m benchmarks.reproduce_quasiharmonic` starts from the derivatives of $\mathrm{ThO_2}$ printed in the paper and calculates the lattice parameter and the adiabatic elastic constants at $0$ and $300\ \mathrm{K}$. For three density functionals the lattice parameters agree with the printed ones within $0.001\ \mathrm{Å}$ and the elastic constants within $1\ \mathrm{GPa}$.
