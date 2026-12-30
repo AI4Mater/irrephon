@@ -1,6 +1,7 @@
 """Thermal expansion and elastic constants from tables of free energies, with an unstable harmonic mode."""
 
 import unittest
+from unittest import mock
 
 import numpy as np
 
@@ -163,6 +164,15 @@ class TableTests(unittest.TestCase):
                   for i, x in enumerate(q.tables)]
         with self.assertRaisesRegex(ValueError, "errors differ too much"):
             self.quasiharmonic(order=2, tables=tables)
+
+    def test_resampled_tables_share_the_phonons(self):
+        """The reference phonons do not depend on the random errors, so copies do not calculate them again."""
+        q = self.quasiharmonic(order=2)
+        tables = [VibrationalFreeEnergy(x.crystal, x.temperatures, x.free_energies, x.model, ONE, errors=np.full(5, 1e-4)) for x in q.tables]
+        q = self.quasiharmonic(order=2, tables=tables)
+        first = q.state(400.0).free_energy
+        with mock.patch("irrephon.anharmonic.quasiharmonic.thermal_properties", side_effect=AssertionError("calculated again")):
+            self.assertNotEqual(q.resampled(0).state(400.0).free_energy, first)
 
     def test_negative_heat_capacity(self):
         """Noise that gives an impossible heat capacity is reported."""

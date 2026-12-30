@@ -1,6 +1,7 @@
 """Generalized quasiharmonic approximation (PRB 106, 014314): strain, elasticity and heat at any temperature and stress."""
 
 import warnings
+from copy import copy
 from dataclasses import dataclass
 
 import numpy as np
@@ -128,7 +129,11 @@ class VibrationalFreeEnergy:
             if errors.shape != t.shape or not np.isfinite(errors).all() or np.any(errors <= 0):
                 raise ValueError("expected one positive error for each free energy")
         self.crystal, self.temperatures, self.free_energies, self.errors = crystal, t, f, errors
-        self.model, self.mesh, self.degree = model, mesh, degree
+        self.model, self.mesh, self.degree, self._known = model, mesh, degree, {}
+        self._fit()
+
+    def _fit(self):
+        t, f, errors, degree = self.temperatures, self.free_energies, self.errors, self.degree
         self._middle, self._scale = (t.max() + t.min()) / 2, (t.max() - t.min()) / 2
         weight = np.ones(len(t)) if errors is None else 1 / errors
         rest = (f - self._harmonic(t)[0]) * weight
@@ -145,8 +150,12 @@ class VibrationalFreeEnergy:
         self.residual = float(np.sqrt(np.mean((rows @ self._x - rest) ** 2)))
 
     def _harmonic(self, t):
-        found = thermal_properties(self.model.crystal, self.model, self.mesh, t)
-        return np.array([found.free_energy, found.entropy, found.heat_capacity])
+        t = np.atleast_1d(t)
+        new = [x for x in t if x not in self._known]
+        if new:
+            found = thermal_properties(self.model.crystal, self.model, self.mesh, new)
+            self._known.update(zip(new, np.transpose([found.free_energy, found.entropy, found.heat_capacity]), strict=True))
+        return np.transpose([self._known[x] for x in t])
 
     def sample(self, t):
         """Free energy in eV, entropy and heat capacity in eV/K at one temperature."""
@@ -161,8 +170,10 @@ class VibrationalFreeEnergy:
         """The same table with a random error added to each free energy."""
         if self.errors is None:
             raise ValueError("a resampled table needs the errors of the free energies")
-        return VibrationalFreeEnergy(self.crystal, self.temperatures, self.free_energies + self.errors * rng.normal(size=len(self.errors)),
-                                     self.model, self.mesh, errors=self.errors, degree=self.degree)
+        found = copy(self)
+        found.free_energies = self.free_energies + self.errors * rng.normal(size=len(self.errors))
+        found._fit()
+        return found
 
 
 @dataclass
