@@ -237,9 +237,9 @@ for meshes in ({4: [1, 1, 1]}, {4: [2, 2, 2]}, {3: [2, 2, 2], 4: [2, 2, 2]}):
 ```
 
 ```text
-  24 unknowns, 22.0% of the forces left over
+  24 unknowns, 22.1% of the forces left over
  732 unknowns, 22.1% of the forces left over
- 765 unknowns, 1.8% of the forces left over
+ 765 unknowns, 0.6% of the forces left over
 ```
 
 **Convergence of the meshes.** The loop compares meshes by the forces in supercells that the fit has not used. Refine a mesh until these forces stop improving. If they get worse, the additional unknowns describe the scatter of the data, and the fit needs more supercells.
@@ -255,10 +255,12 @@ for n in (2, 4, 8):
 ```
 
 ```text
-mesh 2: optical mode 3.17 THz
-mesh 4: optical mode 2.61 THz
-mesh 8: optical mode 2.55 THz
+mesh 2: optical mode 3.18 THz
+mesh 4: optical mode 2.58 THz
+mesh 8: optical mode 2.51 THz
 ```
+
+The fit and the interpolators use the same method if you choose `packing="weighted"`, the default of `SelfEnergy`. [Choice of the anchor](ORDER_INTERPOLATION.md#choice-of-the-anchor) explains it.
 
 The interpolation adds no information. It is accurate if the force constants have decayed within the supercell of the coarse mesh. At the wavevectors of the coarse mesh it returns the fitted values.
 

@@ -3,12 +3,12 @@
 import itertools
 import warnings
 from dataclasses import dataclass, field
-from functools import cached_property
+from functools import cached_property, reduce
 from math import factorial, prod
 
 import numpy as np
 
-from ..derivatives.interpolate import OrderInterpolator
+from ..derivatives.interpolate import OrderInterpolator, anchor_directions, anchor_weights
 from ..derivatives.order import OrderMesh, groups
 from ..harmonic.interpolate import shortest_images
 from ..harmonic.model import HarmonicModel
@@ -18,23 +18,35 @@ from .effective import _allowed_forces
 from .thermal_average import _lattice_waves, _supercell
 
 
-def _on_leg(matrix, tensor, leg):
-    return np.moveaxis(np.tensordot(matrix.astype(tensor.dtype), tensor, axes=(1, leg)), 0, leg)
-
-
 def _outer(a, b):
     """Products of all components of two vectors, one row per sample."""
     return (a[:, :, None] * b[:, None, :]).reshape(len(a), -1)
 
 
-def _rotation_table(mesh):
-    """Number of the rotation of each operation, products of all rotations, and number of the identity."""
-    rotations = [tuple(op.rotation.ravel().tolist()) for op in space_group_operations(mesh.crystal, mesh.symprec)]
-    number = {r: i for i, r in enumerate(dict.fromkeys(rotations))}
-    matrices = np.array(list(number)).reshape(-1, 3, 3)
-    products = np.einsum("aij,bjk->abik", matrices, matrices).reshape(len(number), len(number), 9)
-    table = [[number[tuple(x)] for x in row] for row in products.tolist()]
-    return [number[r] for r in rotations], table, number[1, 0, 0, 0, 1, 0, 0, 0, 1]
+def _product_table(mesh):
+    """Products of all space-group operations up to lattice translations, and the number of the identity.
+
+    Operations with the same rotation differ by a fraction of a lattice vector if the cell is centered.
+    """
+    operations = space_group_operations(mesh.crystal, mesh.symprec)
+    rotations = np.array([op.rotation for op in operations])
+    shifts = np.array([op.translation for op in operations])
+    same = {}
+    for i, x in enumerate(rotations.reshape(-1, 9).tolist()):
+        same.setdefault(tuple(x), []).append(i)
+
+    def find(rotation, shift):
+        choices = same[tuple(rotation)]
+        if len(choices) == 1:
+            return choices[0]
+        apart = shifts[choices] - shift
+        return choices[np.linalg.norm((apart - np.rint(apart)) @ mesh.crystal.lattice.T, axis=1).argmin()]
+
+    table = []
+    for rotation, shift in zip(rotations, shifts, strict=True):
+        products = (rotation @ rotations).reshape(-1, 9).tolist()
+        table.append([find(x, t) for x, t in zip(products, shifts @ rotation.T + shift, strict=True)])
+    return table, find((1, 0, 0, 0, 1, 0, 0, 0, 1), np.zeros(3))
 
 
 def _coset_chain(mesh, table, stabilizer):
@@ -43,12 +55,12 @@ def _coset_chain(mesh, table, stabilizer):
     Each set holds one element per coset of a subgroup in the next larger one,
     without the identity. A group of 96 operations needs about a dozen steps.
     """
-    names, table, unit = table
+    table, unit = table
 
     def multiply(a, b):
         return table[a[0]][b[0]], a[1] != b[1]
 
-    elements = {(names[op], reverse): (order, op, reverse) for order, op, reverse in stabilizer}
+    elements = {(op, reverse): (order, op, reverse) for order, op, reverse in stabilizer}
     group, chain = {(unit, False)}, []
     while len(group) < len(elements):
         best = None
@@ -143,16 +155,31 @@ class _Star:
         problem are orthonormal on average.
         """
         self.covariance = [covariance[q] for q in self.key]
-        values, self.vectors = zip(*(np.linalg.eigh(c) for c in self.covariance), strict=True)
+        gamma, n_atoms = self.mesh.index[0, 0, 0], self.dim // 3
+        values, self.vectors, allowed = [], [], []
+        for q, c in zip(self.key, self.covariance, strict=True):
+            size = np.trace(c).real
+            if q == gamma:
+                # Give uniform translations the largest eigenvalues. They have no force constants.
+                c = c + 2 * size * np.kron(np.ones((n_atoms, n_atoms)) / n_atoms, np.eye(3))
+            value, vector = np.linalg.eigh(c)
+            free = np.arange(self.dim) < self.dim - 3 * (q == gamma)
+            if value[free].min(initial=size) <= 1e-14 * size:
+                point = self.mesh.points[q].round(4).tolist()
+                raise ValueError(f"the supercells do not displace the atoms in all directions at wavevector {point}")
+            values.append(np.where(free, value, 0))
+            self.vectors.append(vector)
+            allowed.append(free)
         weight = np.zeros([self.dim] * self.order)
         for free in range(self.order):
             term = np.ones(())
             for leg, value in enumerate(values):
-                term = np.multiply.outer(term, np.ones(self.dim) if leg == free else np.clip(value, 0, None))
+                term = np.multiply.outer(term, np.ones(self.dim) if leg == free else value)
             weight += term / self.order
         weight *= self.multiplicity / factorial(self.order - 1)
-        keep = weight > 1e-12 * weight.max()
-        self.scale = np.where(keep, 1 / np.sqrt(np.where(keep, weight, 1)), 0)
+        keep = reduce(np.logical_and.outer, allowed)
+        self.scale = np.zeros(keep.shape)
+        self.scale[keep] = 1 / np.sqrt(weight[keep])
 
     def tensor(self, unknown):
         """Invariant tensor from scaled unknowns."""
@@ -232,7 +259,7 @@ class _Star:
 
 
 def _stars(mesh):
-    table = _rotation_table(mesh)
+    table = _product_table(mesh)
     return [_Star(mesh, o, table) for o in mesh.orbits if o.count]
 
 
@@ -257,14 +284,14 @@ class _Coarse:
     """Tensors of one order on a mesh of their own, interpolated to the mesh of the displaced supercells.
 
     The interpolation is that of `OrderInterpolator`: shortest images from an
-    anchor atom, average over the choice of the anchor, and forces that vanish
-    for uniform translations.
+    anchor atom and the "weighted" average over the choice of the anchor.
     """
 
     def __init__(self, crystal, supercell, order, points, stars, symprec):
         self.mesh = mesh = OrderMesh(crystal, supercell, order, symprec)
-        self.order, self.dim, self.stars = order, mesh.dim, stars
+        self.order, self.dim = order, mesh.dim
         self.unknown_stars = _stars(mesh)
+        self.stars = stars if self.unknown_stars else []
         self.count = mesh.count
         n, atoms = len(mesh.points), crystal.n_atoms
         cells = np.asarray(cells_in_supercell(mesh.mesh), int)
@@ -276,16 +303,15 @@ class _Coarse:
             kernel[:, i, b] += np.exp(2j * np.pi * points @ images.T).mean(axis=1)[:, None] * inverse[r]
         self.share = (abs(kernel) ** 2).mean(axis=(1, 2))
         self.kernel = kernel.repeat(3, axis=1).repeat(3, axis=2)
-        uniform = kernel[..., mesh.index[0, 0, 0]]
-        filters = np.eye(atoms) - uniform[..., None] * uniform[:, :, None].conj() / atoms
-        self.filters = np.kron(filters, np.eye(3))
         self.places = [self._places(star) for star in self.unknown_stars]
         # Each leg serves as the anchor once. In sorted order, neighbors share the first steps.
         self.jobs = []
-        for k, star in enumerate(stars):
-            for anchor in range(order):
+        directions = anchor_directions(crystal)
+        for k, star in enumerate(self.stars):
+            weights = anchor_weights(points[list(star.key)], directions)
+            for anchor in np.flatnonzero(weights).tolist():
                 rest = sorted((leg for leg in range(order) if leg != anchor), key=star.key.__getitem__)
-                self.jobs.append((tuple(star.key[leg] for leg in rest), k, (anchor, *rest)))
+                self.jobs.append((tuple(star.key[leg] for leg in rest), k, (anchor, *rest), weights[anchor]))
         self.jobs.sort()
 
     def _places(self, star):
@@ -313,17 +339,6 @@ class _Coarse:
         shape = [self.dim] + [1] * level + [self.dim] + [1] * (self.order - 2 - level)
         return np.moveaxis(self.kernel[q], -1, 0).astype(dtype).reshape(-1, *shape)
 
-    def _filtered(self, tensor, key, back=False):
-        """Remove forces under uniform translation, averaged over the reference atom."""
-        total = 0
-        for b in range(self.filters.shape[1]):
-            x = tensor
-            for leg, q in enumerate(key):
-                # The filters are Hermitian, so the transpose uses the same matrices.
-                x = _on_leg(self.filters[q, b], x, leg)
-            total = total + x
-        return total / self.filters.shape[1]
-
     def spread(self, tensors):
         """Tensors of the fine stars from those of the coarse stars."""
         n, d = self.order, self.dim
@@ -336,18 +351,18 @@ class _Coarse:
                     grid[key] = x.conj().transpose(order) if mirror else x.transpose(order)
         out = [np.zeros([d] * n, dtype) for _ in self.stars]
         partial, done = [grid] + [None] * (n - 1), [None] * (n - 1)
-        for rest, k, order in self.jobs:
+        for rest, k, order, weight in self.jobs:
             for level in range(next((i for i in range(n - 1) if done[i] != rest[i]), n - 1), n - 1):
                 partial[level + 1] = sum(x * y for x, y in zip(partial[level], self._step(rest[level], level, dtype), strict=True))
             done = rest
-            out[k] += partial[-1].transpose(np.argsort(order)) / n
-        return [star.project(self._filtered(x, star.key)) for star, x in zip(self.stars, out, strict=True)]
+            out[k] += weight * partial[-1].transpose(np.argsort(order))
+        return [star.project(x) for star, x in zip(self.stars, out, strict=True)]
 
     def collect(self, gradients):
         """Transpose of `spread`."""
         n, d = self.order, self.dim
         dtype = gradients[0].dtype
-        fine = [self._filtered(star.project(x), star.key) for star, x in zip(self.stars, gradients, strict=True)]
+        fine = [star.project(x) for star, x in zip(self.stars, gradients, strict=True)]
         partial = [np.zeros([len(self.mesh.points)] * (n - 1 - level) + [d] * n, dtype) for level in range(n)]
 
         def finish(rest, first):
@@ -357,11 +372,11 @@ class _Coarse:
                 partial[level + 1][...] = 0
 
         done = None
-        for rest, k, order in self.jobs:
+        for rest, k, order, weight in self.jobs:
             if done is not None and rest != done:
                 finish(done, next(i for i in range(n - 1) if done[i] != rest[i]))
             done = rest
-            partial[-1] += fine[k].transpose(order) / n
+            partial[-1] += weight * fine[k].transpose(order)
         finish(done, 0)
         out = []
         for star, places in zip(self.unknown_stars, self.places, strict=True):
@@ -384,6 +399,21 @@ def _average(mesh, covariance):
     return total / len(mesh.transforms)
 
 
+def _same_lattice(a, b):
+    """Whether two supercell matrices have the same lattice vectors."""
+    change = np.linalg.solve(a, b)
+    return np.allclose(change, np.rint(change), atol=1e-8) and abs(round(np.linalg.det(change))) == 1
+
+
+def _resolved(crystal, mesh, points):
+    """Whether values at the points determine an interpolated function on the mesh."""
+    cells = cells_in_supercell(mesh)
+    if len(cells) > len(points):
+        return False
+    phases = [np.exp(2j * np.pi * points @ np.asarray(shortest_images(crystal, mesh, c, 0, 0)).T).mean(axis=1) for c in cells]
+    return np.linalg.matrix_rank(np.array(phases), tol=1e-8 * len(points)) == len(cells)
+
+
 class _System:
     """Forces of displaced supercells as a linear function of all unknowns, and the transpose."""
 
@@ -397,9 +427,11 @@ class _System:
             fine = self.second if order == 2 else OrderMesh(crystal, supercell, order, symprec)
             stars = _stars(fine)
             own = meshes.get(order)
-            if order == 2 or np.array_equal(own, supercell):
+            if order == 2 or _same_lattice(own, supercell):
                 self.parts[order] = _Fine(stars)
             else:
+                if not _resolved(crystal, own, self.points):
+                    raise ValueError(f"the mesh of order {order} is finer than the supercell")
                 self.parts[order] = _Coarse(crystal, own, order, self.points, stars, symprec)
             self.parts[order].fine_mesh = fine
         self.count = len(self.constant) + sum(p.count for p in self.parts.values())
@@ -529,7 +561,9 @@ def _least_squares(apply, transpose, b, tolerance, max_iterations):
         gradient = phi * alpha * abs(cosine) / start
         if gradient < tolerance:
             break
-    return solution, phi / size, gradient, iteration
+    # The recurrences lose accuracy in single precision, so calculate both numbers again.
+    rest = b - apply(solution)
+    return solution, np.linalg.norm(rest) / size, norm(transpose(rest)) / start, iteration
 
 
 @dataclass
@@ -570,12 +604,12 @@ class AnharmonicFit:
 
     @cached_property
     def cubic(self):
-        """Third-order `OrderInterpolator`, for any wavevectors."""
+        """Third-order `OrderInterpolator`, for any wavevectors. The fit uses its "weighted" packing."""
         return self._interpolator(3)
 
     @cached_property
     def quartic(self):
-        """Fourth-order `OrderInterpolator`, for any wavevectors."""
+        """Fourth-order `OrderInterpolator`, for any wavevectors. The fit uses its "weighted" packing."""
         return self._interpolator(4)
 
     def _interpolator(self, order):
@@ -673,7 +707,7 @@ def fit_anharmonic_force_constants(crystal, supercell, displacements, forces, me
     x, residual, gradient, iterations = _least_squares(
         lambda v: scale * system.apply(v, waves), lambda r: [scale * y for y in system.transpose(r, waves)], pulls, tolerance, max_iterations
     )
-    if gradient >= tolerance:
+    if gradient >= 2 * tolerance:
         warnings.warn(f"the fit stopped after {iterations} iterations with a relative gradient of {gradient:.1e}, "
                       "more supercells or coarser meshes make it converge faster", RuntimeWarning, stacklevel=2)
     x = [scale * y for y in x]

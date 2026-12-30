@@ -1,5 +1,6 @@
 """The fit of second to fourth order without a design matrix against one dense least-squares problem."""
 
+import itertools
 import unittest
 import warnings
 
@@ -13,8 +14,9 @@ from irrephon import (
     fit_force_constants,
     scph_from_force_constants,
 )
-from irrephon.anharmonic.joint_fit import _System
+from irrephon.anharmonic.joint_fit import _Fine, _System
 from irrephon.anharmonic.thermal_average import _JointFit
+from irrephon.symmetry.supercell import cells_in_supercell
 from tests.test_effective import allowed_forces, hexagonal, zincblende
 
 I = np.eye(3, dtype=int)
@@ -131,7 +133,7 @@ class MixedMeshTests(unittest.TestCase):
                 for n in meshes:
                     stars = fit._system.parts[n].stars
                     for k in np.linspace(0, len(stars) - 1, 5).astype(int):
-                        expected = fit._interpolator(n).tensor(fit._system.points[list(stars[k].key)], packing="projected")
+                        expected = fit._interpolator(n).tensor(fit._system.points[list(stars[k].key)], packing="weighted")
                         np.testing.assert_allclose(fine[n][k], expected, atol=1e-9 * abs(expected).max())
 
     def test_quartic_goes_into_self_consistent_phonons(self):
@@ -143,7 +145,80 @@ class MixedMeshTests(unittest.TestCase):
         self.assertGreater(found.harmonic.frequencies([0.1, 0.2, 0.3]).min(), 0)
 
 
+class ExactModelTests(unittest.TestCase):
+    """Forces of simple models that the fit can describe exactly."""
+
+    @staticmethod
+    def bonds(crystal, supercell, u, cutoff):
+        """Forces of springs between near atoms with second, third and fourth order in the bond vector."""
+        cells = np.asarray(cells_in_supercell(supercell))
+        sites = [(r, k) for r in range(len(cells)) for k in range(crystal.n_atoms)]
+        x = np.array([crystal.lattice @ (cells[r] + crystal.frac[k]) for r, k in sites])
+        box = crystal.lattice @ supercell
+        v, f = u.reshape(len(u), -1, 3), np.zeros((len(u), len(sites), 3))
+        for shift in itertools.product((-1, 0, 1), repeat=3):
+            for i, j in itertools.product(range(len(sites)), repeat=2):
+                bond = x[j] + box @ shift - x[i]
+                length = np.linalg.norm(bond)
+                if 0 < length < cutoff:
+                    e = bond / length
+                    s = (v[:, j] - v[:, i]) @ e
+                    f[:, i] += (5 * s - 9 * s**2 + 12 * s**3)[:, None] * e
+        return f.reshape(u.shape)
+
+    def test_short_range_forces_need_only_a_coarse_mesh(self):
+        crystal = Crystal(np.diag([3.4, 3.4, 3.0]), ["Cs", "Cl"], [[0, 0, 0], [0.5] * 3], [133.0, 35.0])
+        supercell = np.diag([1, 1, 4])
+        u, _ = sample(crystal, supercell, 60)
+        f = self.bonds(crystal, supercell, u, 2.9)
+        fit = fit_anharmonic_force_constants(crystal, supercell, u, f, {3: np.diag([1, 1, 3]), 4: np.diag([1, 1, 3])}, tolerance=1e-11)
+        self.assertLess(fit.residual, 1e-9)
+
+    def test_centered_cell_has_the_symmetry_of_the_crystal(self):
+        crystal = Crystal(3 * np.eye(3), ["Fe"] * 2, [[0, 0, 0], [0.5] * 3], [55.8] * 2)
+        u, f = sample(crystal, I, 60)
+        fit = fit_anharmonic_force_constants(crystal, I, u, f, {3: I, 4: I}, tolerance=1e-10)
+        expected, _, rest = dense(crystal, I, [2, 3, 4], u, f)
+        self.assertAlmostEqual(fit.residual, rest, places=8)
+        for n, x in expected.items():
+            full = {o.indices: np.zeros((6,) * n) for o in fit.meshes[n].orbits}
+            np.testing.assert_allclose(fit.meshes[n].project({**full, **fit.tensors[n]}), x, atol=1e-7 * max(abs(x).max(initial=0), 1e-9))
+
+    def test_direction_with_small_displacements(self):
+        crystal = Crystal(np.diag([3.0, 3.4, 4.1]), ["Na", "Cl"], [[0, 0, 0], [0.5] * 3], [23.0, 35.0])
+        d = np.random.default_rng(5).normal(size=(200, 3)) * [0.3, 0.3, 3e-4]
+        g = d + [0, 0, 1] * d**3 / 3e-4**2
+        u, f = np.stack([d, -d], axis=1)[:, None] / 2, np.stack([-g, g], axis=1)[:, None]
+        fit = fit_anharmonic_force_constants(crystal, I, u, f, {4: I}, tolerance=1e-10)
+        self.assertLess(abs(fit.predict(u) - f)[..., 2].max(), 1e-6 * abs(f[..., 2]).max())
+
+    def test_order_without_allowed_terms(self):
+        u, f = sample(rocksalt(), 2 * I, 12)
+        fit = fit_anharmonic_force_constants(rocksalt(), 2 * I, u, f, {3: I, 4: I})
+        other = fit_anharmonic_force_constants(rocksalt(), 2 * I, u, f, {4: I})
+        self.assertEqual(fit.count, other.count)
+        self.assertAlmostEqual(fit.residual, other.residual, places=6)
+        self.assertEqual(abs(fit.cubic.tensor([[0.1, 0, 0], [0.2, 0, 0], [-0.3, 0, 0]])).max(), 0)
+
+
 class InputTests(unittest.TestCase):
+    def test_displacements_that_leave_directions_out(self):
+        crystal = Crystal(np.diag([3.0, 3.4, 4.1]), ["Na", "Cl"], [[0, 0, 0], [0.5] * 3], [23.0, 35.0])
+        u, f = sample(crystal, I, 40)
+        u[..., 1] = 0
+        with self.assertRaisesRegex(ValueError, "do not displace"):
+            fit_anharmonic_force_constants(crystal, I, u, f, {4: I})
+
+    def test_mesh_finer_than_the_supercell(self):
+        u, f = sample(rocksalt(), 2 * I, 60)
+        for mesh in (3 * I, np.diag([4, 1, 1])):
+            with self.assertRaisesRegex(ValueError, "finer than the supercell"):
+                fit_anharmonic_force_constants(rocksalt(), 2 * I, u, f, {3: mesh})
+
+    def test_other_vectors_of_the_same_supercell(self):
+        system = _System(rocksalt(), 2 * I, {3: np.array([[0, 2, 0], [2, 0, 0], [0, 0, 2]])}, 1e-5)
+        self.assertIsInstance(system.parts[3], _Fine)
+
     def test_errors(self):
         crystal = rocksalt()
         u, f = sample(crystal, 2 * I, 4)
