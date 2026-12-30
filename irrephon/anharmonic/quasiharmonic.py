@@ -139,7 +139,9 @@ class VibrationalFreeEnergy:
         rows = np.vander((t - self._middle) / self._scale, degree + 1, increasing=True) * weight[:, None]
         used = np.arange(degree + 1) != (1 if t.min() == 0 else -1)
         self._x = np.zeros(degree + 1)
-        self._x[used] = np.linalg.lstsq(rows[:, used], rest, rcond=None)[0]
+        self._x[used], _, rank, _ = np.linalg.lstsq(rows[:, used], rest, rcond=1e-10)
+        if rank < used.sum():
+            raise ValueError("the errors differ too much between the temperatures to determine the polynomial")
         self.residual = float(np.sqrt(np.mean((rows @ self._x - rest) ** 2)))
 
     def _harmonic(self, t):
@@ -325,7 +327,7 @@ class Quasiharmonic:
         self.modes = None if tables else [self._modes(m, e, cutoff) for m, e in zip(phonons, self.strains, strict=True)]
         lowest = max(x.temperatures.min() for x in phonons) if tables else 0.0
         self.extent = float(np.max(np.linalg.norm(self.strains, axis=(1, 2))))
-        self.residual = float(fit_invariants(self.invariants, self.strains, self._sample(lowest)[0])[1])
+        self.residual = float(fit_invariants(self.invariants, self.strains, self._sample(lowest)[0], weights=self._weights)[1])
         self._corrections = None
         if anharmonic is not None:
             self._corrections = self._correct(list(anharmonic), anharmonic_order, symmetric)

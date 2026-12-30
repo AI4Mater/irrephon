@@ -401,9 +401,11 @@ def fit_invariants(invariants, strains, values, derivative=0, weights=None):
         raise ValueError(f"these strains do not determine all {used.sum()} invariants, see design_strains")
     x = np.zeros((rows.shape[1], values.shape[1]))
     weights = np.ones(len(rows)) if weights is None else np.asarray(weights) / np.max(weights)
-    x[used] = np.linalg.lstsq(weights[:, None] * rows[:, used], weights[:, None] * values, rcond=None)[0]
-    spread = values - values.mean(axis=0) if not derivative else values
-    residual = np.linalg.norm(values - rows @ x) / max(np.linalg.norm(spread), 1e-300)
+    x[used], _, rank, _ = np.linalg.lstsq(weights[:, None] * rows[:, used], weights[:, None] * values, rcond=1e-10)
+    if rank < used.sum():
+        raise ValueError("the errors differ too much between the strains to determine all invariants")
+    spread = values - np.average(values, axis=0, weights=weights**2) if not derivative else values
+    residual = np.linalg.norm(weights[:, None] * (values - rows @ x)) / max(np.linalg.norm(weights[:, None] * spread), 1e-300)
     return x * (scale ** (derivative - degree))[:, None], residual, sv[0] / sv[-1]
 
 

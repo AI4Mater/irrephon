@@ -90,6 +90,23 @@ class LandscapeTests(unittest.TestCase):
             found = free_energy_landscape(oscillators(2.0), energies(lambda x: x**2), ONE, ONE, 300.0, AXES, q, beads=beads, sweeps=100, runs=2)
             np.testing.assert_allclose(found.free_energies, wanted, atol=1e-6)
 
+    def test_impossible_structure(self):
+        with self.assertRaisesRegex(ValueError, "infinite energy"):
+            free_energy_landscape(oscillators(2.0), energies(lambda x: np.where(abs(x) < 0.2, x**2, np.inf)), ONE, ONE, 300.0, AXES, [[0.3, 0, 0]],
+                                  sweeps=100, runs=2)
+
+    def test_symmetry(self):
+        """Equivalent distortions of a cubic crystal with 45 coupled modes have the same free energy."""
+        bonds = Bonds({3: CUBIC, 4: QUARTIC})
+        model = scph_from_force_constants(bonds.crystal, bonds.pairs, bonds.interpolator(4), MESH, 300.0).harmonic
+        masses = bonds.crystal.masses
+        patterns = np.stack([np.tile(np.outer([-masses[1], masses[0]], e) / masses.sum(), (8, 1, 1)) for e in np.eye(3)])
+        q = 0.1 * np.array([[1, 0, 0], [0, 1, 0], [0, 0, 1], [-1, 0, 0]])
+        found = free_energy_landscape(model, bond_energy(bonds), MESH, MESH, 300.0, patterns, q, sweeps=2000, softening=1)
+        off = found.free_energies - found.free_energies.mean()
+        self.assertTrue(np.all(abs(off) < 4 * found.errors.max() + 1e-6), (off, found.errors))
+        self.assertLess(found.errors.max(), 2e-4)
+
     def test_two_structures(self):
         """The distorted crystal has the lower energy and the stiffer bath. The two amplitudes are equal at a known temperature."""
         depth, stiffer, a = 0.012, 1.0, 0.4

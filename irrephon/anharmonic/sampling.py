@@ -345,6 +345,8 @@ def _sample(system, sweeps, runs, softening, seed):
     parabola, springs = system.parabola, system.springs
     if not len(parabola):  # everything is held
         still = np.zeros((1, 0))
+        if system(still[0]) >= IMPOSSIBLE / 2:
+            raise ValueError("the held structure has an infinite energy")
         return _Run(np.array([system(still[0]), 0.0]), np.zeros(2), np.array([[1.0, 0.0]]), still, np.zeros(1))
 
     def ladder(windows, number):

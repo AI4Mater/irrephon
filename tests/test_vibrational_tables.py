@@ -65,11 +65,14 @@ def self_consistent(e, t):
     """Self-consistent phonons of the three wells."""
     springs = []
     for axis in range(3):
-        bare, k = 2 * (well(1e-3, e, axis) - 60 * 1e-12 / 24) / 1e-6, 2.0
-        for _ in range(300):
+        bare, low, high = 2 * (well(1e-3, e, axis) - 60 * 1e-12 / 24) / 1e-6, 1e-6, 20.0
+        # The mean square falls with the spring constant, so there is one solution. A plain iteration can oscillate.
+        for _ in range(100):
+            k = (low + high) / 2
             f = np.sqrt(k / MASS * EV_OVER_AMU_TO_THZ2)
-            square = H * EV_OVER_AMU_TO_THZ2 / (2 * MASS * f * np.tanh(H * f / (2 * KB * t)))
-            k += 0.5 * (bare + 60 * square / 2 - k)
+            excess = k - bare - 30 * H * EV_OVER_AMU_TO_THZ2 / (2 * MASS * f * np.tanh(H * f / (2 * KB * t)))
+            low, high = (low, k) if excess > 0 else (k, high)
+        assert abs(excess) < 1e-9
         springs.append(k)
     return HarmonicModel(deformed_crystal(CRYSTAL, e), spring_pairs(np.zeros((1, 3), int), [np.diag(springs)]))
 
@@ -145,8 +148,21 @@ class TableTests(unittest.TestCase):
         for i, x in enumerate(q.tables):
             shift, error = (0.02, 0.1) if i == 1 else (0.0, 1e-5)
             tables.append(VibrationalFreeEnergy(x.crystal, x.temperatures, x.free_energies + shift, x.model, ONE, errors=np.full(5, error), degree=3))
-        found = self.quasiharmonic(order=2, tables=tables).state(400.0).strain
+        fitted = self.quasiharmonic(order=2, tables=tables)
+        self.assertLess(fitted.residual, 0.02)
+        found = fitted.state(400.0).strain
         np.testing.assert_allclose(found, wanted, atol=2e-4)
+
+    def test_errors_that_leave_too_few_points(self):
+        """One extremely small error takes the weight of all other points."""
+        q, errors = self.quasiharmonic(order=2), np.array([0.01, 0.01, 1e-18, 0.01, 0.01])
+        x = q.tables[0]
+        with self.assertRaisesRegex(ValueError, "errors differ too much"):
+            VibrationalFreeEnergy(x.crystal, x.temperatures, x.free_energies, x.model, ONE, errors=errors)
+        tables = [VibrationalFreeEnergy(x.crystal, x.temperatures, x.free_energies, x.model, ONE, errors=np.full(5, 1e-18 if i == 0 else 0.01))
+                  for i, x in enumerate(q.tables)]
+        with self.assertRaisesRegex(ValueError, "errors differ too much"):
+            self.quasiharmonic(order=2, tables=tables)
 
     def test_negative_heat_capacity(self):
         """Noise that gives an impossible heat capacity is reported."""
