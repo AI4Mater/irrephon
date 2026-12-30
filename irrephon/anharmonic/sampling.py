@@ -631,7 +631,9 @@ def free_energy_landscape(model, energies, supercell, mesh, temperature, pattern
         have a list of numbers.
     strains
         Biot strain of each point, shape (points, 3, 3). The energy function
-        then takes the strain as third argument, as in `sampled_free_energy`.
+        then takes the strain e as third argument, `energies(S, u, e)`. The
+        cell is (1 + e)A, and u are the displacements in Å from the strained
+        sites. The strain does not change the patterns or the amplitudes.
 
     Returns
     -------

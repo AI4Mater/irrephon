@@ -286,7 +286,7 @@ At $100\ \mathrm{K}$ the free energy falls along the whole path, and the crystal
 The example uses two cells to save time. A quantitative result needs a larger supercell. The distances in the patterns are in $\mathrm{Å}$, so $Q$ is here the distance between A and B in $\mathrm{Å}$ relative to the undistorted structure. For a distortion with a larger cell, take the patterns and the supercell from [`distortions`](recipes.md).
 
 * **Degenerate modes.** Hold all partners, as here, with one row of amplitudes for each point. If only the motion along $z$ is held, the crystal can still distort along $x$ or $y$.
-* **Strain.** With `strains` each point has its own cell, which gives $F(Q,\epsilon)$. The energy function then takes the strain as third argument.
+* **Strain.** With `strains` each point has its own cell, which gives $F(Q,\epsilon)$. The energy function then takes the strain as third argument. The displacements start from the strained sites, and $Q$ stays a distance in $\mathrm{Å}$.
 * **Definition.** The displacements are $u=Qp+w$, with $\sum_\kappa m_\kappa\,p_\kappa\cdot w_\kappa=0$ for the held pattern $p$. The free energy leaves out the motion along $p$. This part is $k_BT\ln(hf/k_BT)$ per supercell for a frequency $f$ and disappears for large supercells.
 * **Quantum nuclei.** With several beads, $Q$ is the amplitude of the mean position of the beads. With one bead, differences such as $F(Q)-F(0)$ do not depend on the model, but the absolute value does, because the quantum part comes from the model.
 * **Curvature.** `free_energy_curvature` gives the second derivative at $Q=0$ without sampling, in the approximation of self-consistent phonons.

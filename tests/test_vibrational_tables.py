@@ -9,6 +9,7 @@ from irrephon import (
     HarmonicModel,
     Quasiharmonic,
     VibrationalFreeEnergy,
+    corrected_free_energy,
     design_strains,
     fit_strain_energy,
     sampled_free_energy,
@@ -58,6 +59,19 @@ def vibrational(e, temperatures):
 def model(e):
     """Springs of about the size of the self-consistent ones."""
     return HarmonicModel(deformed_crystal(CRYSTAL, e), spring_pairs(np.zeros((1, 3), int), [np.diag([1.6, 1.6, 1.4])]))
+
+
+def self_consistent(e, t):
+    """Self-consistent phonons of the three wells."""
+    springs = []
+    for axis in range(3):
+        bare, k = 2 * (well(1e-3, e, axis) - 60 * 1e-12 / 24) / 1e-6, 2.0
+        for _ in range(300):
+            f = np.sqrt(k / MASS * EV_OVER_AMU_TO_THZ2)
+            square = H * EV_OVER_AMU_TO_THZ2 / (2 * MASS * f * np.tanh(H * f / (2 * KB * t)))
+            k += 0.5 * (bare + 60 * square / 2 - k)
+        springs.append(k)
+    return HarmonicModel(deformed_crystal(CRYSTAL, e), spring_pairs(np.zeros((1, 3), int), [np.diag(springs)]))
 
 
 def equilibrium(t):
@@ -182,6 +196,24 @@ class TableTests(unittest.TestCase):
             a, b = axes[i], axes[j]
             curve = (total(a + b) - total(a - b) - total(b - a) + total(-a - b)) / (4 * h**2)
             self.assertLess(abs(GPA * curve / state.volume - state.isothermal[i, j]), 0.01 * state.isothermal[0, 0])
+
+    def test_corrected_self_consistent_phonons(self):
+        """Corrected free energies of self-consistent phonons give the lattice and its expansion."""
+        temperatures, tables = np.array([300.0, 400.0, 500.0, 600.0]), []
+        for e in design_strains(CRYSTAL, 2, (0.02,), source="energy", symmetric=True):
+            def energy(_, u, e=e):
+                r = u[0, 1] - u[0, 0]
+                return sum(well(r[axis], e, axis) for axis in range(3))
+
+            # The same random numbers in every cell cancel part of the noise in the strain derivatives.
+            found = [corrected_free_energy(self_consistent(e, t), energy, ONE, ONE, t, samples=6000, seed=1) for t in temperatures]
+            tables.append(VibrationalFreeEnergy(deformed_crystal(CRYSTAL, e), temperatures, [x.free_energy for x in found],
+                                                self_consistent(e, 400.0), ONE))
+        state = self.quasiharmonic(tables=tables, order=2).state(500.0)
+        strain = equilibrium(500.0)[0]
+        np.testing.assert_allclose(np.diag(state.strain), strain[[0, 4, 8]], atol=3e-4)
+        rate = (equilibrium(520.0)[0] - equilibrium(480.0)[0])[[0, 4, 8]] / 40 / (1 + strain[[0, 4, 8]])
+        np.testing.assert_allclose(np.diag(state.expansion), rate, rtol=0.25)
 
     def test_sampled_tables_and_errors(self):
         """Free energies from sampling reproduce the equilibrium within the error of resampled tables."""
