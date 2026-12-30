@@ -4,13 +4,14 @@ This guide explains how to calculate phonons whose frequencies depend on tempera
 
 **Before you start.** You need harmonic force constants, and a force calculator or cubic and quartic force constants, depending on the method. [Chapter 7](theory/7-self-consistent-phonons.md) explains the theory and compares it with other methods.
 
-**In short.** Four functions return the phonons at a temperature as a `HarmonicModel`. You can use it for everything that a harmonic model can do: bands, irreps, linewidths and thermal conductivity. `corrected_free_energy` and `sampled_free_energy` then calculate the free energy with all orders of the potential.
+**In short.** Five functions return the phonons at a temperature as a `HarmonicModel`. You can use it for everything that a harmonic model can do: bands, irreps, linewidths and thermal conductivity. `corrected_free_energy` and `sampled_free_energy` then calculate the free energy with all orders of the potential.
 
 | Function | Use it if | Needs |
 |---|---|---|
 | `shifted_phonons` | the interactions are weak | cubic and quartic force constants |
 | `scph_from_force_constants` | harmonic modes are soft or unstable, and you have quartic force constants | quartic force constants |
 | `scph_from_forces` | harmonic modes are soft or unstable, and you have no quartic force constants or need higher orders | forces in a few displaced supercells |
+| `fit_force_constants` | you have the forces of many displaced supercells, for example from molecular dynamics, and need only second order | displacements and forces |
 | `free_energy_curvature` | you want to know whether the structure is stable | cubic and quartic force constants |
 
 ## Example
@@ -176,6 +177,41 @@ The table shows this for the soft optical mode of the example on the $2\times2\t
 This crystal is strongly anharmonic. In a weakly anharmonic crystal the difference is smaller.
 
 The two ways agree exactly if the potential ends at fourth order and the displacements follow the distribution of the effective phonons. Terms of sixth order change the fitted $\Phi$ and $\Phi_4$ by amounts that depend on $\langle u^2\rangle$ of the displacements. The self-consistent phonons should then have the same $\langle u^2\rangle$. Use a supercell large enough for $\langle u^2\rangle$ to converge and displacements of the same temperature. The final fit uses the displacements of all rounds, also the first ones. To leave them out, call the function again with `result.harmonic` as the starting model.
+
+### Second order only
+
+`fit_force_constants` fits effective harmonic force constants alone. This is the first step of the step-by-step way above, and the method of the temperature-dependent effective potential (TDEP). Use it if you have many displaced supercells already, for example from molecular dynamics or a machine-learned potential.
+
+```python
+from irrephon import fit_force_constants
+
+model = scph_from_forces(crystal, harmonic, forces, supercell, [2, 2, 2], 600).harmonic
+u = thermal_displacements(model, supercell, 600, 400)
+f = np.array([forces(supercell, x) for x in u])
+effective = fit_force_constants(crystal, supercell, u, f)
+for m in (model, effective.harmonic):
+    print(f"optical mode {m.frequencies([0, 0, 0])[3]:.1f} THz")
+print(f"{effective.mesh.count} derivatives, {effective.residual:.0%} of the forces left over")
+```
+
+```text
+optical mode 3.2 THz
+optical mode 3.3 THz
+12 derivatives, 32% of the forces left over
+```
+
+The first value is from the joint fit, whose phonons set the size of the displacements, and the second from `fit_force_constants`. The displacements must have the distribution of the temperature. With larger or smaller ones the result belongs to another temperature.
+
+The unknowns are the [irreducible derivatives](theory/2-symmetry.md) of second order that the supercell allows, without a cutoff radius. The fit does not build one large matrix. It uses two facts.
+
+* **Wavevectors separate.** Written as waves, the forces at a wavevector $\mathbf q$ depend only on the displacements at the same wavevector, $f(\mathbf q)=-\Phi(\mathbf q)\,u(\mathbf q)$.
+* **Symmetry relates the wavevectors of a star.** Their waves are carried to one representative, where they all obey the same $\Phi(\mathbf q)$.
+
+Each star is therefore a small least-squares problem of its own. The solution is the same as that of one matrix with all force components, but memory and time hardly grow with the number of supercells.
+
+* **Atomic positions.** Give `crystal` the average positions of the atoms. Forces that symmetry allows at zero displacement are fitted too and returned as `effective.forces`. They vanish where the average force on every atom is zero.
+* **Errors.** `effective.errors` are standard errors from the scatter between supercells. They assume independent supercells. Consecutive steps of molecular dynamics are not independent, so take steps that lie further apart than the vibrations remember.
+* **Polar crystals.** Pass `born` and `dielectric` for the splitting of the optical modes near $\Gamma$.
 
 ## Corrected free energy
 

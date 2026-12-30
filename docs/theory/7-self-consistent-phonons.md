@@ -236,6 +236,7 @@ The choice changes the result even for the same potential. In molecular dynamics
 | [phonopy](https://phonopy.github.io/phonopy/), SSCHA mode | forces of a machine-learned potential | effective phonons | random displacements, repeated least squares |
 | [Special displacements](https://doi.org/10.1103/PhysRevB.108.035155) (A-SDM) | curvature of a displaced supercell | effective phonons | one designed displacement per round, no fit |
 | **irrephon**, `scph_from_forces` | forces | effective phonons | random displacements, least squares for irreducible derivatives of second to fourth order |
+| **irrephon**, `fit_force_constants` | forces | that of the given displacements | least squares for irreducible derivatives of second order, star by star |
 | [TDEP](https://doi.org/10.1103/PhysRevB.87.104111) | forces | molecular dynamics | least squares |
 
 **One theory, two languages.** ALAMODE derives its equation from the loop diagram, SSCHA from the minimum of the free energy. The equation is the same. For a potential that ends at fourth order, all methods with the distribution of the effective phonons have the same solution, if they use the same average positions, supercell and statistics. In a real crystal they differ by the terms above fourth order, which only the methods with displaced supercells contain.

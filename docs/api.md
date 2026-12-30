@@ -49,6 +49,7 @@ Import the public classes and functions listed here from `irrephon`. Call method
 | Get linewidths and lifetimes | {py:meth}`SelfEnergy.linewidth <irrephon.SelfEnergy.linewidth>`, then `.hwhm` and `.lifetime_ps` for one temperature | [Linewidth](theory/6-interactions-transport.md#linewidth) |
 | Correct free energy, entropy and heat capacity for interactions | {py:func}`~irrephon.anharmonic_properties` | [Anharmonic free energy](theory/6-interactions-transport.md#anharmonic-free-energy) |
 | Get phonons at a temperature | {py:func}`~irrephon.scph_from_force_constants`, {py:func}`~irrephon.shifted_phonons` or {py:func}`~irrephon.scph_from_forces` | [Guide](THERMAL_PHONONS.md) |
+| Fit harmonic force constants to many displaced supercells | {py:func}`~irrephon.fit_force_constants` | [Guide](THERMAL_PHONONS.md#second-order-only) |
 | Test the stability of a structure at a temperature | {py:func}`~irrephon.free_energy_curvature` | [Guide](THERMAL_PHONONS.md#stability-of-the-structure) |
 | Get thermal conductivity | {py:meth}`Transport.solve <irrephon.Transport.solve>` | [Conductivity](theory/6-interactions-transport.md#thermal-conductivity) |
 
@@ -189,7 +190,7 @@ There are two ways to calculate strain derivatives. `StrainResponse` and `Higher
 
 ## Phonons at high temperature
 
-`scph_from_force_constants` returns {py:class}`~irrephon.anharmonic.renormalized.SelfConsistentPhonons`, `scph_from_forces` returns {py:class}`~irrephon.anharmonic.thermal_average.SelfConsistentFit`, `shifted_phonons` a `HarmonicModel`, and `corrected_free_energy` returns {py:class}`~irrephon.anharmonic.corrected.CorrectedFreeEnergy`, and `sampled_free_energy` {py:class}`~irrephon.anharmonic.sampling.SampledFreeEnergy`, and `free_energy_landscape` {py:class}`~irrephon.anharmonic.sampling.FreeEnergyLandscape`. The [guide](THERMAL_PHONONS.md) has a complete example.
+`scph_from_force_constants` returns {py:class}`~irrephon.anharmonic.renormalized.SelfConsistentPhonons`, `scph_from_forces` returns {py:class}`~irrephon.anharmonic.thermal_average.SelfConsistentFit`, `fit_force_constants` returns {py:class}`~irrephon.anharmonic.effective.ForceConstantFit`, `shifted_phonons` a `HarmonicModel`, and `corrected_free_energy` returns {py:class}`~irrephon.anharmonic.corrected.CorrectedFreeEnergy`, and `sampled_free_energy` {py:class}`~irrephon.anharmonic.sampling.SampledFreeEnergy`, and `free_energy_landscape` {py:class}`~irrephon.anharmonic.sampling.FreeEnergyLandscape`. The [guide](THERMAL_PHONONS.md) has a complete example.
 
 ```{eval-rst}
 .. currentmodule:: irrephon
@@ -199,6 +200,8 @@ There are two ways to calculate strain derivatives. `StrainResponse` and `Higher
 .. autofunction:: shifted_phonons
 
 .. autofunction:: scph_from_forces
+
+.. autofunction:: fit_force_constants
 
 .. autofunction:: thermal_displacements
 

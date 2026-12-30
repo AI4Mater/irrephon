@@ -7,6 +7,7 @@ translations, so every space group is supported.
 
 from .anharmonic.corrected import corrected_free_energy
 from .anharmonic.curvature import free_energy_curvature
+from .anharmonic.effective import fit_force_constants
 from .anharmonic.elastic import design_strains, fit_strain_energy
 from .anharmonic.four_phonon import FourPhonon
 from .anharmonic.free_energy import anharmonic_properties
@@ -71,6 +72,7 @@ __all__ = [
     "design_strains",
     "distortions",
     "enforce_invariance",
+    "fit_force_constants",
     "fit_order_manifest",
     "fit_strain_energy",
     "free_energy_curvature",

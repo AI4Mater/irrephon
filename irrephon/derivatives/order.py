@@ -126,6 +126,20 @@ def _lift(matrix, m):
     return result / root[rows, first, None]
 
 
+def _square(matrix, stack):
+    """Symmetric power 2 applied along the first axis, without forming its matrix."""
+    d = len(matrix)
+    words, norm, _, _ = occupations(d, 2)
+    i, j = words.T
+    packed = stack.reshape(len(words), -1) / norm[:, None]
+    full = np.empty((d, d, packed.shape[1]), complex)
+    full[i, j] = full[j, i] = packed
+    half = np.tensordot(matrix, full, axes=(1, 0))
+    # Only the products with i <= j are needed.
+    moved = np.tensordot(matrix, half, axes=(1, 1))
+    return (moved[j, i] * norm[:, None]).reshape(stack.shape)
+
+
 def _trace(order, matrices, powers):
     """Trace of a permutation of symmetric powers, one product per cycle."""
     remaining = set(range(len(order)))
@@ -174,6 +188,9 @@ class TensorAction:
         """Carry a stack of symmetric-power tensors. The last axis enumerates the stack."""
         out = stack.transpose((*self.order, len(self.order)))
         for axis, (q, m) in enumerate(zip(self.sources, self.powers)):
+            if m == 2 and comb(self.model.dim + 1, 2) > 256:
+                out = np.moveaxis(_square(self.model.transforms[self.op][1][q], np.moveaxis(out, axis, 0)), 0, axis)
+                continue
             mat = self.model.lift(self.op, q, m)
             out = np.moveaxis(np.tensordot(mat, out, axes=(1, axis)), 0, axis)
         return out.conj() if self.reverse else out
