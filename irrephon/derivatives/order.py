@@ -379,10 +379,20 @@ class OrderMesh(WaveMesh):
         return [arm for key in self.lookup for arm in _permutations(key)]
 
     def tensors(self, coefficients, *, keys=None, cache_basis=True):
-        """Stream dense Cartesian derivatives, optionally only specified ordered index tuples."""
-        x = np.asarray(coefficients)
-        if x.shape != (self.count,) or not np.isrealobj(x) or not np.isfinite(x).all():
-            raise ValueError("expected one finite real coefficient per derivative")
+        """Stream dense Cartesian derivatives, optionally only specified ordered index tuples.
+
+        `coefficients` holds the irreducible derivatives, or a dictionary with
+        the dense invariant tensor of the representative of each orbit, which
+        avoids the bases of the invariant tensors. Missing orbits are zero.
+        """
+        dense = isinstance(coefficients, dict)
+        if dense:
+            if not coefficients.keys() <= {o.indices for o in self.orbits}:
+                raise ValueError("expected tensors of representative wavevectors")
+        else:
+            x = np.asarray(coefficients)
+            if x.shape != (self.count,) or not np.isrealobj(x) or not np.isfinite(x).all():
+                raise ValueError("expected one finite real coefficient per derivative")
         requested = None
         if keys is not None:
             requested = {}
@@ -395,9 +405,12 @@ class OrderMesh(WaveMesh):
         for orbit in self.orbits:
             if requested is not None and requested.keys().isdisjoint(orbit.arms):
                 continue
-            basis = orbit.basis if cache_basis or "basis" in vars(orbit) else orbit._basis()
-            block = basis @ x[slices[orbit.indices]]
-            del basis
+            if dense:
+                block = self._pack(orbit, coefficients.get(orbit.indices, np.zeros((self.dim,) * self.order)))
+            else:
+                basis = orbit.basis if cache_basis or "basis" in vars(orbit) else orbit._basis()
+                block = basis @ x[slices[orbit.indices]]
+                del basis
             for key, action in orbit.arms.items():
                 if requested is not None and key not in requested:
                     continue
@@ -423,20 +436,24 @@ class OrderMesh(WaveMesh):
         ordered = [blocks[i] for i in range(len(self.points))]
         return pairs_from_mesh(self.crystal, self.mesh, ordered, self.points)
 
+    def _pack(self, orbit, tensor):
+        """Normalized symmetric-power coordinates of the dense tensor of a representative."""
+        value = np.asarray(tensor)
+        if value.shape != (self.dim,) * self.order or not np.isfinite(value).all():
+            raise ValueError("invalid Cartesian tensor")
+        for axis, (_, m) in enumerate(groups(orbit.indices)):
+            words, norm, _, _ = occupations(self.dim, m)
+            leading = np.moveaxis(value, range(axis, axis + m), range(m))
+            packed = leading[tuple(words.T)]
+            value = np.moveaxis(np.moveaxis(packed, 0, -1) * norm, -1, axis)
+        return value
+
     def project(self, tensors, *, cache_basis=True):
         """Read coefficients from dense representative blocks of an invariant tensor."""
         x = np.zeros(self.count)
         slices = self.slices
         for orbit in self.orbits:
-            value = np.asarray(tensors[orbit.indices])
-            if value.shape != (self.dim,) * self.order or not np.isfinite(value).all():
-                raise ValueError("invalid Cartesian tensor")
-            for axis, (_, m) in enumerate(groups(orbit.indices)):
-                words, norm, _, _ = occupations(self.dim, m)
-                leading = np.moveaxis(value, range(axis, axis + m), range(m))
-                packed = leading[tuple(words.T)]
-                value = np.moveaxis(packed, 0, -1) * norm
-                value = np.moveaxis(value, -1, axis)
+            value = self._pack(orbit, tensors[orbit.indices])
             basis = orbit.basis if cache_basis or "basis" in vars(orbit) else orbit._basis()
             x[slices[orbit.indices]] = (basis.reshape(value.size, -1).conj().T @ value.ravel()).real
             del basis

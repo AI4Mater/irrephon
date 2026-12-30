@@ -13,6 +13,7 @@ from .anharmonic.four_phonon import FourPhonon
 from .anharmonic.free_energy import anharmonic_properties
 from .anharmonic.gruneisen import StrainResponse, internal_response, relaxed_crystal
 from .anharmonic.higher_strain import HigherStrainResponse, mode_strain
+from .anharmonic.joint_fit import fit_anharmonic_force_constants
 from .anharmonic.quasiharmonic import Quasiharmonic, StrainedPhonons, VibrationalFreeEnergy
 from .anharmonic.renormalized import scph_from_force_constants, shifted_phonons
 from .anharmonic.sampling import free_energy_landscape, sampled_free_energy, switched_free_energy
@@ -72,6 +73,7 @@ __all__ = [
     "design_strains",
     "distortions",
     "enforce_invariance",
+    "fit_anharmonic_force_constants",
     "fit_force_constants",
     "fit_order_manifest",
     "fit_strain_energy",

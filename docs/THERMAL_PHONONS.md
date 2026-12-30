@@ -4,7 +4,7 @@ This guide explains how to calculate phonons whose frequencies depend on tempera
 
 **Before you start.** You need harmonic force constants, and a force calculator or cubic and quartic force constants, depending on the method. [Chapter 7](theory/7-self-consistent-phonons.md) explains the theory and compares it with other methods.
 
-**In short.** Five functions return the phonons at a temperature as a `HarmonicModel`. You can use it for everything that a harmonic model can do: bands, irreps, linewidths and thermal conductivity. `corrected_free_energy` and `sampled_free_energy` then calculate the free energy with all orders of the potential.
+**In short.** Six functions return the phonons at a temperature as a `HarmonicModel`. You can use it for everything that a harmonic model can do: bands, irreps, linewidths and thermal conductivity. `corrected_free_energy` and `sampled_free_energy` then calculate the free energy with all orders of the potential.
 
 | Function | Use it if | Needs |
 |---|---|---|
@@ -12,6 +12,7 @@ This guide explains how to calculate phonons whose frequencies depend on tempera
 | `scph_from_force_constants` | harmonic modes are soft or unstable, and you have quartic force constants | quartic force constants |
 | `scph_from_forces` | harmonic modes are soft or unstable, and you have no quartic force constants or need higher orders | forces in a few displaced supercells |
 | `fit_force_constants` | you have the forces of many displaced supercells, for example from molecular dynamics, and need only second order | displacements and forces |
+| `fit_anharmonic_force_constants` | you have the forces of many displaced supercells and need third and fourth order | displacements, forces and a mesh for each order |
 | `free_energy_curvature` | you want to know whether the structure is stable | cubic and quartic force constants |
 
 ## Example
@@ -212,6 +213,56 @@ Each star is therefore a small least-squares problem of its own. The solution is
 * **Atomic positions.** Give `crystal` the average positions of the atoms. Forces that symmetry allows at zero displacement are fitted too and returned as `effective.forces`. They vanish where the average force on every atom is zero.
 * **Errors.** `effective.errors` are standard errors from the scatter between supercells. They assume independent supercells. Consecutive steps of molecular dynamics are not independent, so take steps that lie further apart than the vibrations remember.
 * **Polar crystals.** Pass `born` and `dielectric` for the splitting of the optical modes near $\Gamma$.
+
+### Third and fourth order from many supercells
+
+`fit_anharmonic_force_constants` fits all orders together as well, and it can use thousands of large supercells. The number of unknowns limits a fit of fourth order. With $n$ atoms in the cell and $N$ cells in the supercell, a cubic crystal has about $(3n)^4N^3/1152$ derivatives of fourth order. A perovskite with five atoms has 22,766 in a $2\times2\times2$ supercell and 859,034 in a $3\times3\times3$ supercell.
+
+Two steps keep the fit affordable.
+
+* **A mesh for each order.** Third and fourth order usually decay faster with distance than second order. They can have a coarser mesh than the supercell. During the fit they are interpolated to the wavevectors of the supercell, so all orders still describe the same forces.
+* **No matrix.** The program calculates the forces from the force constants, and the transpose of this step, instead of storing the least-squares matrix. An iteration then finds the same solution.
+
+```python
+from irrephon import fit_anharmonic_force_constants
+
+large = np.diag([3, 3, 3])
+u = thermal_displacements(model, large, 600, 60, seed=1)
+f = np.array([forces(large, x) for x in u])
+train, test = slice(0, 40), slice(40, 60)
+for meshes in ({4: [1, 1, 1]}, {4: [2, 2, 2]}, {3: [2, 2, 2], 4: [2, 2, 2]}):
+    fit = fit_anharmonic_force_constants(crystal, large, u[train], f[train], meshes)
+    rest = np.linalg.norm(f[test] - fit.predict(u[test])) / np.linalg.norm(f[test])
+    print(f"{fit.count:4d} unknowns, {rest:.1%} of the forces left over")
+```
+
+```text
+  24 unknowns, 22.0% of the forces left over
+ 732 unknowns, 22.1% of the forces left over
+ 765 unknowns, 1.8% of the forces left over
+```
+
+**Convergence of the meshes.** The loop compares meshes by the forces in supercells that the fit has not used. Refine a mesh until these forces stop improving. If they get worse, the additional unknowns describe the scatter of the data, and the fit needs more supercells.
+
+**Dense meshes.** `fit.harmonic`, `fit.cubic` and `fit.quartic` give the force constants at any wavevector. The next step can therefore use a much denser mesh than the supercell, here for self-consistent phonons:
+
+```python
+from irrephon import scph_from_force_constants
+
+for n in (2, 4, 8):
+    dense = scph_from_force_constants(crystal, fit.harmonic, fit.quartic, [n, n, n], 600)
+    print(f"mesh {n}: optical mode {dense.harmonic.frequencies([0, 0, 0])[3]:.2f} THz")
+```
+
+```text
+mesh 2: optical mode 3.17 THz
+mesh 4: optical mode 2.61 THz
+mesh 8: optical mode 2.55 THz
+```
+
+The interpolation adds no information. It is accurate if the force constants have decayed within the supercell of the coarse mesh. At the wavevectors of the coarse mesh it returns the fitted values.
+
+`fit.effective` holds the second derivatives averaged over the displacements of the fit, and `fit.harmonic` those at zero displacement.
 
 ## Corrected free energy
 
